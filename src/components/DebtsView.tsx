@@ -19,18 +19,40 @@ import {
   Plus,
   Search,
   Trash2,
+  TrendingDown,
   Upload,
   Wallet,
   X,
 } from 'lucide-react';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { useFinance } from '../context/FinanceContext';
+import { useTheme } from '../context/ThemeContext';
 import {
   analyzeStatementWithAi,
   type ParsedStatementResult,
 } from '../lib/aiClient';
 import {
+  simulateDebtPayoff,
+  type DebtStrategyMode,
+} from '../lib/debtStrategy';
+import {
+  computeFixedExpensesSummary,
+} from '../lib/fixedExpensesStore';
+import {
   addMonthsToDateStr,
 } from '../lib/savingsPlan';
+import {
+  annotateStatementCandidates,
+  parseCsvBankStatement,
+} from '../lib/statementImporter';
 import {
   buildDueDateForMonth,
   computeDebtStatus,
@@ -39,15 +61,13 @@ import {
   findDefaultDebtPaymentCategory,
   getDebtCategoryLabel,
   getSuggestedQuincenaForDebt,
-  loadDebtsState,
-  saveDebtsState,
   suggestNextDueDate,
   type DebtCategory,
   type DebtItem,
   type DebtPayQuincena,
-  type DebtsState,
 } from '../lib/debtsStore';
 import {
+  formatCompactCurrency,
   formatCurrency,
   formatMonthLabel,
   formatShortDate,
@@ -64,12 +84,12 @@ import {
   unlinkDebtFromStatements,
   type BankStatementRecord,
 } from '../lib/statementsDb';
-import { createTransaction } from '../services/financeService';
-import { loadDebtsFromCloud, migratePersonalDataToCloud, saveDebtsToCloud } from '../services/personalDataSync';
+import { createTransaction, createTransactionsBatch } from '../services/financeService';
 import {
   CATEGORY_COLOR_SWATCHES,
   VALIDATION_LIMITS,
   type QuincenaNumber,
+  type TransactionInput,
 } from '../types/finance';
 
 interface DebtsViewProps {
@@ -80,12 +100,30 @@ type DebtFilterTab = 'all' | 'active' | 'urgent' | 'paid';
 type StatementScopeTab = 'month' | 'all';
 
 export function DebtsView({ selectedMonth }: DebtsViewProps) {
-  const { user, categories, currency } = useFinance();
+  const {
+    user,
+    categories,
+    transactions,
+    currency,
+    debts,
+    fixedExpenses,
+    debtPlanConfig,
+    updateDebts,
+    updateDebtPlanConfig,
+  } = useFinance();
+  const { isDark } = useTheme();
+  const debtsState = useMemo(() => ({ debts }), [debts]);
 
-  // Debts state (persisted per user)
-  const [debtsState, setDebtsState] = useState<DebtsState>(() =>
-    user ? loadDebtsState(user.uid) : { debts: [], updatedAt: '' }
+  // Debt simulator local input
+  const [extraInput, setExtraInput] = useState(() =>
+    debtPlanConfig.extraMonthlyBudget > 0 ? String(debtPlanConfig.extraMonthlyBudget) : ''
   );
+
+  useEffect(() => {
+    setExtraInput(
+      debtPlanConfig.extraMonthlyBudget > 0 ? String(debtPlanConfig.extraMonthlyBudget) : ''
+    );
+  }, [debtPlanConfig.extraMonthlyBudget]);
 
   // Bank statements state (IndexedDB)
   const [statements, setStatements] = useState<BankStatementRecord[]>([]);
@@ -161,27 +199,18 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
   const [aiCategoryIds, setAiCategoryIds] = useState<Record<number, string>>({});
   const [aiError, setAiError] = useState<string | null>(null);
   const [importingAiTxs, setImportingAiTxs] = useState(false);
+  const [updateTargetDebtId, setUpdateTargetDebtId] = useState<string>('new');
 
   // Sync month selector default for new statement uploads
   useEffect(() => {
     setStmtMonth(selectedMonth);
   }, [selectedMonth]);
 
-  // Sync user data when user changes
+  // Load local bank statements when user changes
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
     setLoadingStatements(true);
-    void (async () => {
-      try {
-        await migratePersonalDataToCloud(user.uid);
-        const cloudState = await loadDebtsFromCloud(user.uid);
-        if (!cancelled) setDebtsState(cloudState);
-      } catch (error) {
-        console.error('No se pudo sincronizar las deudas con Firebase:', error);
-        if (!cancelled) setFeedback('No se pudo sincronizar la información de deudas. Tus datos locales se conservaron.');
-      }
-    })();
     listBankStatements(user.uid)
       .then((rows) => {
         if (!cancelled) setStatements(rows);
@@ -215,19 +244,21 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
     };
   }, [statements]);
 
-  const updateDebts = (updater: (prev: DebtItem[]) => DebtItem[]) => {
-    setDebtsState((prev) => {
-      const next: DebtsState = {
-        debts: updater(prev.debts),
-        updatedAt: new Date().toISOString(),
-      };
-      if (user) void saveDebtsToCloud(user.uid, next).catch((error) => {
-        console.error('No se pudieron guardar las deudas en Firebase:', error);
-        setFeedback('No se pudo guardar en la nube. La copia de este dispositivo se conservó.');
-      });
-      return next;
-    });
-  };
+  const fixedSummary = useMemo(
+    () => computeFixedExpensesSummary(fixedExpenses, selectedMonth),
+    [fixedExpenses, selectedMonth]
+  );
+
+  const payoffSimulation = useMemo(
+    () =>
+      simulateDebtPayoff({
+        debts,
+        extraMonthlyBudget: debtPlanConfig.extraMonthlyBudget,
+        strategy: debtPlanConfig.strategy,
+        startMonthKey: selectedMonth,
+      }),
+    [debts, debtPlanConfig.extraMonthlyBudget, debtPlanConfig.strategy, selectedMonth]
+  );
 
   const expenseCategories = useMemo(
     () => categories.filter((c) => c.type === 'gasto'),
@@ -782,25 +813,43 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
     setAiResult(null);
     setAiError(null);
     setPreviewStmt(null);
+    setUpdateTargetDebtId(stmt.debtId || 'new');
 
     try {
-      const parsed = await analyzeStatementWithAi({
-        blob: stmt.blob,
-        mimeType: stmt.mimeType,
-        fileName: stmt.fileName,
-        currency,
-        defaultMonthKey: stmt.monthKey || selectedMonth,
-        categories,
-      });
+      let parsed: ParsedStatementResult;
+      if (stmt.fileKind === 'csv') {
+        const text = await stmt.blob.text();
+        parsed = parseCsvBankStatement(
+          text,
+          stmt.monthKey || selectedMonth,
+          categories,
+          stmt.fileName
+        );
+      } else {
+        parsed = await analyzeStatementWithAi({
+          blob: stmt.blob,
+          mimeType: stmt.mimeType,
+          fileName: stmt.fileName,
+          currency,
+          defaultMonthKey: stmt.monthKey || selectedMonth,
+          categories,
+        });
+      }
+
+      const annotated = annotateStatementCandidates(parsed.transactions, transactions);
       const initialSelected: Record<number, boolean> = {};
       const initialCats: Record<number, string> = {};
-      parsed.transactions.forEach((tx, idx) => {
-        initialSelected[idx] = true;
+      annotated.forEach((tx, idx) => {
+        // Desmarcar por defecto posibles duplicados o pagos internos para evitar doble conteo
+        initialSelected[idx] = !tx.possibleDuplicate && !tx.isInternalTransfer;
         initialCats[idx] = matchCategoryForAiTx(tx.suggestedCategoryName, tx.type);
       });
       setAiSelectedIdx(initialSelected);
       setAiCategoryIds(initialCats);
-      setAiResult(parsed);
+      setAiResult({
+        ...parsed,
+        transactions: annotated,
+      });
     } catch (err) {
       setAiError(
         err instanceof Error
@@ -815,6 +864,55 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
   const handleApplyDetectedDebtFromAi = () => {
     const d = aiResult?.detectedDebt;
     if (!d) return;
+
+    if (updateTargetDebtId && updateTargetDebtId !== 'new') {
+      const targetDebt = debts.find((item) => item.id === updateTargetDebtId);
+      if (targetDebt) {
+        const nextBalance =
+          d.totalBalance > 0
+            ? Math.round(d.totalBalance * 100) / 100
+            : targetDebt.remainingAmount;
+        const nextMin =
+          d.minimumPayment > 0
+            ? Math.round(d.minimumPayment * 100) / 100
+            : targetDebt.monthlyPayment;
+        const nextRate =
+          d.interestRate > 0 ? Math.round(d.interestRate * 100) / 100 : targetDebt.interestRate;
+        const nextCutoff =
+          d.cutoffDay >= 1 && d.cutoffDay <= 31 ? d.cutoffDay : targetDebt.cutoffDay;
+        const nextDue =
+          d.dueDate && VALIDATION_LIMITS.DATE_PATTERN.test(d.dueDate)
+            ? d.dueDate
+            : targetDebt.nextDueDate;
+        const nextDueDay =
+          d.dueDate && VALIDATION_LIMITS.DATE_PATTERN.test(d.dueDate)
+            ? Number(d.dueDate.slice(8, 10)) || targetDebt.dueDay
+            : targetDebt.dueDay;
+
+        updateDebts((prev) =>
+          prev.map((item) =>
+            item.id === targetDebt.id
+              ? {
+                  ...item,
+                  remainingAmount: nextBalance,
+                  totalAmount: Math.max(item.totalAmount, nextBalance),
+                  monthlyPayment: nextMin,
+                  interestRate: nextRate,
+                  cutoffDay: nextCutoff,
+                  dueDay: nextDueDay,
+                  nextDueDate: nextDue,
+                  updatedAt: new Date().toISOString(),
+                }
+              : item
+          )
+        );
+        setAiTargetStmt(null);
+        setAiResult(null);
+        setFeedback(`Se actualizó la deuda "${targetDebt.name}" con las cifras del extracto.`);
+        return;
+      }
+    }
+
     setEditingDebtId(null);
     setName(d.name || `Tarjeta ${d.institution || aiResult?.bankName || ''}`.trim());
     setInstitution(d.institution || aiResult?.bankName || aiTargetStmt?.bankName || '');
@@ -855,12 +953,12 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
     setImportingAiTxs(true);
     setAiError(null);
     try {
-      let importedCount = 0;
+      const batchInputs: TransactionInput[] = [];
       for (const { tx, idx } of chosen) {
         const catId = aiCategoryIds[idx] || matchCategoryForAiTx(tx.suggestedCategoryName, tx.type);
         const catObj = categories.find((c) => c.id === catId);
         if (!catObj) continue;
-        await createTransaction(user.uid, {
+        batchInputs.push({
           type: tx.type,
           amount: tx.amount,
           description: tx.description,
@@ -874,8 +972,8 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
             VALIDATION_LIMITS.NOTES_MAX
           ),
         });
-        importedCount += 1;
       }
+      const importedCount = await createTransactionsBatch(user.uid, batchInputs);
       setAiTargetStmt(null);
       setAiResult(null);
       setFeedback(
@@ -1233,7 +1331,7 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Interés % anual
+                    Interés % E.A.
                   </label>
                   <input
                     type="number"
@@ -1489,10 +1587,24 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
                           {debt.interestRate > 0 && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="font-mono tabular-nums">{debt.interestRate}% anual</span>
+                              <span className="font-mono tabular-nums">{debt.interestRate}% E.A.</span>
+                            </>
+                          )}
+                          {schedule.monthlyInterestCost > 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono tabular-nums text-rose-700 dark:text-rose-400 font-semibold">
+                                ~{formatCurrency(schedule.monthlyInterestCost, currency)}/mes interés
+                              </span>
                             </>
                           )}
                         </p>
+                        {schedule.insufficientPayment && debt.remainingAmount > 0 && (
+                          <p className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40">
+                            <AlertTriangle className="w-3 h-3 shrink-0" />
+                            La cuota no cubre el interés mensual: la deuda crece cada mes
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -1528,9 +1640,11 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
                       </span>
                       <span className="font-mono tabular-nums">
                         Fecha límite: {formatShortDate(schedule.dueDateForMonth)}
-                        {schedule.estimatedMonthsLeft && schedule.estimatedMonthsLeft > 0
-                          ? ` · ~${schedule.estimatedMonthsLeft} ${schedule.estimatedMonthsLeft === 1 ? 'cuota' : 'cuotas'}`
-                          : ''}
+                        {schedule.estimatedMonthsLeft === Infinity
+                          ? ' · Cuota insuficiente'
+                          : schedule.estimatedMonthsLeft && schedule.estimatedMonthsLeft > 0
+                            ? ` · ~${schedule.estimatedMonthsLeft} ${schedule.estimatedMonthsLeft === 1 ? 'mes real' : 'meses reales'}`
+                            : ''}
                       </span>
                     </div>
                     {debt.notes && (
@@ -1788,7 +1902,301 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
         )}
       </section>
 
-      {/* BLOCK 2: Bank Statements Vault (PDF & Photos) */}
+      {/* BLOCK 1.5: Debt Payoff Strategy Simulator ("¿Qué deuda pagar primero?") */}
+      {payoffSimulation.orderedPlan.length > 0 && (
+        <section className="mf-card overflow-hidden">
+          <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-emerald-950/[0.08] dark:border-emerald-400/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-300/60 dark:border-emerald-400/25 text-[#0F5A36] dark:text-emerald-300 flex items-center justify-center shrink-0">
+                <TrendingDown className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 font-display leading-tight">
+                  ¿Qué deuda pagar primero? — Simulador de salida
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  {payoffSimulation.recommendationReason}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-5 space-y-4">
+            {/* Strategy Tabs + Extra Monthly Payment Controls */}
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+              <div className="space-y-1.5">
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                  Estrategia de pago en cascada
+                </p>
+                <div className="grid grid-cols-3 gap-1 p-1 bg-[#EFF5F1] dark:bg-[#0D2118] border border-emerald-950/[0.08] dark:border-emerald-400/15 rounded-xl">
+                  {(
+                    [
+                      { id: 'avalanche', label: 'Avalancha' },
+                      { id: 'snowball', label: 'Bola de nieve' },
+                      { id: 'cashflow', label: 'Alivio flujo' },
+                    ] as const
+                  ).map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() =>
+                        updateDebtPlanConfig({
+                          ...debtPlanConfig,
+                          strategy: mode.id as DebtStrategyMode,
+                        })
+                      }
+                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
+                        debtPlanConfig.strategy === mode.id
+                          ? 'bg-[#0B3B24] dark:bg-[#166E43] text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-white/5'
+                      }`}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-end gap-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                    Abono extra mensual ({currency})
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    inputMode="decimal"
+                    placeholder="Ej. 300000"
+                    value={extraInput}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setExtraInput(val);
+                      const num = Number(val.replace(',', '.'));
+                      updateDebtPlanConfig({
+                        ...debtPlanConfig,
+                        extraMonthlyBudget: Number.isFinite(num) && num >= 0 ? num : 0,
+                      });
+                    }}
+                    className="w-full sm:w-44 px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#0D2118] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl text-slate-900 dark:text-slate-100"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {fixedSummary.recortableTotal > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const val = Math.round(fixedSummary.recortableTotal);
+                        setExtraInput(String(val));
+                        updateDebtPlanConfig({
+                          ...debtPlanConfig,
+                          extraMonthlyBudget: val,
+                        });
+                      }}
+                      className="px-2.5 py-1.5 text-[11px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-500/30 rounded-lg whitespace-nowrap"
+                    >
+                      Usar recortables ({formatCompactCurrency(fixedSummary.recortableTotal, currency)})
+                    </button>
+                  )}
+                  {[200000, 500000].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => {
+                        setExtraInput(String(preset));
+                        updateDebtPlanConfig({
+                          ...debtPlanConfig,
+                          extraMonthlyBudget: preset,
+                        });
+                      }}
+                      className="px-2.5 py-1.5 text-[11px] font-bold text-[#0B3B24] dark:text-emerald-200 bg-[#F2F7F4] dark:bg-[#0F261B] border border-emerald-900/15 dark:border-emerald-400/20 rounded-lg whitespace-nowrap"
+                    >
+                      +{formatCompactCurrency(preset, currency)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Impact KPI Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div className="p-3 rounded-xl bg-[#F4F9F5] dark:bg-[#0D2118] border border-emerald-900/10 dark:border-emerald-400/15">
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  Libre de deudas
+                </p>
+                <p className="text-sm sm:text-base font-bold text-[#0B3B24] dark:text-emerald-300 mt-0.5">
+                  {payoffSimulation.debtFreeMonthKey
+                    ? formatMonthLabel(payoffSimulation.debtFreeMonthKey)
+                    : 'Ajustar cuota'}
+                </p>
+                <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                  {payoffSimulation.totalMonths !== null
+                    ? `En ${payoffSimulation.totalMonths} meses`
+                    : 'Más de 30 años'}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#F4F9F5] dark:bg-[#0D2118] border border-emerald-900/10 dark:border-emerald-400/15">
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  Intereses ahorrados
+                </p>
+                <p className="text-sm sm:text-base font-mono font-bold text-emerald-700 dark:text-emerald-400 mt-0.5">
+                  {formatCurrency(payoffSimulation.interestSaved, currency)}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {payoffSimulation.monthsSaved > 0
+                    ? `${payoffSimulation.monthsSaved} meses menos`
+                    : 'vs. solo mínimos'}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#F4F9F5] dark:bg-[#0D2118] border border-emerald-900/10 dark:border-emerald-400/15">
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  Quema mensual intereses
+                </p>
+                <p className="text-sm sm:text-base font-mono font-bold text-rose-700 dark:text-rose-400 mt-0.5">
+                  {formatCurrency(payoffSimulation.monthlyInterestBurn, currency)}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Costo por esperar 1 mes
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#F4F9F5] dark:bg-[#0D2118] border border-emerald-900/10 dark:border-emerald-400/15">
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  Total pago plan / mes
+                </p>
+                <p className="text-sm sm:text-base font-mono font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                  {formatCurrency(
+                    payoffSimulation.totalMonthlyMinimums + payoffSimulation.extraMonthlyBudget,
+                    currency
+                  )}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Mínimos + abono extra
+                </p>
+              </div>
+            </div>
+
+            {/* Chart + Ordered Priority List */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+              <div className="lg:col-span-5 space-y-2">
+                <h3 className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Orden exacto recomendado
+                </h3>
+                <div className="divide-y divide-emerald-950/[0.06] dark:divide-emerald-400/10 border border-emerald-950/[0.08] dark:border-emerald-400/15 rounded-xl overflow-hidden">
+                  {payoffSimulation.orderedPlan.map((step) => {
+                    const origDebt = debts.find((d) => d.id === step.debtId);
+                    return (
+                      <div key={step.debtId} className="p-3 bg-white dark:bg-[#0D2118] space-y-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+                              #{step.rank} · {step.name}
+                            </p>
+                            <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                              {formatCurrency(step.remainingAmount, currency)}
+                              {step.interestRate > 0 ? ` · ${step.interestRate}% E.A.` : ''}
+                              {step.payoffMonthKey ? ` · Fin: ${formatShortMonthLabel(step.payoffMonthKey)}` : ''}
+                            </p>
+                          </div>
+                          {origDebt && (
+                            <button
+                              type="button"
+                              onClick={() => openPaymentDrawer(origDebt)}
+                              className="px-2.5 py-1 text-[11px] font-bold text-[#0B3B24] dark:text-emerald-200 bg-[#F2F7F4] dark:bg-[#122D20] hover:bg-emerald-100/80 border border-emerald-900/15 dark:border-emerald-400/20 rounded-lg shrink-0"
+                            >
+                              Abonar
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
+                          {step.reason}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 flex flex-col">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <h3 className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                    Proyección de deuda total: Plan vs. Solo mínimos
+                  </h3>
+                  <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" /> Con plan
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> Solo mínimos
+                    </span>
+                  </div>
+                </div>
+                <div className="h-56 w-full rounded-xl border border-emerald-950/[0.08] dark:border-emerald-400/15 bg-white dark:bg-[#0B1D15] p-2">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                      data={payoffSimulation.monthlyTimeline}
+                      margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke={isDark ? '#183829' : '#E2ECE5'}
+                      />
+                      <XAxis
+                        dataKey="label"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fill: isDark ? '#94A3B8' : '#475569', fontSize: 11 }}
+                      />
+                      <YAxis
+                        axisLine={false}
+                        tickLine={false}
+                        width={62}
+                        tick={{ fill: isDark ? '#94A3B8' : '#475569', fontSize: 10 }}
+                        tickFormatter={(v) => formatCompactCurrency(Number(v), currency)}
+                      />
+                      <Tooltip
+                        content={({ active, payload, label }) => {
+                          if (!active || !payload?.length) return null;
+                          const row = payload[0].payload as { conPlan: number; soloMinimos: number };
+                          return (
+                            <div className="bg-white dark:bg-[#0D2118] border border-emerald-950/15 dark:border-emerald-400/25 rounded-lg px-3 py-2 shadow-sm text-xs space-y-1">
+                              <p className="font-bold text-slate-900 dark:text-slate-100">{label}</p>
+                              <p className="font-mono text-emerald-700 dark:text-emerald-400">
+                                Con plan: {formatCurrency(row.conPlan, currency)}
+                              </p>
+                              <p className="font-mono text-rose-700 dark:text-rose-400">
+                                Solo mínimos: {formatCurrency(row.soloMinimos, currency)}
+                              </p>
+                            </div>
+                          );
+                        }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="soloMinimos"
+                        stroke="#E11D48"
+                        fill="#E11D48"
+                        fillOpacity={0.08}
+                        strokeWidth={2}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="conPlan"
+                        stroke="#15803D"
+                        fill="#10B981"
+                        fillOpacity={0.18}
+                        strokeWidth={2.5}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* BLOCK 2: Bank Statements Vault (CSV, PDF & Photos) */}
       <section ref={statementsSectionRef} className="mf-card overflow-hidden">
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-emerald-950/[0.08] dark:border-emerald-400/12 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -1797,11 +2205,11 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
             </span>
             <div className="min-w-0">
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 font-display leading-tight">
-                Extractos bancarios (PDF y fotos)
+                Extractos bancarios (CSV, PDF y fotos)
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Guarda tus estados de cuenta, comprobantes y extractos por mes o vinculados a una
-                deuda. Se almacenan en privado en tu dispositivo.
+                Los CSV se importan al instante sin límite de IA. Fotos y PDFs se optimizan
+                automáticamente para Vercel.
               </p>
             </div>
           </div>
@@ -1840,7 +2248,7 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
             <input
               ref={fileInputRef}
               type="file"
-              accept="application/pdf,image/*"
+              accept="application/pdf,text/csv,.csv,.txt,image/*"
               multiple
               onChange={(e) => handleAddFilesToQueue(e.target.files)}
               className="hidden"
@@ -1860,11 +2268,10 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
               </div>
               <div className="space-y-0.5">
                 <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  Sube tu extracto en PDF o agrega fotos
+                  Sube tu extracto en CSV, PDF o agrega fotos
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Arrastra archivos aquí o elige desde tu equipo / cámara (PDF, JPG, PNG, WEBP · máx.
-                  15 MB c/u)
+                  CSV bancarios (recomendado para muchos movimientos), PDF (hasta 3.2 MB para IA) o fotos (JPG/PNG/WEBP)
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -1874,7 +2281,7 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0B3B24] dark:text-emerald-100 bg-[#EFF5F1] dark:bg-[#122D20] hover:bg-emerald-100/80 dark:hover:bg-[#193C2B] border border-emerald-900/15 dark:border-emerald-400/25 rounded-xl transition-colors whitespace-nowrap"
                 >
                   <FileText className="w-4 h-4" />
-                  Elegir PDF o fotos
+                  Elegir CSV, PDF o fotos
                 </button>
                 <button
                   type="button"
@@ -2123,11 +2530,17 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
                       />
                     ) : (
                       <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
-                        <span className="w-11 h-11 rounded-2xl bg-rose-100/90 dark:bg-rose-500/15 border border-rose-200/80 dark:border-rose-400/25 text-rose-700 dark:text-rose-300 flex items-center justify-center">
+                        <span
+                          className={`w-11 h-11 rounded-2xl border flex items-center justify-center ${
+                            stmt.fileKind === 'csv'
+                              ? 'bg-emerald-100/90 dark:bg-emerald-500/15 border-emerald-200/80 dark:border-emerald-400/25 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-rose-100/90 dark:bg-rose-500/15 border-rose-200/80 dark:border-rose-400/25 text-rose-700 dark:text-rose-300'
+                          }`}
+                        >
                           <FileText className="w-5 h-5" />
                         </span>
                         <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate max-w-[200px]">
-                          Documento PDF
+                          {stmt.fileKind === 'csv' ? 'Archivo CSV' : 'Documento PDF'}
                         </span>
                         <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                           {formatFileSize(stmt.sizeBytes)}
@@ -2157,7 +2570,7 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
                         <span>{formatMonthLabel(stmt.monthKey)}</span>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono tabular-nums">
-                          {stmt.fileKind === 'pdf' ? 'PDF' : 'Foto'} ·{' '}
+                          {stmt.fileKind === 'pdf' ? 'PDF' : stmt.fileKind === 'csv' ? 'CSV' : 'Foto'} ·{' '}
                           {formatFileSize(stmt.sizeBytes)}
                         </span>
                       </p>
@@ -2298,6 +2711,30 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
                   referrerPolicy="no-referrer"
                   className="max-w-full max-h-[72vh] object-contain rounded-xl shadow-md"
                 />
+              ) : previewStmt.fileKind === 'csv' ? (
+                <div className="max-w-md w-full bg-white dark:bg-[#0D2118] border border-emerald-950/12 dark:border-emerald-400/20 rounded-2xl p-6 text-center space-y-3 shadow-sm">
+                  <span className="w-12 h-12 mx-auto rounded-2xl bg-emerald-100/90 dark:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-400/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+                    <FileText className="w-6 h-6" />
+                  </span>
+                  <div className="space-y-1">
+                    <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      Extracto CSV listo para importar
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                      {previewStmt.fileName} ({formatFileSize(previewStmt.sizeBytes)}). Se lee
+                      directamente en tu navegador con detección de duplicados y pagos de tarjeta,
+                      sin consumir cuota de IA.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleAnalyzeStatementWithAi(previewStmt)}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-b from-[#157548] to-[#0F5A36] hover:from-[#12663F] hover:to-[#0B472A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#041A10] rounded-xl shadow-xs whitespace-nowrap"
+                  >
+                    <BrainCircuit className="w-4 h-4" />
+                    Analizar e importar movimientos
+                  </button>
+                </div>
               ) : statementUrls[previewStmt.id] ? (
                 <div className="w-full h-[70vh] flex flex-col gap-2">
                   <iframe
@@ -2399,7 +2836,7 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
 
                   {/* Detected Debt Card */}
                   {aiResult.detectedDebt?.hasDebtInfo && (
-                    <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300/70 dark:border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300/70 dark:border-amber-500/30 space-y-2.5">
                       <div className="space-y-1 min-w-0">
                         <p className="text-xs font-bold text-amber-950 dark:text-amber-100">
                           Datos de deuda detectados en el extracto
@@ -2416,6 +2853,9 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
                               {formatCurrency(aiResult.detectedDebt.minimumPayment, currency)}
                             </span>
                           )}
+                          {aiResult.detectedDebt.interestRate > 0 && (
+                            <span>· {aiResult.detectedDebt.interestRate}% E.A.</span>
+                          )}
                           {aiResult.detectedDebt.dueDate && (
                             <span>· Límite: {aiResult.detectedDebt.dueDate}</span>
                           )}
@@ -2424,13 +2864,32 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
                           )}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={handleApplyDetectedDebtFromAi}
-                        className="px-3.5 py-2 text-xs font-bold text-amber-950 dark:text-amber-100 bg-white dark:bg-amber-900/50 border border-amber-300 dark:border-amber-500/40 rounded-xl hover:bg-amber-100/70 transition-colors whitespace-nowrap shrink-0"
-                      >
-                        Cargar en nueva deuda
-                      </button>
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                        {debts.length > 0 && (
+                          <select
+                            aria-label="Destino de datos de deuda"
+                            value={updateTargetDebtId}
+                            onChange={(e) => setUpdateTargetDebtId(e.target.value)}
+                            className="flex-1 px-2.5 py-2 text-xs bg-white dark:bg-[#0D2118] border border-amber-300 dark:border-amber-500/40 rounded-xl text-slate-900 dark:text-slate-100"
+                          >
+                            <option value="new">Crear nueva deuda con estos datos</option>
+                            {debts.map((d) => (
+                              <option key={d.id} value={d.id}>
+                                Actualizar deuda existente: {d.name}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleApplyDetectedDebtFromAi}
+                          className="px-3.5 py-2 text-xs font-bold text-amber-950 dark:text-amber-100 bg-white dark:bg-amber-900/50 border border-amber-300 dark:border-amber-500/40 rounded-xl hover:bg-amber-100/70 transition-colors whitespace-nowrap shrink-0"
+                        >
+                          {updateTargetDebtId !== 'new' && debts.some((d) => d.id === updateTargetDebtId)
+                            ? 'Actualizar deuda'
+                            : 'Cargar en nueva deuda'}
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -2480,7 +2939,7 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
                               className={`p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors ${
                                 checked
                                   ? 'bg-white dark:bg-[#0B1D15]'
-                                  : 'bg-slate-50/70 dark:bg-[#07140E] opacity-60'
+                                  : 'bg-slate-50/70 dark:bg-[#07140E] opacity-65'
                               }`}
                             >
                               <label className="flex items-start gap-2.5 min-w-0 cursor-pointer flex-1">
@@ -2495,7 +2954,7 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
                                   }
                                   className="mt-1 rounded border-emerald-900/30 text-[#0F5A36] focus:ring-emerald-600/40 shrink-0"
                                 />
-                                <div className="min-w-0">
+                                <div className="min-w-0 space-y-0.5">
                                   <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                                     {tx.description}
                                   </p>
@@ -2503,6 +2962,28 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
                                     {formatShortDate(tx.date)} · {q === 1 ? '1ª Q' : '2ª Q'} ·{' '}
                                     {tx.type === 'ingreso' ? 'Ingreso' : 'Gasto'}
                                   </p>
+                                  {(tx.possibleDuplicate || tx.isInternalTransfer || tx.isRecurringCandidate) && (
+                                    <div className="flex flex-wrap gap-1 pt-0.5">
+                                      {tx.possibleDuplicate && (
+                                        <span
+                                          title={tx.duplicateReason}
+                                          className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30"
+                                        >
+                                          Posible duplicado
+                                        </span>
+                                      )}
+                                      {tx.isInternalTransfer && (
+                                        <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
+                                          Pago tarjeta / traslado
+                                        </span>
+                                      )}
+                                      {tx.isRecurringCandidate && (
+                                        <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-500/30">
+                                          Posible fijo
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
                                 </div>
                               </label>
 

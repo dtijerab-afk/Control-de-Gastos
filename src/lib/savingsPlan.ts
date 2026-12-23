@@ -96,7 +96,7 @@ export const SAVINGS_GOAL_TEMPLATES: {
 }[] = [
   {
     name: 'Fondo de emergencia',
-    suggestedTarget: 30000,
+    suggestedTarget: 3000000,
     monthsAhead: 12,
     priority: 'alta',
     color: '#0F5132',
@@ -104,7 +104,7 @@ export const SAVINGS_GOAL_TEMPLATES: {
   },
   {
     name: 'Vacaciones',
-    suggestedTarget: 15000,
+    suggestedTarget: 1500000,
     monthsAhead: 8,
     priority: 'media',
     color: '#0D9488',
@@ -112,7 +112,7 @@ export const SAVINGS_GOAL_TEMPLATES: {
   },
   {
     name: 'Meta anual / Inversión',
-    suggestedTarget: 24000,
+    suggestedTarget: 2400000,
     monthsAhead: 12,
     priority: 'alta',
     color: '#4338CA',

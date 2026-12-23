@@ -15,6 +15,7 @@ import {
   Moon,
   PiggyBank,
   Plus,
+  Repeat,
   Sun,
   X,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ import { BrandLogo } from './components/BrandLogo';
 import { BudgetAlertBanner } from './components/BudgetAlertBanner';
 import { CategoriesView } from './components/CategoriesView';
 import { DebtsView } from './components/DebtsView';
+import { FixedExpensesView } from './components/FixedExpensesView';
 import { OverviewView } from './components/OverviewView';
 import { SavingsPlanView } from './components/SavingsPlanView';
 import { TransactionModal } from './components/TransactionModal';
@@ -44,20 +46,38 @@ import {
   getCurrentMonthKey,
   shiftMonthKey,
 } from './lib/financeUtils';
-import type { NavSection, QuincenaFilter, Transaction } from './types/finance';
+import { updateUserPreferences } from './services/financeService';
+import {
+  CURRENCIES,
+  type CurrencyCode,
+  type NavSection,
+  type QuincenaFilter,
+  type Transaction,
+} from './types/finance';
 
 const NAV_ITEMS: { id: NavSection; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'resumen', label: 'Resumen', icon: LayoutDashboard },
   { id: 'movimientos', label: 'Movimientos', icon: ListOrdered },
+  { id: 'fijos', label: 'Gastos fijos', icon: Repeat },
   { id: 'deudas', label: 'Deudas y extractos', icon: CreditCard },
   { id: 'ahorro', label: 'Plan de ahorro', icon: PiggyBank },
-  { id: 'ia', label: 'Análisis', icon: BrainCircuit },
+  { id: 'ia', label: 'Asesor IA', icon: BrainCircuit },
   { id: 'graficas', label: 'Gráficas', icon: BarChart3 },
   { id: 'categorias', label: 'Categorías', icon: FolderKanban },
 ];
 
 export default function App() {
-  const { user, authReady, profile, transactions, categories, currency, signOutUser } = useFinance();
+  const {
+    user,
+    authReady,
+    profile,
+    transactions,
+    categories,
+    currency,
+    syncNotice,
+    clearSyncNotice,
+    signOutUser,
+  } = useFinance();
   const { isDark, toggleTheme } = useTheme();
 
   const [activeNav, setActiveNav] = useState<NavSection>('resumen');
@@ -224,6 +244,28 @@ export default function App() {
             <p className="text-xs text-emerald-200/75 truncate mt-0.5">{user.email}</p>
           </div>
         </div>
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-white/[0.06] border border-white/10 rounded-xl">
+          <span className="text-[11px] font-semibold text-emerald-100/80 whitespace-nowrap">
+            Moneda
+          </span>
+          <select
+            aria-label="Cambiar moneda principal"
+            value={currency}
+            onChange={(e) => {
+              if (!user) return;
+              void updateUserPreferences(user.uid, {
+                currency: e.target.value as CurrencyCode,
+              });
+            }}
+            className="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer"
+          >
+            {CURRENCIES.map((c) => (
+              <option key={c.code} value={c.code} className="bg-[#0B3B24] text-white">
+                {c.code}
+              </option>
+            ))}
+          </select>
+        </div>
         <button
           type="button"
           onClick={toggleTheme}
@@ -389,6 +431,15 @@ export default function App() {
               </button>
             )}
           </div>
+          {syncNotice && (
+            <div className="mb-3 px-4 py-2.5 text-xs font-semibold text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-500/30 rounded-xl flex items-center justify-between gap-3">
+              <span>{syncNotice}</span>
+              <button type="button" onClick={clearSyncNotice} className="font-bold hover:underline shrink-0">
+                Cerrar
+              </button>
+            </div>
+          )}
+
           <BudgetAlertBanner
             alerts={visibleBudgetAlerts}
             selectedMonth={selectedMonth}
@@ -435,6 +486,8 @@ export default function App() {
               onEditTransaction={handleEditTx}
             />
           )}
+
+          {activeNav === 'fijos' && <FixedExpensesView selectedMonth={selectedMonth} />}
 
           {activeNav === 'deudas' && <DebtsView selectedMonth={selectedMonth} />}
 

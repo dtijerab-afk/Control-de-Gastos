@@ -10,7 +10,7 @@ await build({
   platform: 'node',
   format: 'esm',
   packages: 'external',
-  target: 'node20',
+  target: 'node22',
   sourcemap: false,
 });
 

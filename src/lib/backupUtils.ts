@@ -11,6 +11,9 @@ import {
   type UserProfile,
 } from '../types/finance';
 import { getMonthKeyFromDate, getTodayDateStr } from './financeUtils';
+import { sanitizeDebtPlanConfig, type DebtPlanConfig } from './debtStrategy';
+import { sanitizeDebtItem, type DebtItem } from './debtsStore';
+import { sanitizeFixedExpensesList, type FixedExpenseItem } from './fixedExpensesStore';
 import { sanitizeSavingsPlanState, type SavingsPlanState } from './savingsPlan';
 
 export const BACKUP_SCHEMA_VERSION = 1 as const;
@@ -54,11 +57,16 @@ export interface QuincenaBackupFile {
     transactions: number;
     ingresos: number;
     gastos: number;
+    debts?: number;
+    fixedExpenses?: number;
   };
   profile: BackupProfileEntry;
   categories: BackupCategoryEntry[];
   transactions: BackupTransactionEntry[];
   savingsPlan?: SavingsPlanState;
+  debts?: DebtItem[];
+  fixedExpenses?: FixedExpenseItem[];
+  debtPlanConfig?: DebtPlanConfig;
 }
 
 export interface BackupImportReport {
@@ -107,6 +115,9 @@ export function buildQuincenaBackup(params: {
   transactions: Transaction[];
   sourceProjectId: string;
   savingsPlan?: SavingsPlanState;
+  debts?: DebtItem[];
+  fixedExpenses?: FixedExpenseItem[];
+  debtPlanConfig?: DebtPlanConfig;
 }): QuincenaBackupFile {
   const {
     profile,
@@ -116,6 +127,9 @@ export function buildQuincenaBackup(params: {
     transactions,
     sourceProjectId,
     savingsPlan,
+    debts,
+    fixedExpenses,
+    debtPlanConfig,
   } = params;
 
   const cleanCategories: BackupCategoryEntry[] = categories.map((cat) => ({
@@ -145,6 +159,13 @@ export function buildQuincenaBackup(params: {
     notes: (tx.notes ?? '').trim().slice(0, VALIDATION_LIMITS.NOTES_MAX),
   }));
 
+  const cleanDebts = Array.isArray(debts)
+    ? debts.map(sanitizeDebtItem).filter((d): d is DebtItem => d !== null)
+    : undefined;
+  const cleanFixed = Array.isArray(fixedExpenses)
+    ? sanitizeFixedExpensesList(fixedExpenses)
+    : undefined;
+
   const ingresos = cleanTransactions.filter((t) => t.type === 'ingreso').length;
   const gastos = cleanTransactions.length - ingresos;
 
@@ -158,6 +179,8 @@ export function buildQuincenaBackup(params: {
       transactions: cleanTransactions.length,
       ingresos,
       gastos,
+      ...(cleanDebts ? { debts: cleanDebts.length } : {}),
+      ...(cleanFixed ? { fixedExpenses: cleanFixed.length } : {}),
     },
     profile: {
       displayName: (profile?.displayName || fallbackDisplayName || 'Usuario')
@@ -174,6 +197,9 @@ export function buildQuincenaBackup(params: {
     categories: cleanCategories,
     transactions: cleanTransactions,
     ...(savingsPlan ? { savingsPlan: sanitizeSavingsPlanState(savingsPlan) } : {}),
+    ...(cleanDebts ? { debts: cleanDebts } : {}),
+    ...(cleanFixed ? { fixedExpenses: cleanFixed } : {}),
+    ...(debtPlanConfig ? { debtPlanConfig: sanitizeDebtPlanConfig(debtPlanConfig) } : {}),
   };
 }
 
@@ -373,6 +399,16 @@ export function parseAndValidateQuincenaBackup(
   const ingresos = transactions.filter((t) => t.type === 'ingreso').length;
   const gastos = transactions.length - ingresos;
 
+  const parsedDebts = Array.isArray(root.debts)
+    ? root.debts.map(sanitizeDebtItem).filter((d): d is DebtItem => d !== null)
+    : undefined;
+  const parsedFixed = Array.isArray(root.fixedExpenses)
+    ? sanitizeFixedExpensesList(root.fixedExpenses)
+    : undefined;
+  const parsedDebtConfig = root.debtPlanConfig
+    ? sanitizeDebtPlanConfig(root.debtPlanConfig)
+    : undefined;
+
   return {
     ok: true,
     backup: {
@@ -385,6 +421,8 @@ export function parseAndValidateQuincenaBackup(
         transactions: transactions.length,
         ingresos,
         gastos,
+        ...(parsedDebts ? { debts: parsedDebts.length } : {}),
+        ...(parsedFixed ? { fixedExpenses: parsedFixed.length } : {}),
       },
       profile: {
         displayName,
@@ -394,6 +432,9 @@ export function parseAndValidateQuincenaBackup(
       categories,
       transactions,
       ...(root.savingsPlan ? { savingsPlan: sanitizeSavingsPlanState(root.savingsPlan) } : {}),
+      ...(parsedDebts ? { debts: parsedDebts } : {}),
+      ...(parsedFixed ? { fixedExpenses: parsedFixed } : {}),
+      ...(parsedDebtConfig ? { debtPlanConfig: parsedDebtConfig } : {}),
     },
   };
 }

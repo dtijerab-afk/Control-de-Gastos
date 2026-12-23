@@ -1,4 +1,4 @@
-export type StatementFileKind = 'pdf' | 'image';
+export type StatementFileKind = 'pdf' | 'image' | 'csv';
 
 export interface BankStatementRecord {
   id: string;
@@ -63,6 +63,14 @@ export function detectStatementFileKind(file: File): StatementFileKind | null {
     return 'pdf';
   }
   if (
+    mime === 'text/csv' ||
+    mime === 'application/vnd.ms-excel' ||
+    name.endsWith('.csv') ||
+    name.endsWith('.txt')
+  ) {
+    return 'csv';
+  }
+  if (
     mime.startsWith('image/') ||
     /\.(png|jpe?g|webp|gif|bmp|heic|heif|avif)$/i.test(name)
   ) {
@@ -103,7 +111,7 @@ export async function saveBankStatement(input: BankStatementInput): Promise<Bank
   const kind = detectStatementFileKind(input.file);
   if (!kind) {
     throw new Error(
-      `El archivo "${input.file.name}" no es compatible. Sube archivos PDF o fotos (JPG, PNG, WEBP).`
+      `El archivo "${input.file.name}" no es compatible. Sube PDF, CSV o fotos (JPG, PNG, WEBP).`
     );
   }
   if (input.file.size > MAX_STATEMENT_FILE_BYTES) {
@@ -118,7 +126,8 @@ export async function saveBankStatement(input: BankStatementInput): Promise<Bank
   const bankName = input.bankName.trim().slice(0, 70) || 'Banco';
   const notes = (input.notes ?? '').trim().slice(0, 240);
   const mimeType =
-    input.file.type || (kind === 'pdf' ? 'application/pdf' : 'image/jpeg');
+    input.file.type ||
+    (kind === 'pdf' ? 'application/pdf' : kind === 'csv' ? 'text/csv' : 'image/jpeg');
 
   const record: BankStatementRecord = {
     id: `stmt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,

@@ -1,5 +1,9 @@
 import type { Category, CurrencyCode, PaymentMethod, TransactionType } from '../types/finance';
+import type { RichFinancialSnapshot } from './expenseDiagnostics';
 import { auth } from './firebase';
+import { compressImageBlob, MAX_VERCEL_PDF_BYTES } from './statementImporter';
+
+export type { RichFinancialSnapshot };
 
 export interface ParsedStatementTransaction {
   date: string;
@@ -8,6 +12,10 @@ export interface ParsedStatementTransaction {
   type: TransactionType;
   suggestedCategoryName: string;
   paymentMethod: PaymentMethod;
+  isInternalTransfer?: boolean;
+  isRecurringCandidate?: boolean;
+  possibleDuplicate?: boolean;
+  duplicateReason?: string;
 }
 
 export interface ParsedStatementDebt {
@@ -36,43 +44,68 @@ export interface FinancialInsightAction {
   area: 'deudas' | 'gastos' | 'ahorro' | 'quincenas';
 }
 
+export interface FinancialQuickWin {
+  title: string;
+  detail: string;
+  monthlySavings: number;
+}
+
 export interface FinancialInsightsResult {
   headline: string;
   healthSummary: string;
+  quickWins?: FinancialQuickWin[];
   priorityActions: FinancialInsightAction[];
   debtStrategy: string;
   quincenaTip: string;
 }
 
-export interface FinancialSnapshotPayload {
-  selectedMonth: string;
-  currency: CurrencyCode;
-  monthIncome: number;
-  monthExpense: number;
-  netBalance: number;
-  q1Income: number;
-  q1Expense: number;
-  q2Income: number;
-  q2Expense: number;
-  globalBudget: number;
-  topExpenseCategories: { name: string; spent: number; budget: number }[];
-  debts: {
-    name: string;
-    institution: string;
-    remainingAmount: number;
-    monthlyPayment: number;
-    interestRate: number;
-    dueDay: number;
-    nextDueDate: string;
-    status: string;
-  }[];
-  savingsPlan: {
-    monthlyTarget: number;
-    effectiveMonthlySaved: number;
-    goalsCount: number;
-    totalGoalRemaining: number;
-  };
+export type ShockPlanGoalType = 'reduce_fast' | 'debt_freedom' | 'custom';
+
+export interface ShockPlanCutTarget {
+  id: string;
+  categoryOrItem: string;
+  currentMonthly: number;
+  targetMonthly: number;
+  monthlySavings: number;
+  concreteAction: string;
+  difficulty: 'rapido' | 'medio' | 'fuerte';
+  matchedCategoryName: string;
 }
+
+export interface ShockPlanDebtStep {
+  rank: number;
+  debtName: string;
+  action: string;
+  monthlyTarget: number;
+}
+
+export interface ShockPlanChecklistItem {
+  id: string;
+  week: 1 | 2 | 3 | 4;
+  title: string;
+  detail: string;
+  impactCop: number;
+}
+
+export interface ShockPlanResult {
+  title: string;
+  summary: string;
+  estimatedMonthlyFreedom: number;
+  weeklyVariableCap: number;
+  projectedMonthsSaved: number;
+  cutTargets: ShockPlanCutTarget[];
+  debtAttackSteps: ShockPlanDebtStep[];
+  thirtyDayChecklist: ShockPlanChecklistItem[];
+}
+
+export interface ShockPlanRequest {
+  snapshot: RichFinancialSnapshot;
+  goalType: ShockPlanGoalType;
+  targetMonthlyCut?: number;
+  customGoal?: string;
+}
+
+export type FinancialSnapshotPayload = RichFinancialSnapshot;
 
 export function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -101,9 +134,14 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
   });
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
+    if (res.status === 413) {
+      throw new Error(
+        'El archivo supera el límite de tamaño del servidor de Vercel (4.5 MB). Intenta comprimir el PDF o subir un extracto CSV.'
+      );
+    }
     if (res.status === 405) {
       throw new Error(
-        'Esta URL está en un hosting estático (como GitHub Pages) que no ejecuta el backend /api de análisis. Abre la app desplegada con servidor (Cloud Run / vista previa) o configura la variable VITE_API_BASE_URL en GitHub apuntando a tu servidor.'
+        'Esta URL está en un hosting estático que no ejecuta el backend /api de análisis. Abre la app desplegada en Vercel o configura VITE_API_BASE_URL.'
       );
     }
     throw new Error(data.error || `Error del servidor (${res.status}).`);
@@ -119,10 +157,23 @@ export async function analyzeStatementWithAi(params: {
   defaultMonthKey: string;
   categories: Category[];
 }): Promise<ParsedStatementResult> {
-  const fileBase64 = await blobToBase64(params.blob);
+  let uploadBlob = params.blob;
+  let uploadMime = (params.mimeType || params.blob.type || '').toLowerCase();
+
+  if (uploadMime.startsWith('image/')) {
+    const compressed = await compressImageBlob(params.blob, 1800, 0.82);
+    uploadBlob = compressed.blob;
+    uploadMime = compressed.mimeType;
+  } else if (uploadMime === 'application/pdf' && params.blob.size > MAX_VERCEL_PDF_BYTES) {
+    throw new Error(
+      `El PDF pesa ${(params.blob.size / (1024 * 1024)).toFixed(1)} MB y supera el límite seguro de Vercel (3.2 MB antes de codificar). Descarga el extracto en CSV o sube capturas de las páginas de movimientos.`
+    );
+  }
+
+  const fileBase64 = await blobToBase64(uploadBlob);
   const raw = await postJson<ParsedStatementResult>('/api/ai/parse-statement', {
     fileBase64,
-    mimeType: params.mimeType,
+    mimeType: uploadMime,
     fileName: params.fileName,
     currency: params.currency,
     defaultMonthKey: params.defaultMonthKey,
@@ -154,6 +205,8 @@ export async function analyzeStatementWithAi(params: {
           type: t.type === 'ingreso' ? 'ingreso' : 'gasto',
           suggestedCategoryName: String(t.suggestedCategoryName || '').trim(),
           paymentMethod: validMethods.includes(t.paymentMethod) ? t.paymentMethod : 'debito',
+          isInternalTransfer: Boolean(t.isInternalTransfer),
+          isRecurringCandidate: Boolean(t.isRecurringCandidate),
         }))
     : [];
 
@@ -167,14 +220,26 @@ export async function analyzeStatementWithAi(params: {
 }
 
 export async function fetchFinancialInsights(
-  snapshot: FinancialSnapshotPayload
+  snapshot: RichFinancialSnapshot
 ): Promise<FinancialInsightsResult> {
   return postJson<FinancialInsightsResult>('/api/ai/financial-insights', { snapshot });
 }
 
+export async function generateShockPlan(
+  request: ShockPlanRequest
+): Promise<ShockPlanResult> {
+  return postJson<ShockPlanResult>('/api/ai/shock-plan', request);
+}
+
 export async function askFinancialAdvisor(params: {
   question: string;
-  snapshot: FinancialSnapshotPayload;
+  snapshot: RichFinancialSnapshot;
+  activeShockPlan?: {
+    title: string;
+    estimatedMonthlyFreedom: number;
+    weeklyVariableCap: number;
+    topCuts: string[];
+  } | null;
   history: { role: 'user' | 'assistant'; text: string }[];
 }): Promise<{ answer: string }> {
   return postJson<{ answer: string }>('/api/ai/ask', params);

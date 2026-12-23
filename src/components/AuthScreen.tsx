@@ -22,9 +22,9 @@ export function AuthScreen() {
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-4 sm:gap-8">
           <BrandLogo size="sm" tone="light" />
           <div className="hidden md:flex items-center gap-6 text-sm text-emerald-100/85">
-            <span className="whitespace-nowrap shrink-0">Control quincenal</span>
-            <span className="whitespace-nowrap shrink-0">Plan de ahorro</span>
-            <span className="whitespace-nowrap shrink-0">Gráficas mensuales</span>
+            <span className="whitespace-nowrap shrink-0">Gastos fijos</span>
+            <span className="whitespace-nowrap shrink-0">Plan de deudas</span>
+            <span className="whitespace-nowrap shrink-0">Asesor IA</span>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
             <button
@@ -52,14 +52,15 @@ export function AuthScreen() {
         <div className="max-w-6xl w-full mx-auto px-6 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center">
             <p className="text-sm font-semibold text-[#12663F] dark:text-emerald-400 mb-3">
-              Finanzas personales diseñadas alrededor de cada quincena
+              Asesor personal de finanzas en pesos colombianos (COP)
             </p>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-tight [text-wrap:balance] mb-5">
-              Ordena tus ingresos y gastos quincena por quincena
+              Ordena tus ingresos, recorta gastos y sal de deudas
             </h1>
             <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl mb-8">
-              Registra tus movimientos del pago del 15–16 y del 30 al 1, crea categorías a tu medida
-              con presupuestos mensuales, diseña tu plan de ahorro y consulta gráficas claras.
+              Registra tus quincenas (15–16 y 30–1), controla tus gastos fijos, importa extractos
+              bancarios en PDF, foto o CSV y obtén un plan matemático con IA para saber qué pagar
+              primero.
             </p>
 
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-10">
@@ -147,26 +148,26 @@ export function AuthScreen() {
                 </div>
 
                 <div className="grid grid-cols-2 divide-x divide-emerald-950/10 dark:divide-emerald-400/15 border-b border-emerald-950/10 dark:border-emerald-400/15 py-5">
-                  <div className="pr-5">
+                  <div className="pr-3 sm:pr-5 min-w-0">
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       1ª Quincena · pago 15–16
                     </p>
-                    <p className="text-xl font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums mt-1">
-                      +$18,500.00
+                    <p className="text-base sm:text-xl font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums mt-1 whitespace-nowrap">
+                      +$2.500.000
                     </p>
-                    <p className="text-xs font-mono text-rose-700 dark:text-rose-400 tabular-nums mt-1">
-                      −$11,420.00 en gastos
+                    <p className="text-[11px] sm:text-xs font-mono text-rose-700 dark:text-rose-400 tabular-nums mt-1 whitespace-nowrap">
+                      −$1.450.000 en gastos
                     </p>
                   </div>
-                  <div className="pl-5">
+                  <div className="pl-3 sm:pl-5 min-w-0">
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       2ª Quincena · pago 30–1
                     </p>
-                    <p className="text-xl font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums mt-1">
-                      +$18,500.00
+                    <p className="text-base sm:text-xl font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums mt-1 whitespace-nowrap">
+                      +$2.500.000
                     </p>
-                    <p className="text-xs font-mono text-rose-700 dark:text-rose-400 tabular-nums mt-1">
-                      −$9,880.00 en gastos
+                    <p className="text-[11px] sm:text-xs font-mono text-rose-700 dark:text-rose-400 tabular-nums mt-1 whitespace-nowrap">
+                      −$1.100.000 en gastos
                     </p>
                   </div>
                 </div>
@@ -206,37 +207,37 @@ export function AuthScreen() {
               </div>
 
               <div className="pt-4 border-t border-emerald-950/[0.08] dark:border-emerald-400/15 space-y-2.5">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="inline-flex items-center gap-2 text-slate-800 dark:text-slate-200 font-medium">
+                <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                  <span className="inline-flex items-center gap-2 text-slate-800 dark:text-slate-200 font-medium min-w-0 truncate">
                     <span className="w-6 h-6 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/70 dark:border-emerald-400/25 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </span>
-                    Nómina 1ª quincena · 1ª Q
+                    <span className="truncate">Salario 1ª quincena · 1ª Q</span>
                   </span>
-                  <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                    +$18,500.00
+                  <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums whitespace-nowrap shrink-0">
+                    +$2.500.000
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="inline-flex items-center gap-2 text-slate-800 dark:text-slate-200 font-medium">
+                <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                  <span className="inline-flex items-center gap-2 text-slate-800 dark:text-slate-200 font-medium min-w-0 truncate">
                     <span className="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200/70 dark:border-rose-400/25 text-rose-700 dark:text-rose-400 flex items-center justify-center shrink-0">
                       <ArrowDownRight className="w-3.5 h-3.5" />
                     </span>
-                    Vivienda y renta · 1ª Q
+                    <span className="truncate">Arriendo y admin. · 1ª Q</span>
                   </span>
-                  <span className="font-mono font-semibold text-rose-700 dark:text-rose-400 tabular-nums">
-                    −$7,500.00
+                  <span className="font-mono font-semibold text-rose-700 dark:text-rose-400 tabular-nums whitespace-nowrap shrink-0">
+                    −$1.100.000
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="inline-flex items-center gap-2 text-slate-800 dark:text-slate-200 font-medium">
+                <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                  <span className="inline-flex items-center gap-2 text-slate-800 dark:text-slate-200 font-medium min-w-0 truncate">
                     <span className="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200/70 dark:border-rose-400/25 text-rose-700 dark:text-rose-400 flex items-center justify-center shrink-0">
                       <ArrowDownRight className="w-3.5 h-3.5" />
                     </span>
-                    Supermercado y despensa · 2ª Q
+                    <span className="truncate">Mercado y despensa · 2ª Q</span>
                   </span>
-                  <span className="font-mono font-semibold text-rose-700 dark:text-rose-400 tabular-nums">
-                    −$2,340.00
+                  <span className="font-mono font-semibold text-rose-700 dark:text-rose-400 tabular-nums whitespace-nowrap shrink-0">
+                    −$420.000
                   </span>
                 </div>
               </div>

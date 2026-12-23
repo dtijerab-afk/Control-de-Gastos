@@ -40,7 +40,7 @@ const SPANISH_SHORT_MONTHS = [
   'dic',
 ];
 
-export function formatCurrency(amount: number, currency: CurrencyCode = 'MXN'): string {
+export function formatCurrency(amount: number, currency: CurrencyCode = 'COP'): string {
   const entry = CURRENCIES.find((c) => c.code === currency) ?? CURRENCIES[0];
   try {
     return new Intl.NumberFormat(entry.locale, {
@@ -54,7 +54,7 @@ export function formatCurrency(amount: number, currency: CurrencyCode = 'MXN'): 
   }
 }
 
-export function formatCompactCurrency(amount: number, currency: CurrencyCode = 'MXN'): string {
+export function formatCompactCurrency(amount: number, currency: CurrencyCode = 'COP'): string {
   const entry = CURRENCIES.find((c) => c.code === currency) ?? CURRENCIES[0];
   try {
     return new Intl.NumberFormat(entry.locale, {

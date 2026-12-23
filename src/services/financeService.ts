@@ -56,7 +56,7 @@ export async function ensureUserProfileAndSeedDefaults(user: User): Promise<User
     const newProfilePayload = {
       uid: user.uid,
       displayName: safeName || 'Usuario',
-      currency: 'MXN' as CurrencyCode,
+      currency: 'COP' as CurrencyCode,
       seededDefaults: false,
       monthlyBudget: 0,
       createdAt: serverTimestamp(),
@@ -227,6 +227,47 @@ export async function createTransaction(uid: string, input: TransactionInput): P
       updatedAt: serverTimestamp(),
     });
     return docRef.id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function createTransactionsBatch(
+  uid: string,
+  inputs: TransactionInput[]
+): Promise<number> {
+  if (inputs.length === 0) return 0;
+  const path = `users/${uid}/transactions`;
+  const BATCH_SIZE = 400;
+  let written = 0;
+
+  try {
+    const cleaned = inputs.map((item) => sanitizeTransactionInput(item));
+    for (let offset = 0; offset < cleaned.length; offset += BATCH_SIZE) {
+      const chunk = cleaned.slice(offset, offset + BATCH_SIZE);
+      const batch = writeBatch(db);
+      for (const clean of chunk) {
+        const ref = doc(collection(db, 'users', uid, 'transactions'));
+        batch.set(ref, {
+          ownerId: uid,
+          type: clean.type,
+          amount: clean.amount,
+          description: clean.description,
+          categoryId: clean.categoryId,
+          categoryName: clean.categoryName,
+          date: clean.date,
+          monthKey: clean.monthKey,
+          quincena: clean.quincena,
+          paymentMethod: clean.paymentMethod,
+          notes: clean.notes,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+      written += chunk.length;
+    }
+    return written;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }

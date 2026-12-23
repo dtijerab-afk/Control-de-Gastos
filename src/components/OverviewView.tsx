@@ -27,7 +27,8 @@ import {
 } from 'recharts';
 import { useFinance } from '../context/FinanceContext';
 import { useTheme } from '../context/ThemeContext';
-import { computeDebtStatus, loadDebtsState } from '../lib/debtsStore';
+import { computeDebtStatus } from '../lib/debtsStore';
+import { computeZeroBasedCashFlow } from '../lib/expenseDiagnostics';
 import {
   formatCompactCurrency,
   formatCurrency,
@@ -72,7 +73,8 @@ export function OverviewView({
   onOpenNewTransaction,
   onEditTransaction,
 }: OverviewViewProps) {
-  const { user, profile, transactions, categories, currency, loadingData } = useFinance();
+  const { user, profile, transactions, categories, debts, fixedExpenses, currency, loadingData } =
+    useFinance();
   const { isDark } = useTheme();
   const [confirmingCopy, setConfirmingCopy] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -176,16 +178,25 @@ export function OverviewView({
   }, [categories]);
 
   const debtOverview = useMemo(() => {
-    if (!user) return { activeDebts: [], totalRemaining: 0, totalMonthly: 0 };
-    const state = loadDebtsState(user.uid);
-    const active = state.debts
+    const active = debts
       .filter((d) => d.remainingAmount > 0)
       .map((debt) => ({ debt, schedule: computeDebtStatus(debt, selectedMonth) }))
       .sort((a, b) => a.schedule.dueDateForMonth.localeCompare(b.schedule.dueDateForMonth));
     const totalRemaining = active.reduce((acc, item) => acc + item.debt.remainingAmount, 0);
     const totalMonthly = active.reduce((acc, item) => acc + item.debt.monthlyPayment, 0);
     return { activeDebts: active, totalRemaining, totalMonthly };
-  }, [user, selectedMonth, transactions.length]);
+  }, [debts, selectedMonth]);
+
+  const zeroCashFlow = useMemo(
+    () =>
+      computeZeroBasedCashFlow({
+        selectedMonth,
+        transactions,
+        fixedExpenses,
+        debts,
+      }),
+    [selectedMonth, transactions, fixedExpenses, debts]
+  );
 
   const handleCopyPreviousQuincena = async () => {
     if (!user || !previousQuincenaInfo || selectedQuincena === 'all') return;
@@ -482,6 +493,113 @@ export function OverviewView({
             {kpis.income > 0 ? 'Sobre ingresos' : 'Sin ingresos'}
           </p>
         </div>
+      </section>
+
+      {/* Zero-Based Free Cash Flow Card */}
+      <section
+        aria-label="Dinero libre real del mes"
+        className={`mf-card p-3.5 sm:p-5 space-y-3 ${
+          zeroCashFlow.freeCashFlow < 0
+            ? 'border-rose-300/80 dark:border-rose-500/40 bg-rose-50/35 dark:bg-rose-950/20'
+            : ''
+        }`}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <h2 className="text-base font-bold sm:font-semibold text-slate-900 dark:text-slate-100 leading-tight">
+              Dinero libre real del mes (Base cero)
+            </h2>
+            <p className="text-[13px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              Ingresos del mes − Gastos fijos − Cuotas de deudas = Margen real para variables o abono extra
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('fijos')}
+              className="px-3 py-1.5 text-xs font-bold text-[#0B3B24] dark:text-emerald-200 bg-[#F3F8F5] dark:bg-[#10291E] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-500/15 whitespace-nowrap"
+            >
+              Gastos fijos
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('ia')}
+              className="px-3 py-1.5 text-xs font-bold text-white bg-gradient-to-b from-[#157548] to-[#0F5A36] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#041A10] rounded-xl shadow-xs whitespace-nowrap"
+            >
+              Plan de Choque IA
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3 pt-2 border-t border-emerald-950/[0.08] dark:border-emerald-400/12">
+          <div>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Ingresos</p>
+            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-400 mt-0.5 truncate">
+              +{formatCurrency(zeroCashFlow.monthlyIncome, currency)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Gastos fijos</p>
+            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 mt-0.5 truncate">
+              −{formatCurrency(zeroCashFlow.fixedTotal, currency)}
+            </p>
+            {zeroCashFlow.fixedCuttable > 0 && (
+              <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 truncate">
+                Recortable: {formatCurrency(zeroCashFlow.fixedCuttable, currency)}
+              </p>
+            )}
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Cuotas deudas</p>
+            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-rose-700 dark:text-rose-400 mt-0.5 truncate">
+              −{formatCurrency(zeroCashFlow.debtMonthlyPayments, currency)}
+            </p>
+            {zeroCashFlow.debtMonthlyInterestBurn > 0 && (
+              <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-300 truncate">
+                Interés/mes ~{formatCurrency(zeroCashFlow.debtMonthlyInterestBurn, currency)}
+              </p>
+            )}
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Por quincena libre</p>
+            <p className="text-xs sm:text-sm font-mono font-semibold tabular-nums text-slate-700 dark:text-slate-300 mt-0.5">
+              1ª Q: {formatCurrency(zeroCashFlow.q1Free, currency)}
+            </p>
+            <p className="text-xs sm:text-sm font-mono font-semibold tabular-nums text-slate-700 dark:text-slate-300">
+              2ª Q: {formatCurrency(zeroCashFlow.q2Free, currency)}
+            </p>
+          </div>
+          <div className="col-span-2 lg:col-span-1 pt-2 lg:pt-0 border-t lg:border-t-0 border-emerald-950/[0.08] dark:border-emerald-400/12">
+            <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Libre real</p>
+            <p
+              className={`text-base sm:text-lg font-mono font-bold tabular-nums mt-0.5 truncate ${
+                zeroCashFlow.freeCashFlow < 0
+                  ? 'text-rose-700 dark:text-rose-400'
+                  : 'text-emerald-700 dark:text-emerald-400'
+              }`}
+            >
+              {zeroCashFlow.freeCashFlow >= 0 ? '+' : '−'}
+              {formatCurrency(Math.abs(zeroCashFlow.freeCashFlow), currency)}
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              {zeroCashFlow.freeCashFlow < 0
+                ? 'Déficit estructural'
+                : 'Disponible para abonar/ahorrar'}
+            </p>
+          </div>
+        </div>
+        {zeroCashFlow.freeCashFlow < 0 && zeroCashFlow.monthlyIncome > 0 && (
+          <div className="px-3.5 py-2 rounded-xl bg-rose-100/80 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-500/40 text-xs font-semibold text-rose-900 dark:text-rose-200 flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              Tus gastos fijos + cuotas de deudas superan tus ingresos registrados del mes en{' '}
+              <span className="font-mono font-bold">
+                {formatCurrency(Math.abs(zeroCashFlow.freeCashFlow), currency)}
+              </span>
+              . Usa el Plan de Choque IA para recortar de inmediato o renegociar cuotas.
+            </span>
+          </div>
+        )}
       </section>
 
       {/* Global Monthly Budget Section */}

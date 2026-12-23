@@ -1,4 +1,13 @@
 import { getDaysInMonth, getTodayDateStr } from './financeUtils';
+import {
+  computeAmortizationMonths,
+  sanitizeDebtPlanConfig,
+  type DebtPlanConfig,
+} from './debtStrategy';
+import {
+  sanitizeFixedExpensesList,
+  type FixedExpenseItem,
+} from './fixedExpensesStore';
 import { VALIDATION_LIMITS, type Category, type QuincenaNumber } from '../types/finance';
 
 export type DebtCategory =
@@ -43,6 +52,8 @@ export interface DebtItem {
 
 export interface DebtsState {
   debts: DebtItem[];
+  fixedExpenses?: FixedExpenseItem[];
+  debtPlanConfig?: DebtPlanConfig;
   updatedAt: string;
 }
 
@@ -55,6 +66,8 @@ export interface DebtScheduleStatus {
   paidPct: number;
   paidAmount: number;
   estimatedMonthsLeft: number | null;
+  monthlyInterestCost: number;
+  insufficientPayment: boolean;
 }
 
 const STORAGE_PREFIX = 'moneyflow_debts_v1:';
@@ -81,16 +94,16 @@ export const DEBT_TEMPLATES: {
 }[] = [
   {
     name: 'Tarjeta de crédito principal',
-    institution: 'Banco principal',
+    institution: 'Bancolombia / Nu',
     category: 'tarjeta_credito',
     dueDay: 16,
     cutoffDay: 1,
     payQuincena: 1,
     color: '#BE123C',
-    notes: 'Pagar antes de la fecha límite para evitar intereses.',
+    notes: 'Pagar el pago total antes de la fecha límite evita intereses E.A.',
   },
   {
-    name: 'Préstamo bancario',
+    name: 'Crédito libre inversión / Libranza',
     institution: 'Banco',
     category: 'prestamo',
     dueDay: 30,
@@ -169,10 +182,14 @@ export function computeDebtStatus(debt: DebtItem, selectedMonth: string): DebtSc
       : dueDateForMonth;
 
   const daysUntilDue = diffDaysFromToday(referenceDueDate);
-  const estimatedMonthsLeft =
-    debt.remainingAmount > 0 && debt.monthlyPayment > 0
-      ? Math.ceil(debt.remainingAmount / debt.monthlyPayment)
-      : null;
+  const amort = computeAmortizationMonths(
+    debt.remainingAmount,
+    debt.monthlyPayment,
+    debt.interestRate
+  );
+  const estimatedMonthsLeft = amort.months;
+  const monthlyInterestCost = amort.monthlyInterest;
+  const insufficientPayment = amort.insufficientPayment;
 
   if (debt.remainingAmount <= 0) {
     return {
@@ -182,6 +199,8 @@ export function computeDebtStatus(debt: DebtItem, selectedMonth: string): DebtSc
       paidPct: 100,
       paidAmount: totalBase,
       estimatedMonthsLeft: 0,
+      monthlyInterestCost: 0,
+      insufficientPayment: false,
     };
   }
 
@@ -193,6 +212,8 @@ export function computeDebtStatus(debt: DebtItem, selectedMonth: string): DebtSc
       paidPct,
       paidAmount,
       estimatedMonthsLeft,
+      monthlyInterestCost,
+      insufficientPayment,
     };
   }
 
@@ -204,6 +225,8 @@ export function computeDebtStatus(debt: DebtItem, selectedMonth: string): DebtSc
       paidPct,
       paidAmount,
       estimatedMonthsLeft,
+      monthlyInterestCost,
+      insufficientPayment,
     };
   }
 
@@ -215,6 +238,8 @@ export function computeDebtStatus(debt: DebtItem, selectedMonth: string): DebtSc
       paidPct,
       paidAmount,
       estimatedMonthsLeft,
+      monthlyInterestCost,
+      insufficientPayment,
     };
   }
 
@@ -225,6 +250,8 @@ export function computeDebtStatus(debt: DebtItem, selectedMonth: string): DebtSc
     paidPct,
     paidAmount,
     estimatedMonthsLeft,
+    monthlyInterestCost,
+    insufficientPayment,
   };
 }
 
@@ -243,7 +270,7 @@ export function getSuggestedQuincenaForDebt(debt: DebtItem): QuincenaNumber {
   return debt.dueDay >= 15 && debt.dueDay < 30 ? 1 : 2;
 }
 
-function sanitizeDebtItem(raw: unknown): DebtItem | null {
+export function sanitizeDebtItem(raw: unknown): DebtItem | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const d = raw as Record<string, unknown>;
   const name = typeof d.name === 'string' ? d.name.trim().slice(0, 80) : '';
@@ -366,7 +393,7 @@ function sanitizeDebtItem(raw: unknown): DebtItem | null {
 }
 
 export function loadDebtsState(uid: string): DebtsState {
-  if (!uid) return { debts: [], updatedAt: '' };
+  if (!uid || typeof window === 'undefined') return { debts: [], updatedAt: '' };
   try {
     const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${uid}`);
     if (!raw) return { debts: [], updatedAt: '' };
@@ -374,8 +401,16 @@ export function loadDebtsState(uid: string): DebtsState {
     const debts = Array.isArray(parsed.debts)
       ? parsed.debts.map(sanitizeDebtItem).filter((item): item is DebtItem => item !== null)
       : [];
+    const fixedExpenses = Array.isArray(parsed.fixedExpenses)
+      ? sanitizeFixedExpensesList(parsed.fixedExpenses)
+      : undefined;
+    const debtPlanConfig = parsed.debtPlanConfig
+      ? sanitizeDebtPlanConfig(parsed.debtPlanConfig)
+      : undefined;
     return {
       debts,
+      ...(fixedExpenses ? { fixedExpenses } : {}),
+      ...(debtPlanConfig ? { debtPlanConfig } : {}),
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
     };
   } catch {
@@ -384,12 +419,14 @@ export function loadDebtsState(uid: string): DebtsState {
 }
 
 export function saveDebtsState(uid: string, state: DebtsState): void {
-  if (!uid) return;
+  if (!uid || typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(
       `${STORAGE_PREFIX}${uid}`,
       JSON.stringify({
         debts: state.debts,
+        ...(state.fixedExpenses ? { fixedExpenses: state.fixedExpenses } : {}),
+        ...(state.debtPlanConfig ? { debtPlanConfig: state.debtPlanConfig } : {}),
         updatedAt: new Date().toISOString(),
       })
     );

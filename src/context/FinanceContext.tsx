@@ -1,9 +1,27 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
+import { DEFAULT_DEBT_PLAN_CONFIG, type DebtPlanConfig } from '../lib/debtStrategy';
+import { loadDebtsState, type DebtItem } from '../lib/debtsStore';
+import { loadFixedExpensesLocal, type FixedExpenseItem } from '../lib/fixedExpensesStore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../lib/firebase';
+import {
+  DEFAULT_SAVINGS_PLAN_STATE,
+  loadSavingsPlan,
+  type SavingsPlanState,
+} from '../lib/savingsPlan';
 import { ensureUserProfileAndSeedDefaults } from '../services/financeService';
-import { loadDebtsFromCloud, loadSavingsFromCloud, migratePersonalDataToCloud } from '../services/personalDataSync';
+import {
+  EMPTY_ADVISOR_MEMORY,
+  loadAdvisorMemoryLocal,
+  migratePersonalDataToCloud,
+  parseDebtsCloudPayload,
+  parseSavingsCloudPayload,
+  saveAdvisorMemoryLocal,
+  saveDebtsCloudDoc,
+  saveSavingsCloudDoc,
+  type AdvisorPersistedState,
+} from '../services/personalDataSync';
 import type { Category, CurrencyCode, Transaction, UserProfile } from '../types/finance';
 
 interface FinanceContextValue {
@@ -13,6 +31,18 @@ interface FinanceContextValue {
   currency: CurrencyCode;
   categories: Category[];
   transactions: Transaction[];
+  debts: DebtItem[];
+  fixedExpenses: FixedExpenseItem[];
+  debtPlanConfig: DebtPlanConfig;
+  savingsPlan: SavingsPlanState;
+  advisorMemory: AdvisorPersistedState;
+  syncNotice: string | null;
+  clearSyncNotice: () => void;
+  updateDebts: (updater: (prev: DebtItem[]) => DebtItem[]) => void;
+  updateFixedExpenses: (updater: (prev: FixedExpenseItem[]) => FixedExpenseItem[]) => void;
+  updateDebtPlanConfig: (next: DebtPlanConfig) => void;
+  updateSavingsPlan: (updater: (prev: SavingsPlanState) => SavingsPlanState) => void;
+  updateAdvisorMemory: (updater: (prev: AdvisorPersistedState) => AdvisorPersistedState) => void;
   loadingData: boolean;
   authError: string | null;
   signingIn: boolean;
@@ -28,10 +58,55 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [debts, setDebts] = useState<DebtItem[]>([]);
+  const [fixedExpenses, setFixedExpenses] = useState<FixedExpenseItem[]>([]);
+  const [debtPlanConfig, setDebtPlanConfig] = useState<DebtPlanConfig>({ ...DEFAULT_DEBT_PLAN_CONFIG });
+  const [savingsPlan, setSavingsPlan] = useState<SavingsPlanState>({
+    ...DEFAULT_SAVINGS_PLAN_STATE,
+    monthlyRule: { ...DEFAULT_SAVINGS_PLAN_STATE.monthlyRule },
+    goals: [],
+  });
+  const [advisorMemory, setAdvisorMemory] = useState<AdvisorPersistedState>({
+    ...EMPTY_ADVISOR_MEMORY,
+    completedSteps: [],
+    messages: [],
+  });
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [loadingData, setLoadingData] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [fatalError, setFatalError] = useState<Error | null>(null);
+
+  // Refs avoid race conditions/overwriting sibling fields inside privateData/{debts,savings}
+  const debtsRef = useRef<DebtItem[]>([]);
+  const fixedRef = useRef<FixedExpenseItem[]>([]);
+  const debtConfigRef = useRef<DebtPlanConfig>({ ...DEFAULT_DEBT_PLAN_CONFIG });
+  const savingsRef = useRef<SavingsPlanState>({
+    ...DEFAULT_SAVINGS_PLAN_STATE,
+    monthlyRule: { ...DEFAULT_SAVINGS_PLAN_STATE.monthlyRule },
+    goals: [],
+  });
+  const advisorRef = useRef<AdvisorPersistedState>({
+    ...EMPTY_ADVISOR_MEMORY,
+    completedSteps: [],
+    messages: [],
+  });
+
+  useEffect(() => {
+    debtsRef.current = debts;
+  }, [debts]);
+  useEffect(() => {
+    fixedRef.current = fixedExpenses;
+  }, [fixedExpenses]);
+  useEffect(() => {
+    debtConfigRef.current = debtPlanConfig;
+  }, [debtPlanConfig]);
+  useEffect(() => {
+    savingsRef.current = savingsPlan;
+  }, [savingsPlan]);
+  useEffect(() => {
+    advisorRef.current = advisorMemory;
+  }, [advisorMemory]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -41,6 +116,15 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         setProfile(null);
         setCategories([]);
         setTransactions([]);
+        setDebts([]);
+        setFixedExpenses([]);
+        setDebtPlanConfig({ ...DEFAULT_DEBT_PLAN_CONFIG });
+        setSavingsPlan({
+          ...DEFAULT_SAVINGS_PLAN_STATE,
+          monthlyRule: { ...DEFAULT_SAVINGS_PLAN_STATE.monthlyRule },
+          goals: [],
+        });
+        setAdvisorMemory({ ...EMPTY_ADVISOR_MEMORY, completedSteps: [], messages: [] });
         setLoadingData(false);
       }
     });
@@ -56,8 +140,29 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     let unsubProfile: (() => void) | null = null;
     let unsubCategories: (() => void) | null = null;
     let unsubTransactions: (() => void) | null = null;
+    let unsubDebts: (() => void) | null = null;
+    let unsubSavings: (() => void) | null = null;
 
     setLoadingData(true);
+
+    // Seed immediate local cache so UI has zero flash while Firestore connects
+    const localDebts = loadDebtsState(user.uid);
+    const localFixed = localDebts.fixedExpenses ?? loadFixedExpensesLocal(user.uid);
+    const localConfig = localDebts.debtPlanConfig ?? { ...DEFAULT_DEBT_PLAN_CONFIG };
+    const localSavings = loadSavingsPlan(user.uid);
+    const localAdvisor = loadAdvisorMemoryLocal(user.uid);
+
+    debtsRef.current = localDebts.debts;
+    fixedRef.current = localFixed;
+    debtConfigRef.current = localConfig;
+    savingsRef.current = localSavings;
+    advisorRef.current = localAdvisor;
+
+    setDebts(localDebts.debts);
+    setFixedExpenses(localFixed);
+    setDebtPlanConfig(localConfig);
+    setSavingsPlan(localSavings);
+    setAdvisorMemory(localAdvisor);
 
     async function initAndSubscribe(activeUser: User) {
       try {
@@ -65,12 +170,12 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         if (cancelled) return;
         setProfile(ensuredProfile);
 
-        // Migrate legacy browser-only data once, then refresh the local cache from the user's cloud copy.
-        await migratePersonalDataToCloud(activeUser.uid);
-        await Promise.all([
-          loadDebtsFromCloud(activeUser.uid),
-          loadSavingsFromCloud(activeUser.uid),
-        ]);
+        // Migrate legacy browser-only data once without overwriting existing cloud data
+        try {
+          await migratePersonalDataToCloud(activeUser.uid);
+        } catch (migErr) {
+          console.error('Migration notice:', migErr);
+        }
         if (cancelled) return;
 
         let gotCats = false;
@@ -158,6 +263,49 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
             }
           }
         );
+
+        // Real-time privateData/debts (debts + fixedExpenses + debtPlanConfig)
+        unsubDebts = onSnapshot(
+          doc(db, 'users', activeUser.uid, 'privateData', 'debts'),
+          (snap) => {
+            if (cancelled || !snap.exists()) return;
+            const envelope = snap.data() as { ownerId?: string; payload?: unknown };
+            if (envelope.ownerId && envelope.ownerId !== activeUser.uid) return;
+            const parsed = parseDebtsCloudPayload(envelope.payload);
+            debtsRef.current = parsed.debts;
+            fixedRef.current = parsed.fixedExpenses;
+            debtConfigRef.current = parsed.debtPlanConfig;
+            setDebts(parsed.debts);
+            setFixedExpenses(parsed.fixedExpenses);
+            setDebtPlanConfig(parsed.debtPlanConfig);
+          },
+          (error) => {
+            console.error('No se pudo escuchar deudas/gastos fijos:', error);
+          }
+        );
+
+        // Real-time privateData/savings (savingsPlan + advisorMemory)
+        unsubSavings = onSnapshot(
+          doc(db, 'users', activeUser.uid, 'privateData', 'savings'),
+          (snap) => {
+            if (cancelled || !snap.exists()) return;
+            const envelope = snap.data() as { ownerId?: string; payload?: unknown };
+            if (envelope.ownerId && envelope.ownerId !== activeUser.uid) return;
+            const parsed = parseSavingsCloudPayload(envelope.payload);
+            const cleanSavings: SavingsPlanState = {
+              monthlyRule: parsed.monthlyRule,
+              goals: parsed.goals,
+              updatedAt: parsed.updatedAt,
+            };
+            savingsRef.current = cleanSavings;
+            advisorRef.current = parsed.advisorMemory;
+            setSavingsPlan(cleanSavings);
+            setAdvisorMemory(parsed.advisorMemory);
+          },
+          (error) => {
+            console.error('No se pudo escuchar ahorro/asesor:', error);
+          }
+        );
       } catch (err) {
         if (!cancelled) {
           setLoadingData(false);
@@ -173,8 +321,106 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       unsubProfile?.();
       unsubCategories?.();
       unsubTransactions?.();
+      unsubDebts?.();
+      unsubSavings?.();
     };
   }, [authReady, user]);
+
+  const updateDebts = useCallback(
+    (updater: (prev: DebtItem[]) => DebtItem[]) => {
+      const nextDebts = updater(debtsRef.current);
+      debtsRef.current = nextDebts;
+      setDebts(nextDebts);
+      if (user) {
+        void saveDebtsCloudDoc(user.uid, {
+          debts: nextDebts,
+          fixedExpenses: fixedRef.current,
+          debtPlanConfig: debtConfigRef.current,
+          updatedAt: new Date().toISOString(),
+        }).catch((err) => {
+          console.error('Error guardando deudas en Firestore:', err);
+          setSyncNotice('No se pudo sincronizar las deudas con la nube. La copia local se conservó.');
+        });
+      }
+    },
+    [user]
+  );
+
+  const updateFixedExpenses = useCallback(
+    (updater: (prev: FixedExpenseItem[]) => FixedExpenseItem[]) => {
+      const nextFixed = updater(fixedRef.current);
+      fixedRef.current = nextFixed;
+      setFixedExpenses(nextFixed);
+      if (user) {
+        void saveDebtsCloudDoc(user.uid, {
+          debts: debtsRef.current,
+          fixedExpenses: nextFixed,
+          debtPlanConfig: debtConfigRef.current,
+          updatedAt: new Date().toISOString(),
+        }).catch((err) => {
+          console.error('Error guardando gastos fijos en Firestore:', err);
+          setSyncNotice('No se pudo sincronizar los gastos fijos con la nube. La copia local se conservó.');
+        });
+      }
+    },
+    [user]
+  );
+
+  const updateDebtPlanConfig = useCallback(
+    (nextConfig: DebtPlanConfig) => {
+      debtConfigRef.current = nextConfig;
+      setDebtPlanConfig(nextConfig);
+      if (user) {
+        void saveDebtsCloudDoc(user.uid, {
+          debts: debtsRef.current,
+          fixedExpenses: fixedRef.current,
+          debtPlanConfig: nextConfig,
+          updatedAt: new Date().toISOString(),
+        }).catch((err) => {
+          console.error('Error guardando estrategia de deudas:', err);
+        });
+      }
+    },
+    [user]
+  );
+
+  const updateSavingsPlan = useCallback(
+    (updater: (prev: SavingsPlanState) => SavingsPlanState) => {
+      const nextSavings = updater(savingsRef.current);
+      savingsRef.current = nextSavings;
+      setSavingsPlan(nextSavings);
+      if (user) {
+        void saveSavingsCloudDoc(user.uid, {
+          ...nextSavings,
+          advisorMemory: advisorRef.current,
+        }).catch((err) => {
+          console.error('Error guardando plan de ahorro:', err);
+          setSyncNotice('No se pudo sincronizar el plan de ahorro con la nube. La copia local se conservó.');
+        });
+      }
+    },
+    [user]
+  );
+
+  const updateAdvisorMemory = useCallback(
+    (updater: (prev: AdvisorPersistedState) => AdvisorPersistedState) => {
+      const nextMemory = updater(advisorRef.current);
+      advisorRef.current = nextMemory;
+      setAdvisorMemory(nextMemory);
+      if (user) {
+        saveAdvisorMemoryLocal(user.uid, nextMemory);
+        void saveSavingsCloudDoc(user.uid, {
+          ...savingsRef.current,
+          advisorMemory: nextMemory,
+        }).catch((err) => {
+          console.error('Error guardando memoria del asesor:', err);
+        });
+      }
+    },
+    [user]
+  );
+
+  const clearSyncNotice = useCallback(() => setSyncNotice(null), []);
 
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
@@ -213,9 +459,21 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         user,
         authReady,
         profile,
-        currency: profile?.currency ?? 'MXN',
+        currency: profile?.currency ?? 'COP',
         categories,
         transactions,
+        debts,
+        fixedExpenses,
+        debtPlanConfig,
+        savingsPlan,
+        advisorMemory,
+        syncNotice,
+        clearSyncNotice,
+        updateDebts,
+        updateFixedExpenses,
+        updateDebtPlanConfig,
+        updateSavingsPlan,
+        updateAdvisorMemory,
         loadingData,
         authError,
         signingIn,

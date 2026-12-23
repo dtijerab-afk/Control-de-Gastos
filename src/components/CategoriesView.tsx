@@ -23,7 +23,6 @@ import {
 } from '../lib/backupUtils';
 import { db } from '../lib/firebase';
 import { formatCurrency, formatMonthLabel } from '../lib/financeUtils';
-import { loadSavingsPlan, saveSavingsPlan } from '../lib/savingsPlan';
 import {
   createCategory,
   deleteCategory,
@@ -46,7 +45,21 @@ interface CategoriesViewProps {
 }
 
 export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesViewProps) {
-  const { user, profile, categories, transactions, currency } = useFinance();
+  const {
+    user,
+    profile,
+    categories,
+    transactions,
+    currency,
+    debts,
+    fixedExpenses,
+    debtPlanConfig,
+    savingsPlan,
+    updateDebts,
+    updateFixedExpenses,
+    updateDebtPlanConfig,
+    updateSavingsPlan,
+  } = useFinance();
   const [activeType, setActiveType] = useState<TransactionType>('gasto');
   const [formOpen, setFormOpen] = useState(false);
   const [editingCat, setEditingCat] = useState<Category | null>(null);
@@ -176,7 +189,6 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
     if (!user) return;
     setImportError(null);
     const sourceProjectId = String(db.app.options.projectId ?? '');
-    const savingsPlan = loadSavingsPlan(user.uid);
     const backup = buildQuincenaBackup({
       profile,
       fallbackDisplayName: user.displayName || user.email?.split('@')[0] || 'Usuario',
@@ -185,10 +197,13 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
       transactions,
       sourceProjectId,
       savingsPlan,
+      debts,
+      fixedExpenses,
+      debtPlanConfig,
     });
     const filename = downloadQuincenaBackup(backup);
     setExportSummary(
-      `Respaldo "${filename}" descargado: ${backup.counts.categories} categorías, ${backup.counts.transactions} movimientos (${backup.counts.ingresos} ingresos y ${backup.counts.gastos} gastos), moneda ${backup.profile.currency} y presupuesto global ${formatCurrency(backup.profile.monthlyBudget, backup.profile.currency)}.`
+      `Respaldo "${filename}" descargado: ${backup.counts.categories} categorías, ${backup.counts.transactions} movimientos (${backup.counts.ingresos} ingresos y ${backup.counts.gastos} gastos), ${backup.counts.debts ?? 0} deudas, ${backup.counts.fixedExpenses ?? 0} gastos fijos, moneda ${backup.profile.currency} y presupuesto global ${formatCurrency(backup.profile.monthlyBudget, backup.profile.currency)}.`
     );
   };
 
@@ -209,11 +224,13 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
     try {
       const text = await file.text();
       const result = parseAndValidateQuincenaBackup(text);
-      if (!result.ok) {
-        setImportError(result.error);
+      if (result.ok === false) {
+        setImportError('error' in result ? result.error : 'Respaldo inválido.');
         return;
       }
-      setPendingImport({ fileName: file.name, backup: result.backup });
+      if ('backup' in result) {
+        setPendingImport({ fileName: file.name, backup: result.backup });
+      }
     } catch {
       setImportError('No se pudo leer el archivo seleccionado.');
     }
@@ -232,7 +249,16 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
         transactions
       );
       if (pendingImport.backup.savingsPlan) {
-        saveSavingsPlan(user.uid, pendingImport.backup.savingsPlan);
+        updateSavingsPlan(() => pendingImport.backup.savingsPlan!);
+      }
+      if (pendingImport.backup.debts) {
+        updateDebts(() => pendingImport.backup.debts!);
+      }
+      if (pendingImport.backup.fixedExpenses) {
+        updateFixedExpenses(() => pendingImport.backup.fixedExpenses!);
+      }
+      if (pendingImport.backup.debtPlanConfig) {
+        updateDebtPlanConfig(pendingImport.backup.debtPlanConfig);
       }
       setImportReport(report);
       setPendingImport(null);
@@ -613,7 +639,9 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
               </p>
               <p className="text-[13px] sm:text-xs font-semibold sm:font-normal text-slate-700 sm:text-slate-600 dark:text-slate-300 mt-1.5 font-mono tabular-nums">
                 {categories.length} {categories.length === 1 ? 'categoría' : 'categorías'} ·{' '}
-                {transactions.length} {transactions.length === 1 ? 'movimiento' : 'movimientos'} ·
+                {transactions.length} {transactions.length === 1 ? 'movimiento' : 'movimientos'} ·{' '}
+                {debts.length} {debts.length === 1 ? 'deuda' : 'deudas'} ·{' '}
+                {fixedExpenses.length} {fixedExpenses.length === 1 ? 'gasto fijo' : 'gastos fijos'} ·
                 Meta {formatCurrency(profile?.monthlyBudget ?? 0, currency)}
               </p>
             </div>

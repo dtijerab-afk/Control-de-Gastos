@@ -8,6 +8,7 @@ export type PaymentMethod = 'transferencia' | 'debito' | 'credito' | 'efectivo' 
 export type NavSection =
   | 'resumen'
   | 'movimientos'
+  | 'fijos'
   | 'deudas'
   | 'ahorro'
   | 'ia'
@@ -86,10 +87,10 @@ export const VALIDATION_LIMITS = {
 } as const;
 
 export const CURRENCIES: { code: CurrencyCode; label: string; locale: string }[] = [
-  { code: 'MXN', label: 'Peso mexicano (MXN)', locale: 'es-MX' },
-  { code: 'USD', label: 'Dólar estadounidense (USD)', locale: 'es-US' },
   { code: 'COP', label: 'Peso colombiano (COP)', locale: 'es-CO' },
+  { code: 'USD', label: 'Dólar estadounidense (USD)', locale: 'es-US' },
   { code: 'EUR', label: 'Euro (EUR)', locale: 'es-ES' },
+  { code: 'MXN', label: 'Peso mexicano (MXN)', locale: 'es-MX' },
   { code: 'ARS', label: 'Peso argentino (ARS)', locale: 'es-AR' },
   { code: 'PEN', label: 'Sol peruano (PEN)', locale: 'es-PE' },
   { code: 'CLP', label: 'Peso chileno (CLP)', locale: 'es-CL' },
@@ -119,14 +120,16 @@ export const CATEGORY_COLOR_SWATCHES: { hex: string; name: string }[] = [
 ];
 
 export const DEFAULT_CATEGORIES: CategoryInput[] = [
-  { name: 'Nómina quincenal', type: 'ingreso', color: '#0F5132', monthlyBudget: 0 },
+  { name: 'Salario / Nómina quincenal', type: 'ingreso', color: '#0F5132', monthlyBudget: 0 },
   { name: 'Honorarios y proyectos', type: 'ingreso', color: '#0D9488', monthlyBudget: 0 },
   { name: 'Otros ingresos', type: 'ingreso', color: '#0369A1', monthlyBudget: 0 },
-  { name: 'Vivienda y renta', type: 'gasto', color: '#334155', monthlyBudget: 0 },
-  { name: 'Supermercado y despensa', type: 'gasto', color: '#15803D', monthlyBudget: 0 },
-  { name: 'Servicios del hogar', type: 'gasto', color: '#0369A1', monthlyBudget: 0 },
+  { name: 'Arriendo / Vivienda', type: 'gasto', color: '#334155', monthlyBudget: 0 },
+  { name: 'Mercado y despensa', type: 'gasto', color: '#15803D', monthlyBudget: 0 },
+  { name: 'Servicios públicos e internet', type: 'gasto', color: '#0369A1', monthlyBudget: 0 },
   { name: 'Transporte y movilidad', type: 'gasto', color: '#B45309', monthlyBudget: 0 },
-  { name: 'Salud y bienestar', type: 'gasto', color: '#BE123C', monthlyBudget: 0 },
-  { name: 'Restaurantes y ocio', type: 'gasto', color: '#C2410C', monthlyBudget: 0 },
+  { name: 'Pago de deudas y tarjetas', type: 'gasto', color: '#BE123C', monthlyBudget: 0 },
+  { name: 'Salud y bienestar', type: 'gasto', color: '#6D28D9', monthlyBudget: 0 },
+  { name: 'Restaurantes, domicilios y ocio', type: 'gasto', color: '#C2410C', monthlyBudget: 0 },
+  { name: 'Suscripciones y apps', type: 'gasto', color: '#475569', monthlyBudget: 0 },
   { name: 'Ahorro e inversión', type: 'gasto', color: '#4338CA', monthlyBudget: 0 },
 ];
