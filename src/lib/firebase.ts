@@ -3,7 +3,17 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+const SAME_ORIGIN_AUTH_HOSTS = new Set(['moneyflow-co.vercel.app']);
+
+export const usesSameOriginAuthProxy =
+  typeof window !== 'undefined' && SAME_ORIGIN_AUTH_HOSTS.has(window.location.hostname);
+
+const resolvedFirebaseConfig = {
+  ...firebaseConfig,
+  authDomain: usesSameOriginAuthProxy ? window.location.host : firebaseConfig.authDomain,
+};
+
+const app = initializeApp(resolvedFirebaseConfig);
 export const db = getFirestore(app);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();

@@ -11,7 +11,14 @@ import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { DEFAULT_DEBT_PLAN_CONFIG, type DebtPlanConfig } from '../lib/debtStrategy';
 import { loadDebtsState, type DebtItem } from '../lib/debtsStore';
 import { loadFixedExpensesLocal, type FixedExpenseItem } from '../lib/fixedExpensesStore';
-import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../lib/firebase';
+import {
+  auth,
+  db,
+  googleProvider,
+  handleFirestoreError,
+  OperationType,
+  usesSameOriginAuthProxy,
+} from '../lib/firebase';
 import {
   DEFAULT_SAVINGS_PLAN_STATE,
   loadSavingsPlan,
@@ -91,6 +98,13 @@ function consumeRecentRedirectAttempt(maxAgeMs = 180000): boolean {
   }
 }
 
+function isMobileDevice(): boolean {
+  return (
+    typeof navigator !== 'undefined' &&
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+  );
+}
+
 const FinanceContext = createContext<FinanceContextValue | undefined>(undefined);
 
 export function FinanceProvider({ children }: { children: React.ReactNode }) {
@@ -167,10 +181,17 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           await auth.authStateReady();
         }
         if (!cancelled && !auth.currentUser && consumeRecentRedirectAttempt()) {
-          setAuthHelpMode('redirect_cookies_blocked');
-          setAuthError(
-            'Google te devolvió a MoneyFlow, pero tu navegador bloqueó las cookies de terceros necesarias para entrar en la misma pestaña. Permite las ventanas emergentes en este sitio y usa «Reintentar con Google (ventana emergente)» aquí abajo.'
-          );
+          if (usesSameOriginAuthProxy) {
+            setAuthHelpMode('none');
+            setAuthError(
+              'No se completó el inicio de sesión al regresar de Google. Si cancelaste el acceso o estás en modo privado estricto, intenta nuevamente.'
+            );
+          } else {
+            setAuthHelpMode('redirect_cookies_blocked');
+            setAuthError(
+              'Google te devolvió a MoneyFlow, pero tu navegador bloqueó las cookies de terceros necesarias para entrar en la misma pestaña. Permite las ventanas emergentes en este sitio y usa «Reintentar con Google (ventana emergente)» aquí abajo.'
+            );
+          }
         }
       } catch (error: unknown) {
         if (cancelled) return;
@@ -515,11 +536,47 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     setAuthError(null);
     setAuthHelpMode('none');
     setSigningIn(true);
+    let redirecting = false;
     try {
+      if (usesSameOriginAuthProxy && isMobileDevice()) {
+        redirecting = true;
+        markRedirectAttempt();
+        await signInWithRedirect(auth, googleProvider);
+        return;
+      }
       await signInWithPopup(auth, googleProvider);
       clearRedirectAttempt();
     } catch (error: unknown) {
+      if (redirecting) {
+        clearRedirectAttempt();
+        redirecting = false;
+      }
       const code = (error as { code?: string })?.code ?? '';
+      if (code === 'auth/popup-blocked' && usesSameOriginAuthProxy) {
+        redirecting = true;
+        markRedirectAttempt();
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectError: unknown) {
+          clearRedirectAttempt();
+          redirecting = false;
+          const rCode = (redirectError as { code?: string })?.code ?? '';
+          if (rCode === 'auth/unauthorized-domain') {
+            setAuthError(
+              `El dominio "${window.location.hostname}" no está autorizado en Firebase Authentication. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`
+            );
+          } else if (rCode === 'auth/operation-not-supported-in-this-environment') {
+            setAuthHelpMode('redirect_cookies_blocked');
+            setAuthError(
+              'Este navegador no admite redirección de Google aquí. Abre https://moneyflow-co.vercel.app directamente en Chrome o Safari.'
+            );
+          } else {
+            setAuthError('No fue posible iniciar sesión con Google. Intenta nuevamente.');
+          }
+          return;
+        }
+      }
       if (code === 'auth/popup-closed-by-user') {
         setAuthError('Se cerró la ventana de inicio de sesión antes de completar el acceso.');
       } else if (code === 'auth/cancelled-popup-request') {
@@ -542,7 +599,9 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         setAuthError('No fue posible iniciar sesión con Google. Intenta nuevamente.');
       }
     } finally {
-      setSigningIn(false);
+      if (!redirecting) {
+        setSigningIn(false);
+      }
     }
   }, []);
 
