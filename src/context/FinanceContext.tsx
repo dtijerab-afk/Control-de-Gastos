@@ -1,5 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { DEFAULT_DEBT_PLAN_CONFIG, type DebtPlanConfig } from '../lib/debtStrategy';
 import { loadDebtsState, type DebtItem } from '../lib/debtsStore';
@@ -45,9 +52,41 @@ interface FinanceContextValue {
   updateAdvisorMemory: (updater: (prev: AdvisorPersistedState) => AdvisorPersistedState) => void;
   loadingData: boolean;
   authError: string | null;
+  popupBlocked: boolean;
   signingIn: boolean;
   signInWithGoogle: () => Promise<void>;
+  signInWithGoogleRedirect: () => Promise<void>;
   signOutUser: () => Promise<void>;
+}
+
+const REDIRECT_ATTEMPT_KEY = 'mf_google_redirect_at';
+
+function markRedirectAttempt(): void {
+  try {
+    window.sessionStorage.setItem(REDIRECT_ATTEMPT_KEY, String(Date.now()));
+  } catch {
+    // Ignore storage access errors in restricted browsers
+  }
+}
+
+function clearRedirectAttempt(): void {
+  try {
+    window.sessionStorage.removeItem(REDIRECT_ATTEMPT_KEY);
+  } catch {
+    // Ignore storage access errors in restricted browsers
+  }
+}
+
+function consumeRecentRedirectAttempt(maxAgeMs = 180000): boolean {
+  try {
+    const raw = window.sessionStorage.getItem(REDIRECT_ATTEMPT_KEY);
+    if (!raw) return false;
+    window.sessionStorage.removeItem(REDIRECT_ATTEMPT_KEY);
+    const ts = Number(raw);
+    return Number.isFinite(ts) && Date.now() - ts >= 0 && Date.now() - ts <= maxAgeMs;
+  } catch {
+    return false;
+  }
 }
 
 const FinanceContext = createContext<FinanceContextValue | undefined>(undefined);
@@ -75,6 +114,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const [loadingData, setLoadingData] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [popupBlocked, setPopupBlocked] = useState(false);
   const [fatalError, setFatalError] = useState<Error | null>(null);
 
   // Refs avoid race conditions/overwriting sibling fields inside privateData/{debts,savings}
@@ -107,6 +147,53 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     advisorRef.current = advisorMemory;
   }, [advisorMemory]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function handleRedirect() {
+      try {
+        const result = await getRedirectResult(auth);
+        if (cancelled) return;
+        if (result?.user) {
+          clearRedirectAttempt();
+          setAuthError(null);
+          setPopupBlocked(false);
+          return;
+        }
+        if (typeof auth.authStateReady === 'function') {
+          await auth.authStateReady();
+        }
+        if (!cancelled && !auth.currentUser && consumeRecentRedirectAttempt()) {
+          setPopupBlocked(true);
+          setAuthError(
+            'Tu navegador bloqueó las cookies de terceros al volver de Google. Permite ventanas emergentes para este sitio o abre https://moneyflow-co.vercel.app directamente en Chrome o Safari.'
+          );
+        }
+      } catch (error: unknown) {
+        if (cancelled) return;
+        clearRedirectAttempt();
+        const code = (error as { code?: string })?.code ?? '';
+        if (code === 'auth/unauthorized-domain') {
+          setAuthError(
+            `El dominio "${window.location.hostname}" no está autorizado en Firebase Authentication. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`
+          );
+        } else if (code === 'auth/operation-not-supported-in-this-environment') {
+          setPopupBlocked(true);
+          setAuthError(
+            'Este entorno no admite el inicio de sesión directo aquí. Abre https://moneyflow-co.vercel.app directamente en Chrome o Safari.'
+          );
+        } else {
+          setAuthError('No fue posible completar el inicio de sesión con Google. Intenta nuevamente.');
+        }
+      }
+    }
+
+    void handleRedirect();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -424,15 +511,27 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
 
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
+    setPopupBlocked(false);
     setSigningIn(true);
     try {
       await signInWithPopup(auth, googleProvider);
+      clearRedirectAttempt();
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code ?? '';
       if (code === 'auth/popup-closed-by-user') {
         setAuthError('Se cerró la ventana de inicio de sesión antes de completar el acceso.');
+      } else if (code === 'auth/cancelled-popup-request') {
+        setAuthError('Ya hay una ventana de inicio de sesión abierta. Ciérrala o intenta de nuevo.');
       } else if (code === 'auth/popup-blocked') {
-        setAuthError('Tu navegador bloqueó la ventana emergente. Permite ventanas emergentes e intenta de nuevo.');
+        setPopupBlocked(true);
+        setAuthError(
+          'Tu navegador bloqueó la ventana emergente de Google. Usa el botón «Entrar en esta misma pestaña» de abajo o permite las ventanas emergentes en la barra de direcciones.'
+        );
+      } else if (code === 'auth/operation-not-supported-in-this-environment') {
+        setPopupBlocked(true);
+        setAuthError(
+          'Este navegador integrado no admite ventanas emergentes. Usa «Entrar en esta misma pestaña» o abre https://moneyflow-co.vercel.app directamente en Chrome o Safari.'
+        );
       } else if (code === 'auth/unauthorized-domain') {
         setAuthError(
           `El dominio "${window.location.hostname}" no está autorizado en Firebase Authentication. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`
@@ -441,6 +540,32 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         setAuthError('No fue posible iniciar sesión con Google. Intenta nuevamente.');
       }
     } finally {
+      setSigningIn(false);
+    }
+  }, []);
+
+  const signInWithGoogleRedirect = useCallback(async () => {
+    setAuthError(null);
+    setPopupBlocked(false);
+    setSigningIn(true);
+    markRedirectAttempt();
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (error: unknown) {
+      clearRedirectAttempt();
+      const code = (error as { code?: string })?.code ?? '';
+      if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          `El dominio "${window.location.hostname}" no está autorizado en Firebase Authentication. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`
+        );
+      } else if (code === 'auth/operation-not-supported-in-this-environment') {
+        setPopupBlocked(true);
+        setAuthError(
+          'Este navegador no admite redirección de Google aquí. Abre https://moneyflow-co.vercel.app directamente en Chrome o Safari.'
+        );
+      } else {
+        setAuthError('No fue posible redirigir a Google. Intenta nuevamente.');
+      }
       setSigningIn(false);
     }
   }, []);
@@ -476,8 +601,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         updateAdvisorMemory,
         loadingData,
         authError,
+        popupBlocked,
         signingIn,
         signInWithGoogle,
+        signInWithGoogleRedirect,
         signOutUser,
       }}
     >
