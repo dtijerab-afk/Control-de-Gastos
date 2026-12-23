@@ -13,7 +13,7 @@ import { useTheme } from '../context/ThemeContext';
 import { BrandLogo } from './BrandLogo';
 
 export function AuthScreen() {
-  const { signInWithGoogle, signInWithGoogleRedirect, signingIn, authError, popupBlocked } =
+  const { signInWithGoogle, signInWithGoogleRedirect, signingIn, authError, authHelpMode } =
     useFinance();
   const { isDark, toggleTheme } = useTheme();
 
@@ -64,37 +64,25 @@ export function AuthScreen() {
               primero.
             </p>
 
-            <div className="flex flex-col gap-3 mb-10">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                <button
-                  type="button"
-                  onClick={signInWithGoogle}
-                  disabled={signingIn}
-                  className="inline-flex items-center justify-center gap-3 px-6 py-3 text-sm font-bold text-white bg-gradient-to-b from-[#167A4B] to-[#0E5534] hover:from-[#12663F] hover:to-[#0A4127] shadow-md shadow-emerald-950/20 disabled:opacity-60 rounded-xl transition-all whitespace-nowrap"
-                >
-                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="currentColor"
-                      d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.48-1.71 4.35-5.27 4.35-3.17 0-5.76-2.63-5.76-5.87s2.59-5.87 5.76-5.87c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.78 4.18 14.68 3.25 12.17 3.25 7.21 3.25 3.2 7.26 3.2 12.22s4.01 8.97 8.97 8.97c5.18 0 8.61-3.64 8.61-8.77 0-.59-.06-1.04-.14-1.32Z"
-                    />
-                  </svg>
-                  {signingIn ? 'Iniciando sesión...' : 'Continuar con Google'}
-                  <ArrowRight className="w-4 h-4 shrink-0" />
-                </button>
-                <span className="text-xs text-slate-600 dark:text-slate-400">
-                  Tus registros se guardan de forma privada en tu cuenta.
-                </span>
-              </div>
-              {!popupBlocked && (
-                <button
-                  type="button"
-                  onClick={signInWithGoogleRedirect}
-                  disabled={signingIn}
-                  className="self-start text-xs font-semibold text-[#12663F] dark:text-emerald-400 hover:underline disabled:opacity-60 text-left"
-                >
-                  ¿Tu navegador bloquea ventanas emergentes? Entra en esta misma pestaña
-                </button>
-              )}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-10">
+              <button
+                type="button"
+                onClick={signInWithGoogle}
+                disabled={signingIn}
+                className="inline-flex items-center justify-center gap-3 px-6 py-3 text-sm font-bold text-white bg-gradient-to-b from-[#167A4B] to-[#0E5534] hover:from-[#12663F] hover:to-[#0A4127] shadow-md shadow-emerald-950/20 disabled:opacity-60 rounded-xl transition-all whitespace-nowrap"
+              >
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.48-1.71 4.35-5.27 4.35-3.17 0-5.76-2.63-5.76-5.87s2.59-5.87 5.76-5.87c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.78 4.18 14.68 3.25 12.17 3.25 7.21 3.25 3.2 7.26 3.2 12.22s4.01 8.97 8.97 8.97c5.18 0 8.61-3.64 8.61-8.77 0-.59-.06-1.04-.14-1.32Z"
+                  />
+                </svg>
+                {signingIn ? 'Iniciando sesión...' : 'Continuar con Google'}
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </button>
+              <span className="text-xs text-slate-600 dark:text-slate-400">
+                Tus registros se guardan de forma privada en tu cuenta.
+              </span>
             </div>
 
             {authError && (
@@ -103,22 +91,53 @@ export function AuthScreen() {
                 className="mb-8 px-4 py-3.5 text-sm text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/35 rounded-xl max-w-xl space-y-3"
               >
                 <p>{authError}</p>
-                {popupBlocked && (
+                {authHelpMode === 'redirect_cookies_blocked' && (
                   <div className="space-y-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={signInWithGoogle}
+                      disabled={signingIn}
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-b from-[#167A4B] to-[#0E5534] hover:from-[#12663F] hover:to-[#0A4127] disabled:opacity-60 rounded-xl shadow-xs transition-all"
+                    >
+                      Reintentar con Google (ventana emergente)
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </button>
+                    <p className="text-xs text-rose-700/90 dark:text-rose-200/85 leading-relaxed">
+                      En Chrome/Edge: toca el ícono de ventana bloqueada a la derecha de la barra de
+                      direcciones → Permitir siempre ventanas emergentes y redirecciones → Listo. En
+                      iPhone Safari: Ajustes → Safari → desactiva «Bloquear ventanas emergentes» (y
+                      abre moneyflow-co.vercel.app directamente en Chrome o Safari, no dentro de otra
+                      app).
+                    </p>
+                  </div>
+                )}
+                {authHelpMode === 'popup_blocked' && (
+                  <div className="space-y-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={signInWithGoogle}
+                      disabled={signingIn}
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-b from-[#167A4B] to-[#0E5534] hover:from-[#12663F] hover:to-[#0A4127] disabled:opacity-60 rounded-xl shadow-xs transition-all"
+                    >
+                      Ya permití ventanas emergentes → Reintentar
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </button>
+                    <p className="text-xs text-rose-700/90 dark:text-rose-200/85 leading-relaxed">
+                      En Chrome/Edge: toca el ícono de ventana bloqueada a la derecha de la barra de
+                      direcciones → Permitir siempre ventanas emergentes y redirecciones → Listo. En
+                      iPhone Safari: Ajustes → Safari → desactiva «Bloquear ventanas emergentes» (y
+                      abre moneyflow-co.vercel.app directamente en Chrome o Safari, no dentro de otra
+                      app).
+                    </p>
                     <button
                       type="button"
                       onClick={signInWithGoogleRedirect}
                       disabled={signingIn}
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-b from-[#167A4B] to-[#0E5534] hover:from-[#12663F] hover:to-[#0A4127] disabled:opacity-60 rounded-xl shadow-xs transition-all"
+                      className="block text-xs font-semibold text-rose-700 dark:text-rose-300 underline hover:opacity-80 disabled:opacity-60 text-left"
                     >
-                      Entrar en esta misma pestaña (sin ventana emergente)
-                      <ArrowRight className="w-4 h-4 shrink-0" />
+                      Probar en esta misma pestaña (solo funciona si tu navegador permite cookies de
+                      terceros)
                     </button>
-                    <p className="text-xs text-rose-700/90 dark:text-rose-200/85 leading-relaxed">
-                      En Chrome/Edge: toca el ícono de ventana bloqueada en la barra de direcciones →
-                      Permitir siempre. En iPhone Safari: Ajustes → Safari → desactiva «Bloquear
-                      ventanas emergentes».
-                    </p>
                   </div>
                 )}
               </div>
