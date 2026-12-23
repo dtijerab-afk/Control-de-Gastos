@@ -63,7 +63,7 @@ const NAV_ITEMS: { id: NavSection; label: string; icon: typeof LayoutDashboard }
   { id: 'ahorro', label: 'Plan de ahorro', icon: PiggyBank },
   { id: 'ia', label: 'Asesor IA', icon: BrainCircuit },
   { id: 'graficas', label: 'Gráficas', icon: BarChart3 },
-  { id: 'categorias', label: 'Categorías', icon: FolderKanban },
+  { id: 'categorias', label: 'Ajustes y categorías', icon: FolderKanban },
 ];
 
 export default function App() {
@@ -81,6 +81,7 @@ export default function App() {
   const { isDark, toggleTheme } = useTheme();
 
   const [activeNav, setActiveNav] = useState<NavSection>('resumen');
+  const [debtsInitialTab, setDebtsInitialTab] = useState<'debts' | 'simulator' | 'statements'>('debts');
   const [selectedMonth, setSelectedMonth] = useState<string>(() => getCurrentMonthKey());
   const [selectedQuincena, setSelectedQuincena] = useState<QuincenaFilter>('all');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -171,7 +172,15 @@ export default function App() {
     setModalOpen(true);
   };
 
-  const handleSelectNav = (section: NavSection) => {
+  const handleSelectNav = (
+    section: NavSection,
+    options?: { debtsTab?: 'debts' | 'simulator' | 'statements' }
+  ) => {
+    if (options?.debtsTab) {
+      setDebtsInitialTab(options.debtsTab);
+    } else if (section === 'deudas') {
+      setDebtsInitialTab('debts');
+    }
     setActiveNav(section);
     setMobileMenuOpen(false);
   };
@@ -412,7 +421,7 @@ export default function App() {
         </header>
 
         {/* Main Content Viewport */}
-        <main className="flex-1 w-full max-w-[1280px] mx-auto px-2.5 sm:px-6 lg:px-8 py-2.5 sm:py-5 lg:py-6">
+        <main className="flex-1 w-full max-w-[1280px] mx-auto px-2.5 sm:px-6 lg:px-8 py-2.5 sm:py-5 lg:py-6 pb-24 sm:pb-24 lg:pb-6">
           {/* Compact Mobile Context Row */}
           <div className="sm:hidden flex items-center justify-between gap-2 mb-2.5 px-0.5">
             <div className="flex items-center gap-2 min-w-0">
@@ -471,9 +480,10 @@ export default function App() {
               alertThresholdPct={alertThresholdPct}
               onChangeQuincena={setSelectedQuincena}
               onSelectMonth={setSelectedMonth}
-              onNavigate={setActiveNav}
+              onNavigate={handleSelectNav}
               onOpenNewTransaction={handleOpenNew}
               onEditTransaction={handleEditTx}
+              onBudgetAlertTriggered={handleBudgetAlertTriggered}
             />
           )}
 
@@ -481,22 +491,26 @@ export default function App() {
             <TransactionsView
               selectedMonth={selectedMonth}
               selectedQuincena={selectedQuincena}
+              alertThresholdPct={alertThresholdPct}
               onChangeQuincena={setSelectedQuincena}
               onOpenNewTransaction={handleOpenNew}
               onEditTransaction={handleEditTx}
+              onBudgetAlertTriggered={handleBudgetAlertTriggered}
             />
           )}
 
           {activeNav === 'fijos' && <FixedExpensesView selectedMonth={selectedMonth} />}
 
-          {activeNav === 'deudas' && <DebtsView selectedMonth={selectedMonth} />}
+          {activeNav === 'deudas' && (
+            <DebtsView selectedMonth={selectedMonth} initialTab={debtsInitialTab} />
+          )}
 
           {activeNav === 'ahorro' && (
             <SavingsPlanView selectedMonth={selectedMonth} />
           )}
 
           {activeNav === 'ia' && (
-            <AiAdvisorView selectedMonth={selectedMonth} onNavigate={setActiveNav} />
+            <AiAdvisorView selectedMonth={selectedMonth} onNavigate={handleSelectNav} />
           )}
 
           {activeNav === 'graficas' && (
@@ -516,12 +530,83 @@ export default function App() {
         </main>
       </div>
 
+      {/* Fixed Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Navegación rápida móvil"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#081A12]/95 backdrop-blur-md border-t border-emerald-950/10 dark:border-emerald-400/15 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(6,28,18,0.08)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.45)]"
+      >
+        <div className="grid grid-cols-5 items-center h-16 px-1 max-w-lg mx-auto">
+          <button
+            type="button"
+            onClick={() => handleSelectNav('resumen')}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-colors ${
+              activeNav === 'resumen'
+                ? 'text-[#0B3B24] dark:text-emerald-300 font-bold'
+                : 'text-slate-500 dark:text-slate-400 font-medium'
+            }`}
+          >
+            <LayoutDashboard className="w-5 h-5" />
+            <span className="text-[10px] leading-none">Resumen</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSelectNav('movimientos')}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-colors ${
+              activeNav === 'movimientos'
+                ? 'text-[#0B3B24] dark:text-emerald-300 font-bold'
+                : 'text-slate-500 dark:text-slate-400 font-medium'
+            }`}
+          >
+            <ListOrdered className="w-5 h-5" />
+            <span className="text-[10px] leading-none">Movs</span>
+          </button>
+
+          <div className="flex items-center justify-center">
+            <button
+              type="button"
+              onClick={handleOpenNew}
+              aria-label="Registrar nuevo movimiento"
+              className="-mt-5 w-13 h-13 rounded-2xl bg-gradient-to-b from-[#167A4B] to-[#0D4F30] dark:from-emerald-400 dark:to-emerald-600 text-white dark:text-[#041A10] shadow-[0_6px_16px_rgba(11,59,36,0.35)] border-4 border-[#EEF5F0] dark:border-[#06130D] flex items-center justify-center active:scale-95 transition-transform"
+            >
+              <Plus className="w-6 h-6 stroke-[2.5]" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleSelectNav('deudas')}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-colors ${
+              activeNav === 'deudas'
+                ? 'text-[#0B3B24] dark:text-emerald-300 font-bold'
+                : 'text-slate-500 dark:text-slate-400 font-medium'
+            }`}
+          >
+            <CreditCard className="w-5 h-5" />
+            <span className="text-[10px] leading-none">Deudas</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSelectNav('ia')}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-colors ${
+              activeNav === 'ia'
+                ? 'text-[#0B3B24] dark:text-emerald-300 font-bold'
+                : 'text-slate-500 dark:text-slate-400 font-medium'
+            }`}
+          >
+            <BrainCircuit className="w-5 h-5" />
+            <span className="text-[10px] leading-none">Asesor IA</span>
+          </button>
+        </div>
+      </nav>
+
       {/* Transient Budget Alert Toast after Saving an Expense */}
       {budgetToast && budgetToast.length > 0 && (
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-3.5 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-md z-50 rounded-2xl border px-4 py-3 shadow-xl flex items-start justify-between gap-3 ${
+          className={`fixed bottom-20 left-3 right-3 sm:left-auto sm:right-6 lg:bottom-6 sm:max-w-md z-50 rounded-2xl border px-4 py-3 shadow-xl flex items-start justify-between gap-3 ${
             budgetToast.some((a) => a.severity === 'exceeded')
               ? 'bg-rose-50 dark:bg-rose-950/90 border-rose-300 dark:border-rose-500/40 text-rose-950 dark:text-rose-100'
               : 'bg-amber-50 dark:bg-amber-950/90 border-amber-300 dark:border-amber-500/40 text-amber-950 dark:text-amber-100'

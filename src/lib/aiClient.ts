@@ -244,3 +244,72 @@ export async function askFinancialAdvisor(params: {
 }): Promise<{ answer: string }> {
   return postJson<{ answer: string }>('/api/ai/ask', params);
 }
+
+export interface QuickEntryAiResult {
+  type: TransactionType;
+  amount: number;
+  description: string;
+  suggestedCategoryName: string;
+  date: string;
+  paymentMethod: PaymentMethod;
+  notes: string;
+}
+
+export async function parseQuickEntryWithAi(params: {
+  text?: string;
+  imageBlob?: Blob;
+  mimeType?: string;
+  currency: CurrencyCode;
+  todayDate: string;
+  categories: Category[];
+}): Promise<QuickEntryAiResult> {
+  let imageBase64: string | undefined;
+  let uploadMime: string | undefined;
+
+  if (params.imageBlob) {
+    const compressed = await compressImageBlob(params.imageBlob, 1400, 0.8);
+    imageBase64 = await blobToBase64(compressed.blob);
+    uploadMime = compressed.mimeType;
+  }
+
+  const raw = await postJson<Partial<QuickEntryAiResult>>('/api/ai/quick-parse', {
+    text: params.text?.trim() || undefined,
+    imageBase64,
+    mimeType: uploadMime,
+    currency: params.currency,
+    todayDate: params.todayDate,
+    categories: params.categories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      type: c.type,
+    })),
+  });
+
+  const validMethods: PaymentMethod[] = [
+    'transferencia',
+    'debito',
+    'credito',
+    'efectivo',
+    'otro',
+  ];
+
+  const amount = Math.round(Math.abs(Number(raw.amount ?? 0)) * 100) / 100;
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error('No se pudo detectar un monto válido. Escríbelo manualmente para continuar.');
+  }
+
+  return {
+    type: raw.type === 'ingreso' ? 'ingreso' : 'gasto',
+    amount,
+    description: String(raw.description || '').trim().slice(0, 140) || 'Movimiento rápido',
+    suggestedCategoryName: String(raw.suggestedCategoryName || '').trim(),
+    date:
+      typeof raw.date === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(raw.date)
+        ? raw.date
+        : params.todayDate,
+    paymentMethod: validMethods.includes(raw.paymentMethod as PaymentMethod)
+      ? (raw.paymentMethod as PaymentMethod)
+      : 'debito',
+    notes: String(raw.notes || '').trim().slice(0, 200),
+  };
+}

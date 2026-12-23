@@ -3,14 +3,23 @@ import type { DebtItem } from './debtsStore';
 
 export type DebtStrategyMode = 'avalanche' | 'snowball' | 'cashflow' | 'urgency';
 
+export interface DebtOneTimeInjection {
+  id: string;
+  label: string;
+  monthKey: string; // YYYY-MM
+  amount: number;
+}
+
 export interface DebtPlanConfig {
   strategy: DebtStrategyMode;
   extraMonthlyBudget: number;
+  oneTimeInjections?: DebtOneTimeInjection[];
 }
 
 export const DEFAULT_DEBT_PLAN_CONFIG: DebtPlanConfig = {
   strategy: 'avalanche',
   extraMonthlyBudget: 0,
+  oneTimeInjections: [],
 };
 
 export interface AmortizationEstimate {
@@ -55,6 +64,9 @@ export interface StrategySummaryComparison {
 export interface DebtPayoffSimulation {
   strategy: DebtStrategyMode;
   extraMonthlyBudget: number;
+  totalInjectionsAmount: number;
+  injectionMonthsSaved: number;
+  injectionInterestSaved: number;
   orderedPlan: DebtPayoffOrderItem[];
   totalMonths: number | null;
   debtFreeMonthKey: string | null;
@@ -70,6 +82,34 @@ export interface DebtPayoffSimulation {
   strategyComparison: StrategySummaryComparison[];
   recommendedStrategy: Exclude<DebtStrategyMode, 'urgency'>;
   recommendationReason: string;
+}
+
+export interface ConsolidationInput {
+  selectedDebts: DebtItem[];
+  newAnnualEaPct: number;
+  termMonths: number;
+  monthlyInsuranceOrFee?: number;
+}
+
+export interface ConsolidationComparison {
+  selectedCount: number;
+  totalPrincipal: number;
+  currentWeightedEaPct: number;
+  currentMonthlyPayment: number;
+  currentMonths: number | null;
+  currentTotalInterest: number;
+  newAnnualEaPct: number;
+  newMonthlyRatePct: number;
+  termMonths: number;
+  monthlyInsuranceOrFee: number;
+  newBaseMonthlyPayment: number;
+  newMonthlyPayment: number;
+  newTotalInterest: number;
+  newTotalFees: number;
+  monthlyCashFlowSavings: number; // positive = menor cuota mensual
+  totalInterestSavings: number; // positive = ahorra intereses+seguros vs actual
+  verdict: 'conviene' | 'alivia_flujo_mas_interes' | 'no_conviene';
+  verdictSummary: string;
 }
 
 const MAX_SIMULATION_MONTHS = 360;
@@ -132,7 +172,7 @@ export function computeAmortizationMonths(
 
 export function sanitizeDebtPlanConfig(raw: unknown): DebtPlanConfig {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return { ...DEFAULT_DEBT_PLAN_CONFIG };
+    return { ...DEFAULT_DEBT_PLAN_CONFIG, oneTimeInjections: [] };
   }
   const obj = raw as Record<string, unknown>;
   const validStrategies: DebtStrategyMode[] = ['avalanche', 'snowball', 'cashflow', 'urgency'];
@@ -144,7 +184,31 @@ export function sanitizeDebtPlanConfig(raw: unknown): DebtPlanConfig {
     Number.isFinite(extraRaw) && extraRaw >= 0 && extraRaw <= 1_000_000_000
       ? Math.round(extraRaw * 100) / 100
       : 0;
-  return { strategy, extraMonthlyBudget };
+
+  const oneTimeInjections: DebtOneTimeInjection[] = Array.isArray(obj.oneTimeInjections)
+    ? obj.oneTimeInjections
+        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+        .map((item, idx) => {
+          const amt = Number(item.amount ?? 0);
+          const mk = typeof item.monthKey === 'string' ? item.monthKey.trim() : '';
+          return {
+            id:
+              typeof item.id === 'string' && item.id.trim()
+                ? item.id.trim().slice(0, 64)
+                : `inj_${idx}`,
+            label:
+              typeof item.label === 'string' && item.label.trim()
+                ? item.label.trim().slice(0, 60)
+                : 'Abono extra',
+            monthKey: mk,
+            amount: Number.isFinite(amt) && amt > 0 && amt <= 1_000_000_000 ? Math.round(amt * 100) / 100 : 0,
+          };
+        })
+        .filter((item) => /^[0-9]{4}-[0-9]{2}$/.test(item.monthKey) && item.amount > 0)
+        .slice(0, 6)
+    : [];
+
+  return { strategy, extraMonthlyBudget, oneTimeInjections };
 }
 
 function getStrategyLabel(strategy: DebtStrategyMode): string {
@@ -230,8 +294,10 @@ function runPayoffSimulation(params: {
   extraMonthlyBudget: number;
   strategy: DebtStrategyMode;
   cascade: boolean;
+  startMonthKey?: string;
+  oneTimeInjections?: DebtOneTimeInjection[];
 }): SimRunResult {
-  const { activeDebts, extraMonthlyBudget, strategy, cascade } = params;
+  const { activeDebts, extraMonthlyBudget, strategy, cascade, startMonthKey, oneTimeInjections } = params;
   const ordered = [...activeDebts].sort((a, b) => compareByStrategy(a, b, strategy));
 
   const state = ordered.map((debt) => ({
@@ -247,8 +313,20 @@ function runPayoffSimulation(params: {
   ];
   let totalInterestPaid = 0;
 
-  // Sin pagos configurados ni extra -> imposible amortizar
+  const validInjections =
+    cascade && Array.isArray(oneTimeInjections)
+      ? oneTimeInjections.filter(
+          (inj) =>
+            inj &&
+            Number.isFinite(inj.amount) &&
+            inj.amount > 0 &&
+            /^[0-9]{4}-[0-9]{2}$/.test(inj.monthKey)
+        )
+      : [];
+
+  // Sin pagos configurados ni extra ni inyecciones -> imposible amortizar
   const totalMinimums = state.reduce((acc, s) => acc + Math.max(0, s.debt.monthlyPayment), 0);
+  const totalInjections = validInjections.reduce((acc, i) => acc + i.amount, 0);
   if (state.length === 0) {
     return {
       totalMonths: 0,
@@ -259,7 +337,7 @@ function runPayoffSimulation(params: {
       anyUnresolved: false,
     };
   }
-  if (totalMinimums + extraMonthlyBudget <= 0) {
+  if (totalMinimums + extraMonthlyBudget + totalInjections <= 0) {
     return {
       totalMonths: null,
       totalInterestPaid: 0,
@@ -278,6 +356,8 @@ function runPayoffSimulation(params: {
     if (remainingActive.length === 0) break;
     month += 1;
 
+    const currentMonthKey = startMonthKey ? shiftMonthKey(startMonthKey, month) : '';
+
     // 1. Aplicar interés mensual
     for (const item of remainingActive) {
       if (item.rate > 0) {
@@ -290,6 +370,18 @@ function runPayoffSimulation(params: {
 
     // 2. Pagar mínimos de cada deuda activa
     let extraPool = Math.max(0, extraMonthlyBudget) + (cascade ? freedMinimumsPool : 0);
+
+    // 2b. Sumar abonos extraordinarios (prima junio/diciembre, bonos) que caen en este mes
+    if (validInjections.length > 0 && currentMonthKey) {
+      for (const inj of validInjections) {
+        if (
+          inj.monthKey === currentMonthKey ||
+          (month === 1 && startMonthKey && inj.monthKey <= startMonthKey)
+        ) {
+          extraPool += inj.amount;
+        }
+      }
+    }
 
     for (const item of remainingActive) {
       const minPay = Math.max(0, item.debt.monthlyPayment);
@@ -311,7 +403,7 @@ function runPayoffSimulation(params: {
       }
     }
 
-    // 3. Dirigir todo el abono extra + cuotas liberadas a la deuda prioritaria activa
+    // 3. Dirigir todo el abono extra + cuotas liberadas + abonos extraordinarios a la deuda prioritaria activa
     if (extraPool > 0.01) {
       for (const item of state) {
         if (item.balance <= 0.01 || extraPool <= 0.01) continue;
@@ -350,9 +442,19 @@ export function simulateDebtPayoff(params: {
   extraMonthlyBudget: number;
   strategy: DebtStrategyMode;
   startMonthKey: string;
+  oneTimeInjections?: DebtOneTimeInjection[];
 }): DebtPayoffSimulation {
   const { debts, strategy, startMonthKey } = params;
   const extraMonthlyBudget = Math.max(0, Math.round((params.extraMonthlyBudget || 0) * 100) / 100);
+  const oneTimeInjections = Array.isArray(params.oneTimeInjections)
+    ? params.oneTimeInjections.filter(
+        (i) => i && Number.isFinite(i.amount) && i.amount > 0 && /^[0-9]{4}-[0-9]{2}$/.test(i.monthKey)
+      )
+    : [];
+  const totalInjectionsAmount = Math.round(
+    oneTimeInjections.reduce((acc, i) => acc + i.amount, 0) * 100
+  ) / 100;
+
   const activeDebts = debts.filter((d) => d.remainingAmount > 0);
 
   const totalMonthlyMinimums =
@@ -374,6 +476,9 @@ export function simulateDebtPayoff(params: {
     return {
       strategy,
       extraMonthlyBudget,
+      totalInjectionsAmount: 0,
+      injectionMonthsSaved: 0,
+      injectionInterestSaved: 0,
       orderedPlan: [],
       totalMonths: 0,
       debtFreeMonthKey: startMonthKey,
@@ -400,7 +505,7 @@ export function simulateDebtPayoff(params: {
     };
   }
 
-  // Baseline: solo pagos mínimos, sin cascada ni abono extra
+  // Baseline: solo pagos mínimos, sin cascada ni abono extra ni inyecciones
   const baselineRun = runPayoffSimulation({
     activeDebts,
     extraMonthlyBudget: 0,
@@ -408,13 +513,42 @@ export function simulateDebtPayoff(params: {
     cascade: false,
   });
 
-  // Plan elegido: con efecto cascada + abono extra
+  // Plan elegido sin inyecciones (para medir impacto exacto de prima/bonos)
+  const planWithoutInjections =
+    oneTimeInjections.length > 0
+      ? runPayoffSimulation({
+          activeDebts,
+          extraMonthlyBudget,
+          strategy,
+          cascade: true,
+        })
+      : null;
+
+  // Plan elegido: con efecto cascada + abono extra + inyecciones
   const planRun = runPayoffSimulation({
     activeDebts,
     extraMonthlyBudget,
     strategy,
     cascade: true,
+    startMonthKey,
+    oneTimeInjections,
   });
+
+  const injectionMonthsSaved =
+    planWithoutInjections &&
+    planWithoutInjections.totalMonths !== null &&
+    planRun.totalMonths !== null
+      ? Math.max(0, planWithoutInjections.totalMonths - planRun.totalMonths)
+      : 0;
+
+  const injectionInterestSaved =
+    planWithoutInjections && !planWithoutInjections.anyUnresolved && !planRun.anyUnresolved
+      ? Math.max(
+          0,
+          Math.round((planWithoutInjections.totalInterestPaid - planRun.totalInterestPaid) * 100) /
+            100
+        )
+      : 0;
 
   const ordered = [...activeDebts].sort((a, b) => compareByStrategy(a, b, strategy));
   const orderedPlan: DebtPayoffOrderItem[] = ordered.map((debt, idx) => {
@@ -479,6 +613,8 @@ export function simulateDebtPayoff(params: {
       extraMonthlyBudget,
       strategy: mode,
       cascade: true,
+      startMonthKey,
+      oneTimeInjections,
     });
     const sortedMode = [...activeDebts].sort((a, b) => compareByStrategy(a, b, mode));
     return {
@@ -521,6 +657,9 @@ export function simulateDebtPayoff(params: {
   return {
     strategy,
     extraMonthlyBudget,
+    totalInjectionsAmount,
+    injectionMonthsSaved,
+    injectionInterestSaved,
     orderedPlan,
     totalMonths: planRun.totalMonths,
     debtFreeMonthKey:
@@ -537,5 +676,102 @@ export function simulateDebtPayoff(params: {
     strategyComparison,
     recommendedStrategy,
     recommendationReason,
+  };
+}
+
+/** Compara mantener las deudas seleccionadas vs. consolidarlas en un crédito de Compra de Cartera. */
+export function simulateDebtConsolidation(input: ConsolidationInput): ConsolidationComparison | null {
+  const selectedDebts = input.selectedDebts.filter((d) => d.remainingAmount > 0);
+  if (selectedDebts.length === 0) return null;
+
+  const totalPrincipal =
+    Math.round(selectedDebts.reduce((acc, d) => acc + d.remainingAmount, 0) * 100) / 100;
+  const currentMonthlyPayment =
+    Math.round(selectedDebts.reduce((acc, d) => acc + Math.max(0, d.monthlyPayment), 0) * 100) / 100;
+  const currentWeightedEaPct =
+    totalPrincipal > 0
+      ? Math.round(
+          (selectedDebts.reduce((acc, d) => acc + d.remainingAmount * Math.max(0, d.interestRate), 0) /
+            totalPrincipal) *
+            100
+        ) / 100
+      : 0;
+
+  const currentRun = runPayoffSimulation({
+    activeDebts: selectedDebts,
+    extraMonthlyBudget: 0,
+    strategy: 'avalanche',
+    cascade: false,
+  });
+
+  const newAnnualEaPct = Math.max(0, Math.min(150, Number(input.newAnnualEaPct) || 0));
+  const termMonths = Math.max(1, Math.min(240, Math.round(Number(input.termMonths) || 24)));
+  const monthlyInsuranceOrFee = Math.max(0, Math.round((Number(input.monthlyInsuranceOrFee) || 0) * 100) / 100);
+
+  const r = annualEaToMonthlyRate(newAnnualEaPct);
+  const newBaseMonthlyPayment =
+    r > 0
+      ? Math.round(((totalPrincipal * r) / (1 - Math.pow(1 + r, -termMonths))) * 100) / 100
+      : Math.round((totalPrincipal / termMonths) * 100) / 100;
+
+  const newMonthlyPayment = Math.round((newBaseMonthlyPayment + monthlyInsuranceOrFee) * 100) / 100;
+  const newTotalInterest = Math.max(
+    0,
+    Math.round((newBaseMonthlyPayment * termMonths - totalPrincipal) * 100) / 100
+  );
+  const newTotalFees = Math.round(monthlyInsuranceOrFee * termMonths * 100) / 100;
+  const newTotalCostOverPrincipal = newTotalInterest + newTotalFees;
+
+  const monthlyCashFlowSavings =
+    Math.round((currentMonthlyPayment - newMonthlyPayment) * 100) / 100;
+  const totalInterestSavings =
+    !currentRun.anyUnresolved
+      ? Math.round((currentRun.totalInterestPaid - newTotalCostOverPrincipal) * 100) / 100
+      : 0;
+
+  let verdict: ConsolidationComparison['verdict'];
+  let verdictSummary: string;
+
+  if (currentRun.anyUnresolved && newAnnualEaPct < currentWeightedEaPct) {
+    verdict = 'conviene';
+    verdictSummary =
+      'Conviene claramente: hoy alguna cuota no alcanza a cubrir intereses y la compra de cartera te pone una fecha fija de salida con menor tasa.';
+  } else if (totalInterestSavings > 0 && monthlyCashFlowSavings >= 0) {
+    verdict = 'conviene';
+    verdictSummary =
+      'Conviene mucho: bajas tu cuota mensual y ahorras intereses totales (incluyendo seguros/cuota).';
+  } else if (totalInterestSavings > 0) {
+    verdict = 'conviene';
+    verdictSummary =
+      'Conviene en costo total: pagas menos intereses en total, aunque la cuota mensual queda un poco más alta.';
+  } else if (monthlyCashFlowSavings > 0 && totalInterestSavings <= 0) {
+    verdict = 'alivia_flujo_mas_interes';
+    verdictSummary =
+      'Alivia tu quincena, pero cuesta más en total por el plazo o los seguros. Úsalo solo si necesitas respiro mensual y haz abonos extra.';
+  } else {
+    verdict = 'no_conviene';
+    verdictSummary =
+      'No conviene con esas condiciones: subiría tu cuota y/o el costo total frente a mantener tu plan actual.';
+  }
+
+  return {
+    selectedCount: selectedDebts.length,
+    totalPrincipal,
+    currentWeightedEaPct,
+    currentMonthlyPayment,
+    currentMonths: currentRun.totalMonths,
+    currentTotalInterest: currentRun.totalInterestPaid,
+    newAnnualEaPct,
+    newMonthlyRatePct: Math.round(r * 10000) / 100,
+    termMonths,
+    monthlyInsuranceOrFee,
+    newBaseMonthlyPayment,
+    newMonthlyPayment,
+    newTotalInterest,
+    newTotalFees,
+    monthlyCashFlowSavings,
+    totalInterestSavings,
+    verdict,
+    verdictSummary,
   };
 }

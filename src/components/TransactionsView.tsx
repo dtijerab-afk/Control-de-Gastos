@@ -21,22 +21,28 @@ import {
   mapDateToTargetQuincena,
 } from '../lib/financeUtils';
 import { createTransaction, deleteTransaction } from '../services/financeService';
+import type { BudgetAlertItem } from '../lib/budgetAlerts';
 import type { QuincenaFilter, QuincenaNumber, Transaction, TransactionType } from '../types/finance';
+import { QuickEntryBar } from './QuickEntryBar';
 
 interface TransactionsViewProps {
   selectedMonth: string;
   selectedQuincena: QuincenaFilter;
+  alertThresholdPct?: number;
   onChangeQuincena: (q: QuincenaFilter) => void;
   onOpenNewTransaction: () => void;
   onEditTransaction: (tx: Transaction) => void;
+  onBudgetAlertTriggered?: (alerts: BudgetAlertItem[]) => void;
 }
 
 export function TransactionsView({
   selectedMonth,
   selectedQuincena,
+  alertThresholdPct = 80,
   onChangeQuincena,
   onOpenNewTransaction,
   onEditTransaction,
+  onBudgetAlertTriggered,
 }: TransactionsViewProps) {
   const { user, transactions, categories, currency, loadingData } = useFinance();
   const [search, setSearch] = useState('');
@@ -133,7 +139,14 @@ export function TransactionsView({
   };
 
   return (
-    <div className="space-y-2 sm:space-y-3.5">
+    <div className="space-y-2.5 sm:space-y-3.5">
+      <QuickEntryBar
+        selectedMonth={selectedMonth}
+        alertThresholdPct={alertThresholdPct}
+        onBudgetAlertTriggered={onBudgetAlertTriggered}
+        compact
+      />
+
       {/* Filter & Search Bar */}
       <div className="mf-card p-2.5 sm:p-4 space-y-2 sm:space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">

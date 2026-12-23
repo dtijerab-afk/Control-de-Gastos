@@ -523,6 +523,7 @@ export function buildRichFinancialSnapshot(params: {
     extraMonthlyBudget: debtPlanConfig.extraMonthlyBudget,
     strategy: debtPlanConfig.strategy,
     startMonthKey: selectedMonth,
+    oneTimeInjections: debtPlanConfig.oneTimeInjections,
   });
 
   const fixedSummary = computeFixedExpensesSummary(fixedExpenses, selectedMonth);
@@ -619,3 +620,168 @@ export function buildRichFinancialSnapshot(params: {
     },
   };
 }
+
+export interface WeeklyPocketBudget {
+  weekLabel: string;
+  weekStartDate: string;
+  weekEndDate: string;
+  isCurrentMonthView: boolean;
+  daysRemainingInWeek: number;
+  weeklyCap: number;
+  spentThisWeek: number;
+  remaining: number;
+  dailyAllowance: number;
+  pctUsed: number;
+  sourceLabel: string;
+  status: 'ok' | 'warning' | 'exceeded' | 'unconfigured';
+}
+
+const WEEKDAY_SHORT_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+function toIsoLocal(dt: Date): string {
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function computeWeeklyPocketBudget(params: {
+  selectedMonth: string;
+  todayStr: string;
+  transactions: Transaction[];
+  fixedExpenses: FixedExpenseItem[];
+  debts: DebtItem[];
+  globalBudget: number;
+  extraMonthlyDebtBudget?: number;
+  shockPlanWeeklyCap?: number;
+}): WeeklyPocketBudget {
+  const {
+    selectedMonth,
+    todayStr,
+    transactions,
+    fixedExpenses,
+    debts,
+    globalBudget,
+    extraMonthlyDebtBudget = 0,
+    shockPlanWeeklyCap = 0,
+  } = params;
+
+  const isCurrentMonthView = todayStr.slice(0, 7) === selectedMonth;
+  const [yr, mo] = selectedMonth.split('-').map(Number);
+  const daysInMonth = Number.isFinite(yr) && Number.isFinite(mo)
+    ? new Date(yr, mo, 0).getDate()
+    : 30;
+  const weeksInMonth = daysInMonth / 7;
+
+  const cashFlow = computeZeroBasedCashFlow({
+    selectedMonth,
+    transactions,
+    fixedExpenses,
+    debts,
+  });
+
+  // Determine Monday–Sunday window
+  let weekStartDate = `${selectedMonth}-01`;
+  let weekEndDate = `${selectedMonth}-${String(daysInMonth).padStart(2, '0')}`;
+  let daysRemainingInWeek = 7;
+  let weekLabel = 'Promedio semanal del mes';
+
+  if (isCurrentMonthView && /^\d{4}-\d{2}-\d{2}$/.test(todayStr)) {
+    const [ty, tm, td] = todayStr.split('-').map(Number);
+    const today = new Date(ty, tm - 1, td);
+    const dayOfWeek = today.getDay(); // 0=Sun..6=Sat
+    const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(ty, tm - 1, td + diffToMonday);
+    const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+    weekStartDate = toIsoLocal(monday);
+    weekEndDate = toIsoLocal(sunday);
+    const msPerDay = 24 * 60 * 60 * 1000;
+    daysRemainingInWeek = Math.max(
+      1,
+      Math.min(7, Math.floor((sunday.getTime() - today.getTime()) / msPerDay) + 1)
+    );
+    weekLabel = `${WEEKDAY_SHORT_ES[monday.getDay()]} ${monday.getDate()} – ${WEEKDAY_SHORT_ES[sunday.getDay()]} ${sunday.getDate()}`;
+  }
+
+  let weeklyCap = 0;
+  let sourceLabel = 'Configura tus ingresos, presupuesto o Plan de Choque IA';
+
+  if (shockPlanWeeklyCap > 0) {
+    weeklyCap = Math.round(shockPlanWeeklyCap);
+    sourceLabel = 'Tope semanal de tu Plan de Choque IA';
+  } else if (cashFlow.monthlyIncome > 0) {
+    const monthlyVariable = Math.max(
+      0,
+      cashFlow.freeCashFlow - Math.max(0, extraMonthlyDebtBudget)
+    );
+    weeklyCap = Math.round(monthlyVariable / weeksInMonth);
+    sourceLabel = 'Calculado desde tu Dinero Libre Real';
+  } else if (globalBudget > 0) {
+    const monthlyVariable = Math.max(
+      0,
+      globalBudget - cashFlow.fixedTotal - cashFlow.debtMonthlyPayments
+    );
+    weeklyCap = Math.round(monthlyVariable / weeksInMonth);
+    sourceLabel = 'Calculado desde tu presupuesto mensual';
+  }
+
+  const isAutomatedObligation = (tx: Transaction) =>
+    /^(gasto fijo:|pago deuda:)/i.test((tx.description || '').trim());
+
+  let spentThisWeek = 0;
+  if (isCurrentMonthView) {
+    for (const tx of transactions) {
+      if (tx.type !== 'gasto' || isAutomatedObligation(tx)) continue;
+      if (tx.date >= weekStartDate && tx.date <= weekEndDate) {
+        spentThisWeek += tx.amount;
+      }
+    }
+  } else {
+    let monthVarTotal = 0;
+    for (const tx of transactions) {
+      if (tx.monthKey !== selectedMonth || tx.type !== 'gasto' || isAutomatedObligation(tx)) continue;
+      monthVarTotal += tx.amount;
+    }
+    spentThisWeek = monthVarTotal / weeksInMonth;
+  }
+  spentThisWeek = Math.round(spentThisWeek * 100) / 100;
+
+  if (weeklyCap <= 0) {
+    return {
+      weekLabel,
+      weekStartDate,
+      weekEndDate,
+      isCurrentMonthView,
+      daysRemainingInWeek,
+      weeklyCap: 0,
+      spentThisWeek,
+      remaining: 0,
+      dailyAllowance: 0,
+      pctUsed: 0,
+      sourceLabel,
+      status: 'unconfigured',
+    };
+  }
+
+  const remaining = Math.round((weeklyCap - spentThisWeek) * 100) / 100;
+  const dailyAllowance = remaining > 0 ? Math.round(remaining / daysRemainingInWeek) : 0;
+  const pctUsed = Math.round((spentThisWeek / weeklyCap) * 1000) / 10;
+  const status: WeeklyPocketBudget['status'] =
+    pctUsed >= 100 ? 'exceeded' : pctUsed >= 80 ? 'warning' : 'ok';
+
+  return {
+    weekLabel,
+    weekStartDate,
+    weekEndDate,
+    isCurrentMonthView,
+    daysRemainingInWeek,
+    weeklyCap,
+    spentThisWeek,
+    remaining,
+    dailyAllowance,
+    pctUsed,
+    sourceLabel,
+    status,
+  };
+}
+

@@ -33,7 +33,10 @@ import type { NavSection } from '../types/finance';
 
 interface AiAdvisorViewProps {
   selectedMonth: string;
-  onNavigate: (section: NavSection) => void;
+  onNavigate: (
+    section: NavSection,
+    options?: { debtsTab?: 'debts' | 'simulator' | 'statements' }
+  ) => void;
 }
 
 const QUICK_QUESTIONS = [
@@ -357,7 +360,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
             <span className="text-slate-300 dark:text-emerald-800">·</span>
             <button
               type="button"
-              onClick={() => onNavigate('deudas')}
+              onClick={() => onNavigate('deudas', { debtsTab: 'simulator' })}
               className="font-bold text-[#12663F] dark:text-emerald-400 hover:underline whitespace-nowrap"
             >
               Simulador deudas

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
   CalendarClock,
+  CalendarPlus,
   CheckCircle2,
   ListChecks,
   Loader2,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
+import { downloadPaymentRemindersIcs } from '../lib/calendarExport';
 import {
   formatCurrency,
   formatMonthLabel,
@@ -538,6 +540,26 @@ export function FixedExpensesView({ selectedMonth }: FixedExpensesViewProps) {
                 Registrar 2ª Q ({pendingForQuincena.q2.length})
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                const res = downloadPaymentRemindersIcs({
+                  debts,
+                  fixedExpenses,
+                  selectedMonth,
+                  currency,
+                });
+                setFeedback(
+                  res.count > 0
+                    ? `Calendario descargado (${res.count} recordatorios con alerta 2 días antes). Ábrelo para importarlo en tu celular.`
+                    : 'Agrega al menos un gasto fijo o deuda activa para generar recordatorios.'
+                );
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#0B3B24] dark:text-emerald-200 bg-white dark:bg-[#0F261B] hover:bg-emerald-50 dark:hover:bg-emerald-500/15 border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl whitespace-nowrap"
+            >
+              <CalendarPlus className="w-3.5 h-3.5 shrink-0" />
+              Exportar calendario (.ics)
+            </button>
             <button
               type="button"
               onClick={() => (formOpen && !editingId ? setFormOpen(false) : openNewForm())}

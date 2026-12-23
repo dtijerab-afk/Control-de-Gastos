@@ -27,8 +27,12 @@ import {
 } from 'recharts';
 import { useFinance } from '../context/FinanceContext';
 import { useTheme } from '../context/ThemeContext';
+import type { BudgetAlertItem } from '../lib/budgetAlerts';
 import { computeDebtStatus } from '../lib/debtsStore';
-import { computeZeroBasedCashFlow } from '../lib/expenseDiagnostics';
+import {
+  computeWeeklyPocketBudget,
+  computeZeroBasedCashFlow,
+} from '../lib/expenseDiagnostics';
 import {
   formatCompactCurrency,
   formatCurrency,
@@ -38,6 +42,7 @@ import {
   getPaymentMethodLabel,
   getQuincenaRangeLabel,
   getRecentMonthKeys,
+  getTodayDateStr,
   shiftMonthKey,
 } from '../lib/financeUtils';
 import {
@@ -51,6 +56,7 @@ import {
   type QuincenaNumber,
   type Transaction,
 } from '../types/finance';
+import { QuickEntryBar } from './QuickEntryBar';
 
 interface OverviewViewProps {
   selectedMonth: string;
@@ -58,9 +64,13 @@ interface OverviewViewProps {
   alertThresholdPct: number;
   onChangeQuincena: (q: QuincenaFilter) => void;
   onSelectMonth: (monthKey: string) => void;
-  onNavigate: (section: NavSection) => void;
+  onNavigate: (
+    section: NavSection,
+    options?: { debtsTab?: 'debts' | 'simulator' | 'statements' }
+  ) => void;
   onOpenNewTransaction: () => void;
   onEditTransaction: (tx: Transaction) => void;
+  onBudgetAlertTriggered?: (alerts: BudgetAlertItem[]) => void;
 }
 
 export function OverviewView({
@@ -72,9 +82,20 @@ export function OverviewView({
   onNavigate,
   onOpenNewTransaction,
   onEditTransaction,
+  onBudgetAlertTriggered,
 }: OverviewViewProps) {
-  const { user, profile, transactions, categories, debts, fixedExpenses, currency, loadingData } =
-    useFinance();
+  const {
+    user,
+    profile,
+    transactions,
+    categories,
+    debts,
+    fixedExpenses,
+    debtPlanConfig,
+    advisorMemory,
+    currency,
+    loadingData,
+  } = useFinance();
   const { isDark } = useTheme();
   const [confirmingCopy, setConfirmingCopy] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -198,6 +219,29 @@ export function OverviewView({
     [selectedMonth, transactions, fixedExpenses, debts]
   );
 
+  const weeklyPocketBudget = useMemo(
+    () =>
+      computeWeeklyPocketBudget({
+        selectedMonth,
+        todayStr: getTodayDateStr(),
+        transactions,
+        fixedExpenses,
+        debts,
+        globalBudget: profile?.monthlyBudget ?? 0,
+        extraMonthlyDebtBudget: debtPlanConfig.extraMonthlyBudget,
+        shockPlanWeeklyCap: advisorMemory.shockPlan?.weeklyVariableCap ?? 0,
+      }),
+    [
+      selectedMonth,
+      transactions,
+      fixedExpenses,
+      debts,
+      profile?.monthlyBudget,
+      debtPlanConfig.extraMonthlyBudget,
+      advisorMemory.shockPlan?.weeklyVariableCap,
+    ]
+  );
+
   const handleCopyPreviousQuincena = async () => {
     if (!user || !previousQuincenaInfo || selectedQuincena === 'all') return;
     setCopying(true);
@@ -282,6 +326,12 @@ export function OverviewView({
 
   return (
     <div className="space-y-3.5 sm:space-y-5">
+      <QuickEntryBar
+        selectedMonth={selectedMonth}
+        alertThresholdPct={alertThresholdPct}
+        onBudgetAlertTriggered={onBudgetAlertTriggered}
+      />
+
       {/* Period Selector Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
         <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 bg-white/80 dark:bg-[#0D2118] border border-emerald-950/10 dark:border-emerald-400/15 shadow-xs rounded-xl w-full sm:w-fit">
@@ -493,6 +543,124 @@ export function OverviewView({
             {kpis.income > 0 ? 'Sobre ingresos' : 'Sin ingresos'}
           </p>
         </div>
+      </section>
+
+      {/* Weekly Pocket Budget ("Cupo semanal de bolsillo") Traffic-Light Card */}
+      <section
+        aria-label="Cupo semanal de bolsillo para gastos variables"
+        className={`mf-card p-3.5 sm:p-5 space-y-2.5 ${
+          weeklyPocketBudget.status === 'exceeded'
+            ? 'border-rose-300/80 dark:border-rose-500/40 bg-rose-50/35 dark:bg-rose-950/20'
+            : weeklyPocketBudget.status === 'warning'
+              ? 'border-amber-300/80 dark:border-amber-500/40 bg-amber-50/35 dark:bg-amber-950/15'
+              : ''
+        }`}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border ${
+                weeklyPocketBudget.status === 'exceeded'
+                  ? 'bg-rose-100 dark:bg-rose-500/20 border-rose-200 dark:border-rose-400/30 text-rose-700 dark:text-rose-300'
+                  : weeklyPocketBudget.status === 'warning'
+                    ? 'bg-amber-100 dark:bg-amber-500/20 border-amber-200 dark:border-amber-400/30 text-amber-800 dark:text-amber-300'
+                    : 'bg-emerald-100/80 dark:bg-emerald-500/15 border-emerald-200/80 dark:border-emerald-400/25 text-[#0F5A36] dark:text-emerald-300'
+              }`}
+            >
+              <Gauge className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold sm:font-semibold text-slate-900 dark:text-slate-100 leading-tight">
+                  Cupo semanal de bolsillo
+                </h2>
+                <span
+                  className={`px-2 py-0.5 text-[11px] font-bold rounded-full border whitespace-nowrap ${
+                    weeklyPocketBudget.status === 'exceeded'
+                      ? 'bg-rose-100 dark:bg-rose-500/20 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-400/30'
+                      : weeklyPocketBudget.status === 'warning'
+                        ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-400/30'
+                        : weeklyPocketBudget.status === 'ok'
+                          ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-400/30'
+                          : 'bg-slate-100 dark:bg-emerald-950/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-emerald-400/20'
+                  }`}
+                >
+                  {weeklyPocketBudget.status === 'exceeded'
+                    ? 'Excedido'
+                    : weeklyPocketBudget.status === 'warning'
+                      ? 'Cuidado'
+                      : weeklyPocketBudget.status === 'ok'
+                        ? 'En verde'
+                        : 'Sin configurar'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {weeklyPocketBudget.weekLabel} · {weeklyPocketBudget.sourceLabel}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('ia')}
+            className="self-start sm:self-auto px-3 py-1.5 text-xs font-bold text-[#0B3B24] dark:text-emerald-200 bg-[#F3F8F5] dark:bg-[#10291E] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-500/15 whitespace-nowrap shrink-0"
+          >
+            Ajustar en Asesor IA
+          </button>
+        </div>
+
+        {weeklyPocketBudget.status === 'unconfigured' ? (
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 pt-1">
+            Registra tus ingresos del mes, fija un presupuesto mensual global o genera un{' '}
+            <strong>Plan de Choque IA</strong> para saber exactamente cuánto puedes gastar en
+            variables esta semana.
+          </p>
+        ) : (
+          <div className="space-y-2 pt-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="min-w-0">
+                <p
+                  className={`text-xl sm:text-2xl font-mono font-bold tabular-nums leading-tight ${
+                    weeklyPocketBudget.remaining < 0
+                      ? 'text-rose-700 dark:text-rose-400'
+                      : weeklyPocketBudget.status === 'warning'
+                        ? 'text-amber-800 dark:text-amber-300'
+                        : 'text-emerald-700 dark:text-emerald-400'
+                  }`}
+                >
+                  {weeklyPocketBudget.remaining >= 0
+                    ? `${formatCurrency(weeklyPocketBudget.remaining, currency)} disponibles`
+                    : `−${formatCurrency(Math.abs(weeklyPocketBudget.remaining), currency)} excedido`}
+                </p>
+                {weeklyPocketBudget.isCurrentMonthView && weeklyPocketBudget.remaining > 0 && (
+                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5 font-mono tabular-nums">
+                    ≈ {formatCurrency(weeklyPocketBudget.dailyAllowance, currency)} / día restante (
+                    {weeklyPocketBudget.daysRemainingInWeek}{' '}
+                    {weeklyPocketBudget.daysRemainingInWeek === 1 ? 'día' : 'días'})
+                  </p>
+                )}
+              </div>
+              <p className="text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
+                Gastado {formatCurrency(weeklyPocketBudget.spentThisWeek, currency)} /{' '}
+                {formatCurrency(weeklyPocketBudget.weeklyCap, currency)} (
+                {Math.round(weeklyPocketBudget.pctUsed)}%)
+              </p>
+            </div>
+
+            <div className="w-full h-2.5 rounded-full bg-emerald-950/[0.08] dark:bg-emerald-950/80 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  weeklyPocketBudget.status === 'exceeded'
+                    ? 'bg-rose-600 dark:bg-rose-500'
+                    : weeklyPocketBudget.status === 'warning'
+                      ? 'bg-amber-500 dark:bg-amber-400'
+                      : 'bg-emerald-600 dark:bg-emerald-400'
+                }`}
+                style={{ width: `${Math.min(100, Math.max(0, weeklyPocketBudget.pctUsed))}%` }}
+              />
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Zero-Based Free Cash Flow Card */}

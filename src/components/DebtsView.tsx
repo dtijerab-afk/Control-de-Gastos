@@ -2,9 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowLeftRight,
   BrainCircuit,
   Building2,
   CalendarClock,
+  CalendarPlus,
   Camera,
   CheckCircle2,
   CreditCard,
@@ -12,6 +14,7 @@ import {
   Eye,
   FileImage,
   FileText,
+  Gift,
   History,
   Loader2,
   Paperclip,
@@ -39,8 +42,11 @@ import {
   analyzeStatementWithAi,
   type ParsedStatementResult,
 } from '../lib/aiClient';
+import { downloadPaymentRemindersIcs } from '../lib/calendarExport';
 import {
+  simulateDebtConsolidation,
   simulateDebtPayoff,
+  type DebtOneTimeInjection,
   type DebtStrategyMode,
 } from '../lib/debtStrategy';
 import {
@@ -75,6 +81,7 @@ import {
   getQuincenaFromDate,
   getQuincenaRangeLabel,
   getTodayDateStr,
+  shiftMonthKey,
 } from '../lib/financeUtils';
 import {
   deleteBankStatement,
@@ -92,14 +99,17 @@ import {
   type TransactionInput,
 } from '../types/finance';
 
+export type DebtsViewTab = 'debts' | 'simulator' | 'statements';
+
 interface DebtsViewProps {
   selectedMonth: string;
+  initialTab?: DebtsViewTab;
 }
 
 type DebtFilterTab = 'all' | 'active' | 'urgent' | 'paid';
 type StatementScopeTab = 'month' | 'all';
 
-export function DebtsView({ selectedMonth }: DebtsViewProps) {
+export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProps) {
   const {
     user,
     categories,
@@ -114,6 +124,11 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
   const { isDark } = useTheme();
   const debtsState = useMemo(() => ({ debts }), [debts]);
 
+  const [activeTab, setActiveTab] = useState<DebtsViewTab>(initialTab);
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
   // Debt simulator local input
   const [extraInput, setExtraInput] = useState(() =>
     debtPlanConfig.extraMonthlyBudget > 0 ? String(debtPlanConfig.extraMonthlyBudget) : ''
@@ -124,6 +139,17 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
       debtPlanConfig.extraMonthlyBudget > 0 ? String(debtPlanConfig.extraMonthlyBudget) : ''
     );
   }, [debtPlanConfig.extraMonthlyBudget]);
+
+  // Extraordinary injections (Prima junio/diciembre, bonos)
+  const [injLabel, setInjLabel] = useState('');
+  const [injMonth, setInjMonth] = useState(() => shiftMonthKey(selectedMonth, 1));
+  const [injAmount, setInjAmount] = useState('');
+
+  // Debt consolidation (Compra de cartera) comparator local state
+  const [consSelectedIds, setConsSelectedIds] = useState<string[] | null>(null);
+  const [consEaInput, setConsEaInput] = useState('15.5');
+  const [consTermInput, setConsTermInput] = useState('24');
+  const [consFeeInput, setConsFeeInput] = useState('0');
 
   // Bank statements state (IndexedDB)
   const [statements, setStatements] = useState<BankStatementRecord[]>([]);
@@ -249,6 +275,8 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
     [fixedExpenses, selectedMonth]
   );
 
+  const injections = debtPlanConfig.oneTimeInjections ?? [];
+
   const payoffSimulation = useMemo(
     () =>
       simulateDebtPayoff({
@@ -256,9 +284,75 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
         extraMonthlyBudget: debtPlanConfig.extraMonthlyBudget,
         strategy: debtPlanConfig.strategy,
         startMonthKey: selectedMonth,
+        oneTimeInjections: injections,
       }),
-    [debts, debtPlanConfig.extraMonthlyBudget, debtPlanConfig.strategy, selectedMonth]
+    [debts, debtPlanConfig.extraMonthlyBudget, debtPlanConfig.strategy, selectedMonth, injections]
   );
+
+  const activeDebtsList = useMemo(() => debts.filter((d) => d.remainingAmount > 0), [debts]);
+
+  const effectiveConsSelectedIds = useMemo(() => {
+    const activeIds = new Set(activeDebtsList.map((d) => d.id));
+    if (consSelectedIds !== null) {
+      return consSelectedIds.filter((id) => activeIds.has(id));
+    }
+    const highRate = activeDebtsList.filter((d) => d.interestRate >= 18).map((d) => d.id);
+    return highRate.length > 0 ? highRate : activeDebtsList.map((d) => d.id);
+  }, [consSelectedIds, activeDebtsList]);
+
+  const consolidationComparison = useMemo(() => {
+    const selected = activeDebtsList.filter((d) => effectiveConsSelectedIds.includes(d.id));
+    if (selected.length === 0) return null;
+    const ea = Number(consEaInput.replace(',', '.'));
+    const term = Number(consTermInput);
+    const fee = Number(consFeeInput.replace(',', '.'));
+    return simulateDebtConsolidation({
+      selectedDebts: selected,
+      newAnnualEaPct: Number.isFinite(ea) ? ea : 15.5,
+      termMonths: Number.isFinite(term) && term > 0 ? term : 24,
+      monthlyInsuranceOrFee: Number.isFinite(fee) && fee >= 0 ? fee : 0,
+    });
+  }, [activeDebtsList, effectiveConsSelectedIds, consEaInput, consTermInput, consFeeInput]);
+
+  const getNextMonthByNumber = (targetMonth: number) => {
+    const [yr, mo] = selectedMonth.split('-').map(Number);
+    const year = mo < targetMonth ? yr : yr + 1;
+    return `${year}-${String(targetMonth).padStart(2, '0')}`;
+  };
+
+  const handleAddInjection = (preset?: { label: string; monthKey: string; amount: number }) => {
+    const label = (preset?.label ?? injLabel).trim() || 'Abono extraordinario';
+    const monthKey = preset?.monthKey ?? injMonth;
+    const amountRaw = preset ? preset.amount : Number(injAmount.replace(',', '.'));
+    if (!/^[0-9]{4}-[0-9]{2}$/.test(monthKey) || !Number.isFinite(amountRaw) || amountRaw <= 0) {
+      return;
+    }
+    if (injections.length >= 6) {
+      setFeedback('Puedes simular hasta 6 abonos extraordinarios al tiempo. Elimina uno para agregar otro.');
+      return;
+    }
+    const nextItem: DebtOneTimeInjection = {
+      id: `inj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      label: label.slice(0, 60),
+      monthKey,
+      amount: Math.round(amountRaw * 100) / 100,
+    };
+    updateDebtPlanConfig({
+      ...debtPlanConfig,
+      oneTimeInjections: [...injections, nextItem],
+    });
+    if (!preset) {
+      setInjLabel('');
+      setInjAmount('');
+    }
+  };
+
+  const handleRemoveInjection = (id: string) => {
+    updateDebtPlanConfig({
+      ...debtPlanConfig,
+      oneTimeInjections: injections.filter((i) => i.id !== id),
+    });
+  };
 
   const expenseCategories = useMemo(
     () => categories.filter((c) => c.type === 'gasto'),
@@ -939,6 +1033,7 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
     setFormError(null);
     setAiTargetStmt(null);
     setAiResult(null);
+    setActiveTab('debts');
     setFormOpen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1127,7 +1222,10 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
           </div>
           <button
             type="button"
-            onClick={() => setDebtFilter('urgent')}
+            onClick={() => {
+              setActiveTab('debts');
+              setDebtFilter('urgent');
+            }}
             className="px-3.5 py-1.5 text-xs font-bold text-amber-950 dark:text-amber-100 bg-white dark:bg-amber-900/40 border border-amber-300 dark:border-amber-500/40 rounded-lg hover:bg-amber-100/60 dark:hover:bg-amber-900/60 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
           >
             Ver próximas
@@ -1135,7 +1233,69 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
         </div>
       )}
 
+      {/* 3-Tab Workspace Switcher */}
+      <div
+        role="tablist"
+        aria-label="Secciones de deudas y extractos"
+        className="grid grid-cols-3 gap-1 p-1 bg-white/85 dark:bg-[#0D2118] border border-emerald-950/10 dark:border-emerald-400/15 shadow-xs rounded-2xl"
+      >
+        {(
+          [
+            {
+              id: 'debts' as const,
+              label: 'Mis deudas',
+              badge: kpis.activeCount,
+              icon: CreditCard,
+            },
+            {
+              id: 'simulator' as const,
+              label: 'Simulador y cartera',
+              badge: injections.length > 0 ? injections.length : null,
+              icon: TrendingDown,
+            },
+            {
+              id: 'statements' as const,
+              label: 'Extractos',
+              badge: statements.length,
+              icon: FileText,
+            },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all min-w-0 ${
+                active
+                  ? 'bg-[#0B3B24] dark:bg-[#166E43] text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-[#0B3B24] dark:hover:text-emerald-200 hover:bg-emerald-950/[0.04] dark:hover:bg-emerald-400/10'
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0 hidden sm:block" />
+              <span className="truncate">{tab.label}</span>
+              {tab.badge !== null && tab.badge > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full leading-none shrink-0 ${
+                    active
+                      ? 'bg-white/20 text-white'
+                      : 'bg-emerald-950/[0.07] dark:bg-emerald-400/15 text-slate-700 dark:text-emerald-200'
+                  }`}
+                >
+                  {tab.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
       {/* BLOCK 1: Debts & Payment Dates */}
+      {activeTab === 'debts' && (
       <section className="mf-card overflow-hidden">
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-emerald-950/[0.08] dark:border-emerald-400/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -1152,14 +1312,36 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => (formOpen && !editingDebtId ? setFormOpen(false) : openNewDebtForm())}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-gradient-to-b from-[#157548] to-[#0F5A36] hover:from-[#12663F] hover:to-[#0B472A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#041A10] rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0"
-          >
-            <Plus className="w-4 h-4 shrink-0" />
-            {formOpen && !editingDebtId ? 'Ocultar formulario' : 'Agregar deuda'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const res = downloadPaymentRemindersIcs({
+                  debts,
+                  fixedExpenses,
+                  selectedMonth,
+                  currency,
+                });
+                setFeedback(
+                  res.count > 0
+                    ? `Calendario descargado (${res.count} recordatorios con alerta 2 días antes). Ábrelo para importarlo en Google Calendar o iPhone.`
+                    : 'Agrega al menos una deuda o gasto fijo activo para generar el calendario.'
+                );
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-[#0B3B24] dark:text-emerald-200 bg-white dark:bg-[#0F261B] hover:bg-emerald-50 dark:hover:bg-emerald-500/15 border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl whitespace-nowrap shrink-0"
+            >
+              <CalendarPlus className="w-3.5 h-3.5 shrink-0" />
+              Exportar calendario (.ics)
+            </button>
+            <button
+              type="button"
+              onClick={() => (formOpen && !editingDebtId ? setFormOpen(false) : openNewDebtForm())}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-gradient-to-b from-[#157548] to-[#0F5A36] hover:from-[#12663F] hover:to-[#0B472A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#041A10] rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              {formOpen && !editingDebtId ? 'Ocultar formulario' : 'Agregar deuda'}
+            </button>
+          </div>
         </div>
 
         {/* Create / Edit Debt Form */}
@@ -1901,8 +2083,30 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
           </div>
         )}
       </section>
+      )}
 
       {/* BLOCK 1.5: Debt Payoff Strategy Simulator ("¿Qué deuda pagar primero?") */}
+      {activeTab === 'simulator' && (
+        <div className="space-y-4 sm:space-y-5">
+      {payoffSimulation.orderedPlan.length === 0 && (
+        <section className="mf-card p-6 sm:p-8 text-center space-y-2.5">
+          <p className="text-base font-bold text-slate-900 dark:text-slate-100">
+            Aún no tienes deudas activas para simular
+          </p>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+            Agrega tus tarjetas o créditos en la pestaña <strong>Mis deudas</strong> (con saldo,
+            cuota mínima y tasa % E.A.) para desbloquear el simulador de cascada, prima y compra de
+            cartera.
+          </p>
+          <button
+            type="button"
+            onClick={() => setActiveTab('debts')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-gradient-to-b from-[#157548] to-[#0F5A36] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#041A10] rounded-xl shadow-xs"
+          >
+            Ir a Mis deudas
+          </button>
+        </section>
+      )}
       {payoffSimulation.orderedPlan.length > 0 && (
         <section className="mf-card overflow-hidden">
           <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-emerald-950/[0.08] dark:border-emerald-400/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2196,7 +2400,351 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
         </section>
       )}
 
+      {/* Extraordinary Injections (Prima junio / diciembre, bonos) */}
+      {payoffSimulation.orderedPlan.length > 0 && (
+        <section className="mf-card overflow-hidden">
+          <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-emerald-950/[0.08] dark:border-emerald-400/12 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200/80 dark:border-amber-400/25 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                <Gift className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 font-display leading-tight">
+                  Abonos extraordinarios (Prima, bonos o cesantías)
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Simula inyectar tu prima de junio o diciembre directo a la deuda #1 del plan.
+                </p>
+              </div>
+            </div>
+            {payoffSimulation.totalInjectionsAmount > 0 && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-400/30 whitespace-nowrap shrink-0 self-start sm:self-auto">
+                −{payoffSimulation.injectionMonthsSaved} meses · ahorras{' '}
+                {formatCurrency(payoffSimulation.injectionInterestSaved, currency)}
+              </span>
+            )}
+          </div>
+
+          <div className="p-4 sm:p-5 space-y-3.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                Atajos rápidos:
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  handleAddInjection({
+                    label: 'Prima junio',
+                    monthKey: getNextMonthByNumber(6),
+                    amount: 1000000,
+                  })
+                }
+                className="px-2.5 py-1 text-[11px] font-bold text-[#0B3B24] dark:text-emerald-200 bg-[#F2F7F4] dark:bg-[#0F261B] hover:bg-emerald-100/80 border border-emerald-900/15 dark:border-emerald-400/20 rounded-lg whitespace-nowrap"
+              >
+                + Prima junio ({formatShortMonthLabel(getNextMonthByNumber(6))})
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleAddInjection({
+                    label: 'Prima diciembre',
+                    monthKey: getNextMonthByNumber(12),
+                    amount: 1000000,
+                  })
+                }
+                className="px-2.5 py-1 text-[11px] font-bold text-[#0B3B24] dark:text-emerald-200 bg-[#F2F7F4] dark:bg-[#0F261B] hover:bg-emerald-100/80 border border-emerald-900/15 dark:border-emerald-400/20 rounded-lg whitespace-nowrap"
+              >
+                + Prima diciembre ({formatShortMonthLabel(getNextMonthByNumber(12))})
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleAddInjection({
+                    label: 'Bono / extra',
+                    monthKey: shiftMonthKey(selectedMonth, 1),
+                    amount: 500000,
+                  })
+                }
+                className="px-2.5 py-1 text-[11px] font-bold text-[#0B3B24] dark:text-emerald-200 bg-[#F2F7F4] dark:bg-[#0F261B] hover:bg-emerald-100/80 border border-emerald-900/15 dark:border-emerald-400/20 rounded-lg whitespace-nowrap"
+              >
+                + Abono próximo mes ({formatCompactCurrency(500000, currency)})
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+              <div className="sm:col-span-5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Concepto
+                </label>
+                <input
+                  type="text"
+                  maxLength={60}
+                  value={injLabel}
+                  onChange={(e) => setInjLabel(e.target.value)}
+                  placeholder="Ej. Prima de junio, bono, cesantías"
+                  className="w-full px-3 py-1.5 text-sm bg-white dark:bg-[#0D2118] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl text-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Mes
+                </label>
+                <input
+                  type="month"
+                  value={injMonth}
+                  onChange={(e) => setInjMonth(e.target.value)}
+                  className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-white dark:bg-[#0D2118] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl text-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Monto ({currency})
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  step="any"
+                  inputMode="decimal"
+                  value={injAmount}
+                  onChange={(e) => setInjAmount(e.target.value)}
+                  placeholder="1500000"
+                  className="w-full px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#0D2118] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl text-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <button
+                  type="button"
+                  onClick={() => handleAddInjection()}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-gradient-to-b from-[#157548] to-[#0F5A36] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#041A10] rounded-xl shadow-xs whitespace-nowrap"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Agregar
+                </button>
+              </div>
+            </div>
+
+            {injections.length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                No tienes abonos extraordinarios programados en el simulador. Usa un atajo rápido o
+                agrega un monto para ver cuántos meses y pesos en intereses te ahorras.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {injections.map((inj) => (
+                  <div
+                    key={inj.id}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F4F9F5] dark:bg-[#0D2118] border border-emerald-900/15 dark:border-emerald-400/20 text-xs"
+                  >
+                    <span className="font-bold text-slate-900 dark:text-slate-100">{inj.label}</span>
+                    <span className="font-mono text-slate-500 dark:text-slate-400">
+                      {formatShortMonthLabel(inj.monthKey)}
+                    </span>
+                    <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                      +{formatCurrency(inj.amount, currency)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveInjection(inj.id)}
+                      aria-label={`Quitar ${inj.label}`}
+                      className="p-0.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Debt Consolidation ("Compra de cartera") Comparator */}
+      {activeDebtsList.length > 0 && (
+        <section className="mf-card overflow-hidden">
+          <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-emerald-950/[0.08] dark:border-emerald-400/12 flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-500/15 border border-sky-200/80 dark:border-sky-400/25 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+              <ArrowLeftRight className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 font-display leading-tight">
+                Comparador de compra de cartera / refinanciación
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Evalúa si unificar tus deudas más caras en una tasa % E.A. más baja realmente te
+                ahorra intereses o solo alarga el plazo.
+              </p>
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-5 space-y-4">
+            {/* Debt Checkboxes */}
+            <div className="space-y-1.5">
+              <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                Selecciona las deudas a unificar
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {activeDebtsList.map((d) => {
+                  const checked = effectiveConsSelectedIds.includes(d.id);
+                  return (
+                    <label
+                      key={d.id}
+                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs cursor-pointer transition-colors ${
+                        checked
+                          ? 'bg-[#EEF6F1] dark:bg-emerald-500/15 border-[#12663F]/40 dark:border-emerald-400/40 text-[#0B3B24] dark:text-emerald-100 font-bold'
+                          : 'bg-white dark:bg-[#0D2118] border-emerald-950/10 dark:border-emerald-400/15 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => {
+                          setConsSelectedIds((prev) => {
+                            const base = prev !== null ? prev : effectiveConsSelectedIds;
+                            return base.includes(d.id)
+                              ? base.filter((id) => id !== d.id)
+                              : [...base, d.id];
+                          });
+                        }}
+                        className="rounded border-emerald-900/30 text-[#0F5A36]"
+                      />
+                      <span>{d.name}</span>
+                      <span className="font-mono text-[11px] opacity-80">
+                        {formatCompactCurrency(d.remainingAmount, currency)}
+                        {d.interestRate > 0 ? ` · ${d.interestRate}% E.A.` : ''}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* New Loan Terms */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Nueva tasa (% E.A.)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="120"
+                  step="0.1"
+                  inputMode="decimal"
+                  value={consEaInput}
+                  onChange={(e) => setConsEaInput(e.target.value)}
+                  className="w-full px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#0D2118] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl text-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Plazo (meses)
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="180"
+                  step="1"
+                  inputMode="numeric"
+                  value={consTermInput}
+                  onChange={(e) => setConsTermInput(e.target.value)}
+                  className="w-full px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#0D2118] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl text-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Seguro / cuota manejo mes ({currency})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  inputMode="decimal"
+                  value={consFeeInput}
+                  onChange={(e) => setConsFeeInput(e.target.value)}
+                  className="w-full px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#0D2118] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl text-slate-900 dark:text-slate-100"
+                />
+              </div>
+            </div>
+
+            {!consolidationComparison ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Marca al menos una deuda arriba para calcular la comparativa.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="p-3.5 rounded-xl bg-[#FAFCFA] dark:bg-[#0D2118] border border-emerald-950/[0.08] dark:border-emerald-400/15 space-y-1.5">
+                    <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
+                      Escenario actual ({consolidationComparison.selectedCount}{' '}
+                      {consolidationComparison.selectedCount === 1 ? 'deuda' : 'deudas'})
+                    </p>
+                    <p className="text-lg font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                      {formatCurrency(consolidationComparison.currentMonthlyPayment, currency)} / mes
+                    </p>
+                    <p className="text-xs font-mono text-slate-600 dark:text-slate-300 tabular-nums">
+                      Tasa promedio: {consolidationComparison.currentWeightedEaPct}% E.A. · Saldo:{' '}
+                      {formatCurrency(consolidationComparison.totalPrincipal, currency)}
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                      Plazo actual:{' '}
+                      {consolidationComparison.currentMonths !== null
+                        ? `${consolidationComparison.currentMonths} meses`
+                        : 'Cuota insuficiente'}{' '}
+                      · Intereses:{' '}
+                      {formatCurrency(consolidationComparison.currentTotalInterest, currency)}
+                    </p>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-[#F4F9F5] dark:bg-[#0C2117] border border-emerald-900/15 dark:border-emerald-400/25 space-y-1.5">
+                    <p className="text-xs font-bold text-[#0B3B24] dark:text-emerald-300 uppercase tracking-wide">
+                      Compra de cartera ({consolidationComparison.termMonths} meses)
+                    </p>
+                    <p className="text-lg font-mono font-bold text-[#0B3B24] dark:text-emerald-200 tabular-nums">
+                      {formatCurrency(consolidationComparison.newMonthlyPayment, currency)} / mes
+                    </p>
+                    <p className="text-xs font-mono text-slate-600 dark:text-slate-300 tabular-nums">
+                      Nueva tasa: {consolidationComparison.newAnnualEaPct}% E.A. (~
+                      {consolidationComparison.newMonthlyRatePct}% M.V.)
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                      Intereses: {formatCurrency(consolidationComparison.newTotalInterest, currency)}
+                      {consolidationComparison.newTotalFees > 0
+                        ? ` + Seguros ${formatCurrency(consolidationComparison.newTotalFees, currency)}`
+                        : ''}
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  className={`p-3.5 rounded-xl border text-xs sm:text-sm space-y-1 ${
+                    consolidationComparison.verdict === 'conviene'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-400/30 text-emerald-950 dark:text-emerald-100'
+                      : consolidationComparison.verdict === 'alivia_flujo_mas_interes'
+                        ? 'bg-amber-50 dark:bg-amber-950/45 border-amber-200 dark:border-amber-400/30 text-amber-950 dark:text-amber-100'
+                        : 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-400/30 text-rose-950 dark:text-rose-100'
+                  }`}
+                >
+                  <p className="font-bold">{consolidationComparison.verdictSummary}</p>
+                  <p className="font-mono text-xs tabular-nums">
+                    Diferencia cuota:{' '}
+                    {consolidationComparison.monthlyCashFlowSavings >= 0
+                      ? `baja ${formatCurrency(consolidationComparison.monthlyCashFlowSavings, currency)}/mes`
+                      : `sube ${formatCurrency(Math.abs(consolidationComparison.monthlyCashFlowSavings), currency)}/mes`}{' '}
+                    · Diferencia costo total:{' '}
+                    {consolidationComparison.totalInterestSavings >= 0
+                      ? `ahorras ${formatCurrency(consolidationComparison.totalInterestSavings, currency)}`
+                      : `pagas ${formatCurrency(Math.abs(consolidationComparison.totalInterestSavings), currency)} más`}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+        </div>
+      )}
+
       {/* BLOCK 2: Bank Statements Vault (CSV, PDF & Photos) */}
+      {activeTab === 'statements' && (
       <section ref={statementsSectionRef} className="mf-card overflow-hidden">
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-emerald-950/[0.08] dark:border-emerald-400/12 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -2655,6 +3203,7 @@ export function DebtsView({ selectedMonth }: DebtsViewProps) {
           </div>
         )}
       </section>
+      )}
 
       {/* Statement Preview Modal (PDF & Photo Lightbox) */}
       {previewStmt && (

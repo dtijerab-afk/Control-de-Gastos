@@ -219,7 +219,7 @@ export function createApp() {
       next();
       return;
     }
-    if (windowState.count >= 25) {
+    if (windowState.count >= 40) {
       res.status(429).json({ error: 'Alcanzaste el límite temporal de consultas de IA. Intenta más tarde.' });
       return;
     }
@@ -617,6 +617,117 @@ export function createApp() {
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
       console.error('[MoneyFlow Gemini ask error]', detail);
+      const { status, message } = formatApiError(err);
+      res.status(status).json({ error: message });
+    }
+  });
+
+  // 5. Quick Entry Parser (natural-language text/voice transcript or receipt photo)
+  app.post('/api/ai/quick-parse', async (req, res) => {
+    try {
+      const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 500) : '';
+      const imageBase64 = typeof req.body?.imageBase64 === 'string' ? req.body.imageBase64.trim() : '';
+      const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType.trim().toLowerCase() : '';
+      const currency = typeof req.body?.currency === 'string' ? req.body.currency : 'COP';
+      const todayDate =
+        typeof req.body?.todayDate === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(req.body.todayDate)
+          ? req.body.todayDate
+          : new Date().toISOString().slice(0, 10);
+      const categories = Array.isArray(req.body?.categories)
+        ? (req.body.categories as { id: string; name: string; type: 'ingreso' | 'gasto' }[])
+        : [];
+
+      const allowedImageMimes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
+      if (!text && !imageBase64) {
+        res.status(400).json({ error: 'Escribe un gasto o sube la foto de una tirilla/factura.' });
+        return;
+      }
+      if (imageBase64 && (!allowedImageMimes.has(mimeType) || imageBase64.length > 6_000_000)) {
+        res.status(400).json({ error: 'Formato o tamaño de imagen no válido (usa JPG, PNG o WEBP).' });
+        return;
+      }
+
+      const ai = getGeminiClient();
+      const catListText = categories
+        .map((c) => `- ${c.name} (${c.type})`)
+        .join('\n');
+
+      const promptLines = [
+        `Convierte esta entrada rápida (texto o foto de tirilla/factura) en un único movimiento financiero estructurado.`,
+        `Moneda: ${currency}. Fecha de hoy: ${todayDate}.`,
+        'Categorías disponibles del usuario:',
+        catListText || '- Otros gastos (gasto)\n- Otros ingresos (ingreso)',
+        '',
+        'Reglas clave para Colombia:',
+        '- "22 mil" = 22000, "18.5k" = 18500, "2 palos" o "2 millones" = 2000000, "$45.000" = 45000.',
+        '- "Nequi", "Daviplata", "PSE", "Bre-B" o transferencia => paymentMethod: "transferencia".',
+        '- "TC", "tarjeta crédito", "Nu", "RappiCard", "Visa", "Mastercard" => paymentMethod: "credito".',
+        '- "débito" => "debito", "efectivo" => "efectivo", otro => "otro".',
+        '- Si dice "ayer" resta 1 día a la fecha de hoy; si dice "antier/anteayer" resta 2 días; si es foto usa la fecha del recibo si es legible o la fecha de hoy.',
+        '- Si es foto de tirilla/factura, extrae el TOTAL pagado y el comercio principal.',
+        text ? `\nTexto del usuario: "${text}"` : '',
+      ].join('\n');
+
+      const parts: Array<{ text: string } | { inlineData: { data: string; mimeType: string } }> = [
+        { text: promptLines },
+      ];
+      if (imageBase64) {
+        parts.push({
+          inlineData: {
+            data: imageBase64,
+            mimeType,
+          },
+        });
+      }
+
+      const response = await withRetry(() =>
+        ai.models.generateContent({
+          model: MODEL_NAME,
+          contents: [{ role: 'user', parts }],
+          config: {
+            systemInstruction:
+              'Eres un extractor financiero rápido y preciso para Colombia dentro de MoneyFlow. Responde únicamente JSON válido siguiendo el esquema.',
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                type: { type: Type.STRING, enum: ['gasto', 'ingreso'] },
+                amount: { type: Type.NUMBER },
+                description: { type: Type.STRING },
+                suggestedCategoryName: { type: Type.STRING },
+                date: { type: Type.STRING },
+                paymentMethod: {
+                  type: Type.STRING,
+                  enum: ['transferencia', 'debito', 'credito', 'efectivo', 'otro'],
+                },
+                notes: { type: Type.STRING },
+              },
+              required: [
+                'type',
+                'amount',
+                'description',
+                'suggestedCategoryName',
+                'date',
+                'paymentMethod',
+              ],
+            },
+          },
+        })
+      );
+
+      const parsed = safeParseJson(response.text ?? '{}', {
+        type: 'gasto',
+        amount: 0,
+        description: text || 'Compra',
+        suggestedCategoryName: '',
+        date: todayDate,
+        paymentMethod: 'debito',
+        notes: '',
+      });
+      res.json(parsed);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      console.error('[MoneyFlow Gemini quick-parse error]', detail);
       const { status, message } = formatApiError(err);
       res.status(status).json({ error: message });
     }
