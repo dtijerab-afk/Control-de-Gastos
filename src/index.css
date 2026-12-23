@@ -77,3 +77,22 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Safe-area helpers for iOS/Android installed PWA (notch, Dynamic Island, home indicator) */
+.safe-top-strip {
+  height: env(safe-area-inset-top, 0px);
+}
+
+.safe-top-pad {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-bottom-pad {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-modal-pad {
+  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+

@@ -190,22 +190,24 @@ export default function App() {
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-gradient-to-b from-[#072B1A] via-[#0B3B24] to-[#082D1C] text-emerald-50 border-r border-emerald-950/90 shadow-xl lg:shadow-none">
-      <div className="h-14 sm:h-16 px-4 sm:px-5 flex items-center justify-between border-b border-white/10 shrink-0">
-        <button
-          type="button"
-          onClick={() => handleSelectNav('resumen')}
-          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/60 rounded-lg"
-        >
-          <BrandLogo size="sm" tone="light" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(false)}
-          aria-label="Cerrar menú"
-          className="lg:hidden p-2 text-emerald-200 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
-        >
-          <X className="w-5 h-5" />
-        </button>
+      <div className="safe-top-pad border-b border-white/10 shrink-0">
+        <div className="h-14 sm:h-16 px-4 sm:px-5 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => handleSelectNav('resumen')}
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/60 rounded-lg"
+          >
+            <BrandLogo size="sm" tone="light" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Cerrar menú"
+            className="lg:hidden p-2 text-emerald-200 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
       </div>
 
       <nav aria-label="Navegación principal" className="flex-1 px-3 py-3.5 sm:py-4 space-y-1.5">
@@ -238,7 +240,8 @@ export default function App() {
         })}
       </nav>
 
-      <div className="p-3.5 border-t border-white/10 space-y-2 bg-black/15">
+      <div className="safe-bottom-pad border-t border-white/10 bg-black/15">
+        <div className="p-3.5 space-y-2">
         <div className="flex items-center gap-2.5 px-1.5 pb-1">
           <span
             aria-hidden="true"
@@ -305,6 +308,7 @@ export default function App() {
           <LogOut className="w-3.5 h-3.5 shrink-0" />
           <span>Cerrar sesión</span>
         </button>
+        </div>
       </div>
     </div>
   );
@@ -331,7 +335,9 @@ export default function App() {
       {/* Workspace Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar Contract: Menu/Breadcrumb — Month Navigator — Theme Toggle — Primary Action */}
-        <header className="sticky top-0 z-30 h-14 sm:h-16 bg-white/92 dark:bg-[#091A12]/92 backdrop-blur-md border-b border-emerald-950/[0.09] dark:border-emerald-400/12 shadow-[0_1px_4px_rgba(11,59,36,0.04)] dark:shadow-[0_1px_8px_rgba(0,0,0,0.45)] px-2.5 sm:px-6 lg:px-8 flex items-center justify-between gap-1.5 sm:gap-4">
+        <header className="sticky top-0 z-30 bg-white/92 dark:bg-[#091A12]/92 backdrop-blur-md border-b border-emerald-950/[0.09] dark:border-emerald-400/12 shadow-[0_1px_4px_rgba(11,59,36,0.04)] dark:shadow-[0_1px_8px_rgba(0,0,0,0.45)]">
+          <div aria-hidden="true" className="safe-top-strip bg-[#0B3B24] dark:bg-transparent" />
+          <div className="min-h-[3.75rem] pt-1.5 pb-1 sm:h-16 sm:py-0 px-2.5 sm:px-6 lg:px-8 flex items-center justify-between gap-1.5 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-3 shrink-0 sm:min-w-0 sm:shrink">
             <button
               type="button"
@@ -418,10 +424,11 @@ export default function App() {
               <span className="sm:hidden">Nuevo</span>
             </button>
           </div>
+          </div>
         </header>
 
         {/* Main Content Viewport */}
-        <main className="flex-1 w-full max-w-[1280px] mx-auto px-2.5 sm:px-6 lg:px-8 py-2.5 sm:py-5 lg:py-6 pb-24 sm:pb-24 lg:pb-6">
+        <main className="flex-1 w-full max-w-[1280px] mx-auto px-2.5 sm:px-6 lg:px-8 py-2.5 sm:py-5 lg:py-6 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:pb-6">
           {/* Compact Mobile Context Row */}
           <div className="sm:hidden flex items-center justify-between gap-2 mb-2.5 px-0.5">
             <div className="flex items-center gap-2 min-w-0">
@@ -606,7 +613,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-20 left-3 right-3 sm:left-auto sm:right-6 lg:bottom-6 sm:max-w-md z-50 rounded-2xl border px-4 py-3 shadow-xl flex items-start justify-between gap-3 ${
+          className={`fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] left-3 right-3 sm:left-auto sm:right-6 lg:bottom-6 sm:max-w-md z-50 rounded-2xl border px-4 py-3 shadow-xl flex items-start justify-between gap-3 ${
             budgetToast.some((a) => a.severity === 'exceeded')
               ? 'bg-rose-50 dark:bg-rose-950/90 border-rose-300 dark:border-rose-500/40 text-rose-950 dark:text-rose-100'
               : 'bg-amber-50 dark:bg-amber-950/90 border-amber-300 dark:border-amber-500/40 text-amber-950 dark:text-amber-100'

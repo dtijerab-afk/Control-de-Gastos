@@ -39,6 +39,8 @@
           if (localStorage.getItem('moneyflow_theme') === 'dark') {
             document.documentElement.classList.add('dark');
             document.documentElement.style.colorScheme = 'dark';
+            var tc = document.querySelector('meta[name="theme-color"]');
+            if (tc) tc.setAttribute('content', '#06130D');
           }
         } catch (e) {}
       })();

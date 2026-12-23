@@ -244,7 +244,7 @@ export function TransactionModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#061D12]/60 dark:bg-black/70 backdrop-blur-xs p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#061D12]/60 dark:bg-black/70 backdrop-blur-xs px-3 sm:px-4 safe-modal-pad"
       role="dialog"
       aria-modal="true"
       aria-labelledby="tx-modal-title"

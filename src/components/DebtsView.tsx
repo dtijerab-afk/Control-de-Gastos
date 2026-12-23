@@ -3208,7 +3208,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
       {/* Statement Preview Modal (PDF & Photo Lightbox) */}
       {previewStmt && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center px-3 sm:px-6 safe-modal-pad"
           onClick={(e) => {
             if (e.target === e.currentTarget) setPreviewStmt(null);
           }}
@@ -3309,7 +3309,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
       {/* AI Statement Extraction Review Modal */}
       {aiTargetStmt && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center px-3 sm:px-6 safe-modal-pad"
           onClick={(e) => {
             if (e.target === e.currentTarget && !analyzingStmtId && !importingAiTxs) {
               setAiTargetStmt(null);

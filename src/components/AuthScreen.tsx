@@ -20,7 +20,7 @@ export function AuthScreen() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="border-b border-emerald-950/15 bg-gradient-to-r from-[#072B1A] via-[#0B3B24] to-[#082D1C] text-white">
+      <header className="safe-top-pad border-b border-emerald-950/15 bg-gradient-to-r from-[#072B1A] via-[#0B3B24] to-[#082D1C] text-white">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-4 sm:gap-8">
           <BrandLogo size="sm" tone="light" />
           <div className="hidden md:flex items-center gap-6 text-sm text-emerald-100/85">
