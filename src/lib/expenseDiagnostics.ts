@@ -10,6 +10,7 @@ import {
   computeFixedExpensesSummary,
   getMonthlyEquivalent,
   getQuincenaAllocation,
+  isFixedExpenseApplicableToMonth,
   type FixedExpenseItem,
 } from './fixedExpensesStore';
 import { computePaymentCalendar } from './paymentCalendar';
@@ -640,10 +641,10 @@ export function buildRichFinancialSnapshot(params: {
       recortableTotal: fixedSummary.recortableTotal,
       pendingAmountMonth: fixedSummary.pendingAmountMonth,
       items: fixedExpenses
-        .filter((f) => f.active)
+        .filter((f) => isFixedExpenseApplicableToMonth(f, selectedMonth))
         .slice(0, 20)
         .map((f) => {
-          const alloc = getQuincenaAllocation(f);
+          const alloc = getQuincenaAllocation(f, selectedMonth);
           return {
             name: f.name,
             categoryName: f.categoryName,

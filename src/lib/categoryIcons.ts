@@ -36,7 +36,7 @@ export function getCategoryVisual(
       bgLight: 'bg-emerald-100',
       bgDark: 'dark:bg-emerald-500/20',
       iconColor: 'text-emerald-600 dark:text-emerald-300',
-      barColor: 'bg-[#16B357]',
+      barColor: 'bg-[#34C759]',
     };
   }
   if (/arriendo|vivienda|hipoteca|casa|apartamento|administraci/.test(name)) {
@@ -117,7 +117,7 @@ export function getCategoryVisual(
       bgLight: 'bg-emerald-100',
       bgDark: 'dark:bg-emerald-500/20',
       iconColor: 'text-emerald-600 dark:text-emerald-300',
-      barColor: 'bg-[#16B357]',
+      barColor: 'bg-[#34C759]',
     };
   }
   if (/educa|formaci|curso|universidad|colegio|libro/.test(name)) {

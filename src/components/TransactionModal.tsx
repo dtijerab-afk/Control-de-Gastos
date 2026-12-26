@@ -252,10 +252,10 @@ export function TransactionModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200/80 dark:border-white/10 bg-gradient-to-r from-[#F6F8FC] to-white dark:from-[#13253D] dark:to-[#0E1B2E]">
+      <div className="bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200/80 dark:border-white/10 bg-gradient-to-r from-[#F5F5F7] to-white dark:from-[#2C2C2E] dark:to-[#1C1C1E]">
           <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-xl bg-white dark:bg-[#1A3456] border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-white dark:bg-[#1A3456] border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <ReceiptText className="w-4 h-4" />
             </span>
             <h2 id="tx-modal-title" className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -278,7 +278,7 @@ export function TransactionModal({
             <label className="block text-sm sm:text-xs font-bold sm:font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Tipo de movimiento
             </label>
-            <div className="grid grid-cols-2 gap-1 p-1 bg-[#F1F5F9] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 rounded-xl">
+            <div className="grid grid-cols-2 gap-1 p-1 bg-[#F1F5F9] dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 rounded-xl">
               <button
                 type="button"
                 onClick={() => setType('gasto')}
@@ -323,7 +323,7 @@ export function TransactionModal({
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-base font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#16B357]/25 dark:focus:ring-emerald-400/30 focus:border-[#16B357] dark:focus:border-emerald-400"
+                className="w-full px-3.5 py-2.5 text-base font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#34C759]/25 dark:focus:ring-emerald-400/30 focus:border-[#34C759] dark:focus:border-emerald-400"
               />
             </div>
 
@@ -337,7 +337,7 @@ export function TransactionModal({
                 required
                 value={date}
                 onChange={(e) => handleDateChange(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-base sm:text-sm font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#16B357]/25 dark:focus:ring-emerald-400/30 focus:border-[#16B357] dark:focus:border-emerald-400"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#34C759]/25 dark:focus:ring-emerald-400/30 focus:border-[#34C759] dark:focus:border-emerald-400"
               />
             </div>
           </div>
@@ -353,7 +353,7 @@ export function TransactionModal({
                 onClick={() => setQuincena(1)}
                 className={`px-3.5 py-2.5 text-left rounded-xl border transition-all ${
                   quincena === 1
-                    ? 'border-[#16B357] dark:border-emerald-400/60 bg-emerald-50/70 dark:bg-emerald-500/15 text-[#0B1F3A] dark:text-emerald-200 shadow-2xs ring-1 ring-[#16B357]/20 dark:ring-emerald-400/25'
+                    ? 'border-[#34C759] dark:border-emerald-400/60 bg-emerald-50/70 dark:bg-emerald-500/15 text-[#1D1D1F] dark:text-emerald-200 shadow-2xs ring-1 ring-[#34C759]/20 dark:ring-emerald-400/25'
                     : 'border-slate-200/90 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-emerald-900/25 dark:hover:border-emerald-400/30 hover:bg-slate-50/60 dark:hover:bg-white/[0.04]'
                 }`}
               >
@@ -367,7 +367,7 @@ export function TransactionModal({
                 onClick={() => setQuincena(2)}
                 className={`px-3.5 py-2.5 text-left rounded-xl border transition-all ${
                   quincena === 2
-                    ? 'border-[#16B357] dark:border-emerald-400/60 bg-emerald-50/70 dark:bg-emerald-500/15 text-[#0B1F3A] dark:text-emerald-200 shadow-2xs ring-1 ring-[#16B357]/20 dark:ring-emerald-400/25'
+                    ? 'border-[#34C759] dark:border-emerald-400/60 bg-emerald-50/70 dark:bg-emerald-500/15 text-[#1D1D1F] dark:text-emerald-200 shadow-2xs ring-1 ring-[#34C759]/20 dark:ring-emerald-400/25'
                     : 'border-slate-200/90 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-emerald-900/25 dark:hover:border-emerald-400/30 hover:bg-slate-50/60 dark:hover:bg-white/[0.04]'
                 }`}
               >
@@ -392,7 +392,7 @@ export function TransactionModal({
               placeholder={type === 'ingreso' ? 'Ej. Pago de nómina quincenal' : 'Ej. Despensa semanal'}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#16B357]/25 dark:focus:ring-emerald-400/30 focus:border-[#16B357] dark:focus:border-emerald-400"
+              className="w-full px-3.5 py-2.5 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#34C759]/25 dark:focus:ring-emerald-400/30 focus:border-[#34C759] dark:focus:border-emerald-400"
             />
           </div>
 
@@ -405,7 +405,7 @@ export function TransactionModal({
               <button
                 type="button"
                 onClick={() => setCreatingCategory((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-sm sm:text-xs font-bold sm:font-medium text-[#16B357] dark:text-emerald-400 hover:underline"
+                className="inline-flex items-center gap-1 text-sm sm:text-xs font-bold sm:font-medium text-[#34C759] dark:text-emerald-400 hover:underline"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {creatingCategory ? 'Cancelar nueva' : 'Nueva categoría'}
@@ -413,14 +413,14 @@ export function TransactionModal({
             </div>
 
             {creatingCategory ? (
-              <div className="p-3 bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/90 dark:border-white/12 rounded-xl space-y-3">
+              <div className="p-3 bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200/90 dark:border-white/12 rounded-xl space-y-3">
                 <input
                   type="text"
                   maxLength={VALIDATION_LIMITS.CATEGORY_NAME_MAX}
                   placeholder={`Nombre de categoría de ${type}`}
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
-                  className="w-full px-3 py-2 text-base sm:text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-[#0E1B2E] border border-slate-300 dark:border-white/12 rounded-lg focus:outline-none focus:border-[#16B357] dark:focus:border-emerald-400"
+                  className="w-full px-3 py-2 text-base sm:text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-[#1C1C1E] border border-slate-300 dark:border-white/12 rounded-lg focus:outline-none focus:border-[#34C759] dark:focus:border-emerald-400"
                 />
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -432,7 +432,7 @@ export function TransactionModal({
                         aria-label={`Color ${swatch.name}`}
                         className={`w-6 h-6 rounded-full transition-transform ${
                           newCatColor === swatch.hex
-                            ? 'ring-2 ring-offset-1 ring-slate-900 dark:ring-white dark:ring-offset-[#13253D] scale-105'
+                            ? 'ring-2 ring-offset-1 ring-slate-900 dark:ring-white dark:ring-offset-[#2C2C2E] scale-105'
                             : 'hover:scale-105'
                         }`}
                         style={{ backgroundColor: swatch.hex }}
@@ -443,7 +443,7 @@ export function TransactionModal({
                     type="button"
                     disabled={savingCategory}
                     onClick={handleQuickCreateCategory}
-                    className="px-3 py-1.5 text-xs font-bold text-white bg-[#16B357] hover:bg-[#0B3D26] dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-[#052012] disabled:opacity-60 rounded-lg whitespace-nowrap shrink-0"
+                    className="px-3 py-1.5 text-xs font-bold text-white bg-[#34C759] hover:bg-[#0B3D26] dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-[#FFFFFF] disabled:opacity-60 rounded-lg whitespace-nowrap shrink-0"
                   >
                     {savingCategory ? 'Creando...' : 'Crear y elegir'}
                   </button>
@@ -455,7 +455,7 @@ export function TransactionModal({
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#16B357]/25 dark:focus:ring-emerald-400/30 focus:border-[#16B357] dark:focus:border-emerald-400"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#34C759]/25 dark:focus:ring-emerald-400/30 focus:border-[#34C759] dark:focus:border-emerald-400"
               >
                 {filteredCategories.length === 0 ? (
                   <option value="">Sin categorías disponibles — crea una nueva</option>
@@ -480,7 +480,7 @@ export function TransactionModal({
                 id="tx-method"
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                className="w-full px-3.5 py-2.5 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#16B357]/25 dark:focus:ring-emerald-400/30 focus:border-[#16B357] dark:focus:border-emerald-400"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#34C759]/25 dark:focus:ring-emerald-400/30 focus:border-[#34C759] dark:focus:border-emerald-400"
               >
                 {PAYMENT_METHODS.map((pm) => (
                   <option key={pm.value} value={pm.value}>
@@ -501,7 +501,7 @@ export function TransactionModal({
                 placeholder="Referencia o detalle"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#16B357]/25 dark:focus:ring-emerald-400/30 focus:border-[#16B357] dark:focus:border-emerald-400"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#34C759]/25 dark:focus:ring-emerald-400/30 focus:border-[#34C759] dark:focus:border-emerald-400"
               />
             </div>
           </div>
@@ -562,7 +562,7 @@ export function TransactionModal({
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 text-sm font-bold text-white bg-gradient-to-b from-[#16B357] to-[#12994A] hover:from-[#16B357] hover:to-[#0F803E] dark:from-emerald-500 dark:to-emerald-600 dark:hover:from-emerald-400 dark:hover:to-emerald-500 dark:text-[#052012] shadow-xs shadow-emerald-950/20 disabled:opacity-60 rounded-xl transition-all whitespace-nowrap"
+              className="px-5 py-2 text-sm font-bold text-white bg-gradient-to-b from-[#0071E3] to-[#0066CC] hover:from-[#0077ED] hover:to-[#0071E3] dark:from-emerald-500 dark:to-emerald-600 dark:hover:from-emerald-400 dark:hover:to-emerald-500 dark:text-[#FFFFFF] shadow-xs shadow-emerald-950/20 disabled:opacity-60 rounded-xl transition-all whitespace-nowrap"
             >
               {saving
                 ? 'Guardando...'

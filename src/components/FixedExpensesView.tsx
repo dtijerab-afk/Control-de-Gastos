@@ -48,7 +48,8 @@ import {
 } from '../lib/fixedExpensesStore';
 import { computeZeroBasedCashFlow } from '../lib/expenseDiagnostics';
 import { computePaymentCalendar, type PaymentCalendarEvent } from '../lib/paymentCalendar';
-import { createTransaction, createTransactionsBatch } from '../services/financeService';
+import { payFixedExpenseEvent } from '../lib/plannedPayments';
+import { createTransactionsBatch } from '../services/financeService';
 import {
   PAYMENT_METHODS,
   VALIDATION_LIMITS,
@@ -336,15 +337,9 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
 
   const handlePayOne = async (item: FixedExpenseItem, targetQuincena?: QuincenaNumber) => {
     if (!user) return;
-    const cat = findCategoryForFixedExpense(item, categories);
-    if (!cat) {
-      setFeedback('Crea primero al menos una categoría de gasto para registrar el pago.');
-      return;
-    }
-
     const q: QuincenaNumber =
       targetQuincena ?? (item.payQuincena === 2 ? 2 : 1);
-    const alloc = getQuincenaAllocation(item);
+    const alloc = getQuincenaAllocation(item, selectedMonth);
     const payAmount =
       item.frequency === 'quincenal' || item.payQuincena === 'both'
         ? q === 1
@@ -359,32 +354,18 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
 
     setBusyId(`${item.id}:${periodKey}`);
     try {
-      await createTransaction(user.uid, {
-        type: 'gasto',
-        amount: Math.round(payAmount * 100) / 100,
-        description: `Gasto fijo: ${item.name}`.slice(0, VALIDATION_LIMITS.DESCRIPTION_MAX),
-        categoryId: cat.id,
-        categoryName: cat.name,
-        date: buildFixedExpenseDate(selectedMonth, item.dueDay, q),
+      const res = await payFixedExpenseEvent({
+        uid: user.uid,
+        item,
+        selectedMonth,
         quincena: q,
+        actualAmount: payAmount,
         paymentMethod: item.paymentMethod,
-        notes: `${getEssentialityLabel(item.essentiality)} · ${getFrequencyLabel(item.frequency)}`,
+        categories,
+        updateFixedExpenses,
       });
-
-      updateFixedExpenses((prev) =>
-        prev.map((f) => {
-          if (f.id !== item.id) return f;
-          const nextPaid = new Set(f.paidPeriods);
-          nextPaid.add(periodKey);
-          return {
-            ...f,
-            paidPeriods: Array.from(nextPaid).slice(-120),
-            updatedAt: new Date().toISOString(),
-          };
-        })
-      );
       setFeedback(
-        `Registrado "${item.name}" (${formatCurrency(payAmount, currency)}) en Movimientos.`
+        `Registrado "${item.name}" (${formatCurrency(res.amount, currency)}) en Movimientos.`
       );
     } catch (err) {
       setFeedback(
@@ -406,7 +387,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
     for (const item of list) {
       const cat = findCategoryForFixedExpense(item, categories);
       if (!cat) continue;
-      const alloc = getQuincenaAllocation(item);
+      const alloc = getQuincenaAllocation(item, selectedMonth);
       const payAmount =
         item.frequency === 'quincenal' || item.payQuincena === 'both'
           ? q === 1
@@ -466,7 +447,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
   return (
     <div className="space-y-4 sm:space-y-5">
       {feedback && (
-        <div className="px-4 py-2.5 text-[13px] sm:text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-[#13253D] border border-emerald-200/80 dark:border-white/15 rounded-xl shadow-xs flex items-center justify-between gap-3">
+        <div className="px-4 py-2.5 text-[13px] sm:text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-[#2C2C2E] border border-emerald-200/80 dark:border-white/15 rounded-xl shadow-xs flex items-center justify-between gap-3">
           <span>{feedback}</span>
           <button
             type="button"
@@ -485,7 +466,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
             <p className="text-[13px] sm:text-xs font-bold sm:font-semibold text-slate-700 sm:text-slate-500 dark:text-slate-300">
               Total fijo mensual
             </p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <Repeat className="w-4 h-4" />
             </span>
           </div>
@@ -568,7 +549,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-[#0B1F3A] dark:text-slate-100 leading-tight">
+            <h2 className="text-sm sm:text-base font-bold text-[#1D1D1F] dark:text-slate-100 leading-tight">
               Balance de carga quincenal · 1ª Q vs. 2ª Q
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -591,16 +572,16 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs font-mono font-bold tabular-nums">
-            <span className="text-[#0B1F3A] dark:text-slate-200">
+            <span className="text-[#1D1D1F] dark:text-slate-200">
               1ª Q (15–16): {formatCurrency(calendar.q1Total, currency)} ({calendar.q1Count})
             </span>
-            <span className="text-[#16B357] dark:text-emerald-400">
+            <span className="text-[#34C759] dark:text-emerald-400">
               2ª Q (30–1): {formatCurrency(calendar.q2Total, currency)} ({calendar.q2Count})
             </span>
           </div>
           <div className="h-3 w-full rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden flex">
             <div
-              className="h-full bg-[#0B1F3A] dark:bg-sky-400 transition-all duration-300"
+              className="h-full bg-[#0071E3] dark:bg-[#0A84FF] transition-all duration-300"
               style={{
                 width: `${
                   calendar.monthTotal > 0
@@ -610,7 +591,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
               }}
             />
             <div
-              className="h-full bg-[#16B357] dark:bg-emerald-400 transition-all duration-300"
+              className="h-full bg-[#34C759] dark:bg-emerald-400 transition-all duration-300"
               style={{
                 width: `${
                   calendar.monthTotal > 0
@@ -640,11 +621,11 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
       <section className="mf-card overflow-hidden">
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-[#0B1F3A]/8 dark:bg-emerald-500/15 border border-[#0B1F3A]/10 dark:border-white/12 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-black/[0.05] dark:bg-emerald-500/15 border border-black/[0.08] dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <ListChecks className="w-4 h-4" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-[#0B1F3A] dark:text-slate-100 font-display leading-tight">
+              <h2 className="text-base font-bold text-[#1D1D1F] dark:text-slate-100 font-display leading-tight">
                 Calendario de pagos ({formatMonthLabel(selectedMonth)})
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -659,9 +640,9 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                 type="button"
                 disabled={batchBusy}
                 onClick={() => void handleBatchPayQuincena(1)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#0B1F3A] dark:text-emerald-200 bg-slate-100 dark:bg-[#0D1E35] hover:bg-slate-200/80 dark:hover:bg-white/10 border border-slate-200 dark:border-white/15 rounded-xl whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1D1D1F] dark:text-emerald-200 bg-slate-100 dark:bg-[#2C2C2E] hover:bg-slate-200/80 dark:hover:bg-white/10 border border-slate-200 dark:border-white/15 rounded-xl whitespace-nowrap"
               >
-                {batchBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5 text-[#16B357]" />}
+                {batchBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5 text-[#34C759]" />}
                 Registrar 1ª Q ({pendingForQuincena.q1.length})
               </button>
             )}
@@ -670,9 +651,9 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                 type="button"
                 disabled={batchBusy}
                 onClick={() => void handleBatchPayQuincena(2)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#0B1F3A] dark:text-emerald-200 bg-slate-100 dark:bg-[#0D1E35] hover:bg-slate-200/80 dark:hover:bg-white/10 border border-slate-200 dark:border-white/15 rounded-xl whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1D1D1F] dark:text-emerald-200 bg-slate-100 dark:bg-[#2C2C2E] hover:bg-slate-200/80 dark:hover:bg-white/10 border border-slate-200 dark:border-white/15 rounded-xl whitespace-nowrap"
               >
-                {batchBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5 text-[#16B357]" />}
+                {batchBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5 text-[#34C759]" />}
                 Registrar 2ª Q ({pendingForQuincena.q2.length})
               </button>
             )}
@@ -691,7 +672,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                     : 'Agrega al menos un gasto fijo o deuda activa para generar recordatorios.'
                 );
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#0B1F3A] dark:text-slate-200 bg-white dark:bg-[#0D1E35] hover:bg-slate-50 dark:hover:bg-white/10 border border-slate-200 dark:border-white/15 rounded-xl whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1D1D1F] dark:text-slate-200 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 border border-slate-200 dark:border-white/15 rounded-xl whitespace-nowrap"
             >
               <CalendarPlus className="w-3.5 h-3.5 shrink-0" />
               Exportar calendario (.ics)
@@ -699,7 +680,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
             <button
               type="button"
               onClick={() => (formOpen && !editingId ? setFormOpen(false) : openNewForm())}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#16B357] hover:bg-[#12994A] rounded-xl shadow-xs whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-xl shadow-xs whitespace-nowrap"
             >
               <Plus className="w-4 h-4 shrink-0" />
               {formOpen && !editingId ? 'Ocultar' : 'Agregar pago / impuesto'}
@@ -714,7 +695,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
             className="px-4 sm:px-5 py-4 bg-slate-50/90 dark:bg-[#0A192C] border-b border-slate-200/80 dark:border-white/10 space-y-4"
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-[#0B1F3A] dark:text-slate-100">
+              <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-slate-100">
                 {editingId ? 'Editar pago programado' : 'Nuevo gasto fijo, suscripción o impuesto'}
               </h3>
               <button
@@ -738,13 +719,13 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
               </div>
             )}
 
-            <div className="inline-flex items-center gap-1 p-1 bg-white dark:bg-[#0D1E35] border border-slate-200 dark:border-white/10 rounded-xl">
+            <div className="inline-flex items-center gap-1 p-1 bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/10 rounded-xl">
               <button
                 type="button"
                 onClick={() => setKind('fijo')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
                   kind === 'fijo'
-                    ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white'
+                    ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10'
                 }`}
               >
@@ -777,7 +758,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Ej. Arriendo, EPM, Netflix"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                 />
               </div>
 
@@ -794,7 +775,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="Ej. 1100000"
-                  className="w-full px-3 py-2 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                  className="w-full px-3 py-2 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                 />
               </div>
 
@@ -811,7 +792,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                       setPayQuincena('both');
                     }
                   }}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
                 >
                   {FIXED_FREQUENCY_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -828,7 +809,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                 <select
                   value={essentiality}
                   onChange={(e) => setEssentiality(e.target.value as FixedExpenseEssentiality)}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
                 >
                   {FIXED_ESSENTIALITY_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -849,7 +830,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                     const val = e.target.value;
                     setPayQuincena(val === 'both' ? 'both' : val === '2' ? 2 : 1);
                   }}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 disabled:opacity-60"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 disabled:opacity-60"
                 >
                   <option value="1">1ª Quincena ({getQuincenaRangeLabel(selectedMonth, 1)})</option>
                   <option value="2">2ª Quincena ({getQuincenaRangeLabel(selectedMonth, 2)})</option>
@@ -867,7 +848,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                   max="31"
                   value={dueDay}
                   onChange={(e) => setDueDay(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -878,7 +859,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
                 >
                   {expenseCategories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -895,7 +876,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                 <select
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
                 >
                   {PAYMENT_METHODS.map((pm) => (
                     <option key={pm.value} value={pm.value}>
@@ -915,7 +896,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Ej. Contrato vence en junio"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -930,7 +911,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-bold text-white bg-[#16B357] hover:bg-[#12994A] rounded-xl"
+                className="px-4 py-2 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-xl"
               >
                 {editingId ? 'Guardar cambios' : 'Guardar gasto fijo'}
               </button>
@@ -953,7 +934,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                   className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
                     tpl.kind === 'impuesto'
                       ? 'text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 border-amber-200 dark:border-amber-400/25'
-                      : 'text-[#0B1F3A] dark:text-emerald-200 bg-white dark:bg-[#0D1E35] hover:bg-emerald-50 dark:hover:bg-white/10 border-slate-200 dark:border-white/15'
+                      : 'text-[#1D1D1F] dark:text-emerald-200 bg-white dark:bg-[#2C2C2E] hover:bg-emerald-50 dark:hover:bg-white/10 border-slate-200 dark:border-white/15'
                   }`}
                 >
                   + {tpl.name}
@@ -984,7 +965,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
               onClick={() => setFilterTab(tab.id)}
               className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap shrink-0 ${
                 filterTab === tab.id
-                  ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white'
+                  ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10'
               }`}
             >
@@ -996,7 +977,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
         {/* Unified Chronological Events List */}
         {filteredEvents.length === 0 ? (
           <div className="px-4 py-10 text-center space-y-2">
-            <p className="text-sm font-bold text-[#0B1F3A] dark:text-slate-100">
+            <p className="text-sm font-bold text-[#1D1D1F] dark:text-slate-100">
               {calendar.events.length === 0
                 ? 'Aún no tienes pagos programados en tu calendario'
                 : 'No hay compromisos con este filtro'}
@@ -1075,7 +1056,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
 
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="text-sm font-bold text-[#0B1F3A] dark:text-slate-100">
+                        <p className="text-sm font-bold text-[#1D1D1F] dark:text-slate-100">
                           {ev.name}
                         </p>
                         {isTax && (
@@ -1113,7 +1094,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                           </span>
                         )}
                         {ev.paid && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-[#16B357] dark:text-emerald-300 border border-emerald-200 dark:border-white/15">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-[#34C759] dark:text-emerald-300 border border-emerald-200 dark:border-white/15">
                             <CheckCircle2 className="w-3 h-3" />
                             Pagado
                           </span>
@@ -1143,7 +1124,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
 
                   <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-13 sm:pl-0">
                     <div className="text-left sm:text-right">
-                      <p className="text-sm font-mono font-bold tabular-nums text-[#0B1F3A] dark:text-slate-100">
+                      <p className="text-sm font-mono font-bold tabular-nums text-[#1D1D1F] dark:text-slate-100">
                         {formatCurrency(ev.amount, currency)}
                       </p>
                       {item && item.frequency !== 'mensual' && !isSplit && (
@@ -1157,7 +1138,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                       <button
                         type="button"
                         onClick={() => onNavigate?.('deudas')}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[#0B1F3A] dark:text-emerald-200 bg-slate-100 dark:bg-[#0D1E35] hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/15 rounded-lg whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[#1D1D1F] dark:text-emerald-200 bg-slate-100 dark:bg-[#2C2C2E] hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/15 rounded-lg whitespace-nowrap"
                       >
                         {ev.paid ? 'Ver deuda' : 'Ir a abonar'}
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -1169,7 +1150,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                             type="button"
                             disabled={busyId !== null}
                             onClick={() => void handlePayOne(item, isSplit ? ev.quincena : undefined)}
-                            className="px-3 py-1.5 text-xs font-bold text-white bg-[#16B357] hover:bg-[#12994A] disabled:opacity-50 rounded-lg whitespace-nowrap"
+                            className="px-3 py-1.5 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-50 rounded-lg whitespace-nowrap"
                           >
                             {busyId === busyKey
                               ? 'Guardando...'
@@ -1250,7 +1231,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                     <button
                       type="button"
                       onClick={() => handleToggleActive(item)}
-                      className="px-2 py-1 font-bold text-[#0B1F3A] dark:text-emerald-200 bg-white dark:bg-[#0D1E35] border border-slate-200 dark:border-white/15 rounded-lg"
+                      className="px-2 py-1 font-bold text-[#1D1D1F] dark:text-emerald-200 bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/15 rounded-lg"
                     >
                       Activar
                     </button>

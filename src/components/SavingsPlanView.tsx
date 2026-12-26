@@ -94,7 +94,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
   const [goalSaved, setGoalSaved] = useState('');
   const [goalDate, setGoalDate] = useState(() => addMonthsToDateStr(getTodayDateStr(), 6));
   const [goalPriority, setGoalPriority] = useState<SavingsGoalPriority>('alta');
-  const [goalColor, setGoalColor] = useState('#16B357');
+  const [goalColor, setGoalColor] = useState('#34C759');
   const [goalNotes, setGoalNotes] = useState('');
   const [goalError, setGoalError] = useState<string | null>(null);
 
@@ -276,7 +276,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
     setGoalSaved('0');
     setGoalDate(addMonthsToDateStr(todayStr, template?.monthsAhead ?? 6));
     setGoalPriority(template?.priority ?? 'alta');
-    setGoalColor(template?.color ?? '#16B357');
+    setGoalColor(template?.color ?? '#34C759');
     setGoalNotes(template?.notes ?? '');
     setGoalError(null);
     setFormOpen(true);
@@ -455,7 +455,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
     <div className="space-y-3 sm:space-y-5">
       {/* Feedback banner */}
       {feedback && (
-        <div className="px-3.5 py-2 text-[13px] sm:text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-[#13253D] border border-emerald-200/80 dark:border-white/15 rounded-xl shadow-xs flex items-center justify-between gap-3">
+        <div className="px-3.5 py-2 text-[13px] sm:text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-[#2C2C2E] border border-emerald-200/80 dark:border-white/15 rounded-xl shadow-xs flex items-center justify-between gap-3">
           <span>{feedback}</span>
           <button
             type="button"
@@ -477,14 +477,14 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
             <p className="text-[13px] sm:text-xs font-bold sm:font-semibold text-slate-700 sm:text-slate-500 dark:text-slate-300">
               Meta mensual
             </p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <Target className="w-4 h-4" />
             </span>
           </div>
           {loadingData ? (
-            <div className="h-6 sm:h-7 w-24 bg-slate-100 dark:bg-[#13253D] rounded mt-2 animate-pulse" />
+            <div className="h-6 sm:h-7 w-24 bg-slate-100 dark:bg-[#2C2C2E] rounded mt-2 animate-pulse" />
           ) : (
-            <p className="text-lg sm:text-2xl font-mono font-bold sm:font-semibold text-[#0B1F3A] dark:text-emerald-300 tabular-nums mt-1 sm:mt-1.5 truncate">
+            <p className="text-lg sm:text-2xl font-mono font-bold sm:font-semibold text-[#1D1D1F] dark:text-emerald-300 tabular-nums mt-1 sm:mt-1.5 truncate">
               {formatCurrency(summary.monthlyTargetAmount, currency)}
             </p>
           )}
@@ -505,7 +505,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
             </span>
           </div>
           {loadingData ? (
-            <div className="h-6 sm:h-7 w-24 bg-slate-100 dark:bg-[#13253D] rounded mt-2 animate-pulse" />
+            <div className="h-6 sm:h-7 w-24 bg-slate-100 dark:bg-[#2C2C2E] rounded mt-2 animate-pulse" />
           ) : (
             <p className="text-lg sm:text-2xl font-mono font-bold sm:font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums mt-1 sm:mt-1.5 truncate">
               {formatCurrency(summary.quincenaTargetAmount, currency)}
@@ -526,7 +526,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
             </span>
           </div>
           {loadingData ? (
-            <div className="h-6 sm:h-7 w-24 bg-slate-100 dark:bg-[#13253D] rounded mt-2 animate-pulse" />
+            <div className="h-6 sm:h-7 w-24 bg-slate-100 dark:bg-[#2C2C2E] rounded mt-2 animate-pulse" />
           ) : (
             <p
               className={`text-lg sm:text-2xl font-mono font-bold sm:font-semibold tabular-nums mt-1 sm:mt-1.5 truncate ${
@@ -568,28 +568,28 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
       {/* Fondo de emergencia (Meta #1) */}
       <section
         aria-label="Fondo de emergencia Meta número 1"
-        className="mf-card p-4 sm:p-5 bg-gradient-to-br from-[#09182D] via-[#0D2342] to-[#0B1F3A] text-white border-[#1E3A5F]/60 space-y-3.5"
+        className="mf-card p-5 sm:p-6 space-y-4"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-xl bg-[#16B357]/20 border border-[#22C55E]/35 text-[#4ADE80] flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5" />
+            <span className="w-11 h-11 rounded-2xl bg-[#E6F4EA] dark:bg-[#30D158]/18 text-[#137333] dark:text-[#30D158] flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5.5 h-5.5" />
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-[#22C55E]/20 text-[#86EFAC] border border-[#22C55E]/30">
+                <span className="px-2.5 py-0.5 text-[10.5px] font-semibold rounded-full bg-[#E6F4EA] dark:bg-[#30D158]/18 text-[#137333] dark:text-[#30D158]">
                   Meta #1 recomendada
                 </span>
                 {emergencyStatus.monthsCovered > 0 && (
-                  <span className="text-xs font-mono font-bold text-emerald-300">
+                  <span className="text-xs font-mono font-semibold text-[#137333] dark:text-[#30D158]">
                     {emergencyStatus.monthsCovered.toFixed(1)} meses cubiertos
                   </span>
                 )}
               </div>
-              <h2 className="text-base sm:text-lg font-bold font-display leading-tight mt-1">
+              <h2 className="text-lg sm:text-xl font-bold font-display tracking-[-0.02em] text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight mt-1">
                 Fondo de emergencia (3 a 6 meses esenciales)
               </h2>
-              <p className="text-xs text-slate-300 mt-0.5">
+              <p className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#98989D] mt-0.5">
                 {emergencyStatus.baseSource === 'sin_base'
                   ? 'Registra gastos fijos esenciales o movimientos para calcular tu colchón ideal automáticamente.'
                   : `Base mensual estimada: ${formatCurrency(emergencyStatus.monthlyEssentialBase, currency)} (${
@@ -616,7 +616,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                   savedAmount: 0,
                   targetDate: addMonthsToDateStr(todayStr, 12),
                   priority: 'alta',
-                  color: '#16B357',
+                  color: '#34C759',
                   notes: 'Meta #1 creada automáticamente con 3 meses de gastos esenciales.',
                   createdAt: new Date().toISOString(),
                 };
@@ -625,7 +625,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                   `Fondo de emergencia creado (${formatCurrency(target, currency)}). Aparta cada quincena para blindarte.`
                 );
               }}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#16B357] hover:bg-[#12994A] rounded-xl shadow-sm transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full shadow-xs transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4" />
               Crear Fondo de Emergencia (3 meses)
@@ -633,32 +633,32 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-white/10">
-          <div>
-            <p className="text-[11px] font-semibold text-slate-400">Meta inicial (3 meses)</p>
-            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-white mt-0.5 truncate">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+          <div className="mf-tile p-3">
+            <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D]">Meta inicial (3 meses)</p>
+            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7] mt-0.5 truncate">
               {emergencyStatus.target3Months > 0
                 ? formatCurrency(emergencyStatus.target3Months, currency)
                 : 'Por calcular'}
             </p>
           </div>
-          <div>
-            <p className="text-[11px] font-semibold text-slate-400">Meta ideal (6 meses)</p>
-            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-slate-200 mt-0.5 truncate">
+          <div className="mf-tile p-3">
+            <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D]">Meta ideal (6 meses)</p>
+            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7] mt-0.5 truncate">
               {emergencyStatus.target6Months > 0
                 ? formatCurrency(emergencyStatus.target6Months, currency)
                 : 'Por calcular'}
             </p>
           </div>
-          <div>
-            <p className="text-[11px] font-semibold text-slate-400">Ahorrado hoy</p>
-            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-[#4ADE80] mt-0.5 truncate">
+          <div className="mf-tile p-3">
+            <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D]">Ahorrado hoy</p>
+            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-[#137333] dark:text-[#30D158] mt-0.5 truncate">
               {formatCurrency(emergencyStatus.savedAmount, currency)}
             </p>
           </div>
-          <div>
-            <p className="text-[11px] font-semibold text-slate-400">Apartar / quincena (12m)</p>
-            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-amber-300 mt-0.5 truncate">
+          <div className="mf-tile p-3">
+            <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D]">Apartar / quincena (12m)</p>
+            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-[#0071E3] dark:text-[#64B5FF] mt-0.5 truncate">
               {emergencyStatus.suggestedBiweeklyFor3m > 0
                 ? formatCurrency(emergencyStatus.suggestedBiweeklyFor3m, currency)
                 : emergencyStatus.pctOf3m >= 100
@@ -669,16 +669,16 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
         </div>
 
         {emergencyStatus.target3Months > 0 && (
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-300">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11.5px] font-semibold text-[#6E6E73] dark:text-[#98989D]">
               <span>Avance hacia los 3 meses</span>
-              <span className="font-mono font-bold text-[#4ADE80]">
+              <span className="font-mono font-bold text-[#137333] dark:text-[#30D158]">
                 {Math.round(emergencyStatus.pctOf3m)}%
               </span>
             </div>
-            <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+            <div className="h-2.5 w-full rounded-full bg-[#F5F5F7] dark:bg-[#2C2C2E] overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#16B357] to-[#4ADE80] transition-all duration-300"
+                className="h-full rounded-full bg-[#34C759] transition-all duration-300"
                 style={{ width: `${Math.min(100, emergencyStatus.pctOf3m)}%` }}
               />
             </div>
@@ -690,7 +690,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
       <section className="mf-card p-3.5 sm:p-5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <SlidersHorizontal className="w-4 h-4" />
             </span>
             <div className="min-w-0">
@@ -706,7 +706,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             {!editingRule && (
               <>
-                <div className="inline-flex items-center gap-0.5 p-1 bg-[#F1F5F9] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 rounded-xl">
+                <div className="inline-flex items-center gap-0.5 p-1 bg-[#F1F5F9] dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 rounded-xl">
                   {PCT_PRESETS.map((pct) => {
                     const active =
                       plan.monthlyRule.mode === 'percentage' &&
@@ -718,8 +718,8 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                         onClick={() => handleQuickPctSelect(pct)}
                         className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
                           active
-                            ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
-                            : 'text-slate-700 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-emerald-200 hover:bg-white/60 dark:hover:bg-emerald-400/10'
+                            ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
+                            : 'text-slate-700 dark:text-slate-300 hover:text-[#1D1D1F] dark:hover:text-emerald-200 hover:bg-white/60 dark:hover:bg-emerald-400/10'
                         }`}
                       >
                         {pct}%
@@ -730,9 +730,9 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                 <button
                   type="button"
                   onClick={openRuleEditor}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] sm:text-xs font-bold sm:font-semibold text-[#0B1F3A] dark:text-emerald-200 bg-[#F6F8FC] dark:bg-[#162B47] border border-slate-200 dark:border-white/12 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 hover:border-emerald-800/30 rounded-xl transition-all whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] sm:text-xs font-bold sm:font-semibold text-[#1D1D1F] dark:text-emerald-200 bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 hover:border-emerald-800/30 rounded-xl transition-all whitespace-nowrap"
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#16B357] dark:text-emerald-400" />
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#34C759] dark:text-emerald-400" />
                   Personalizar
                 </button>
               </>
@@ -745,13 +745,13 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
             onSubmit={handleSaveRule}
             className="pt-3 border-t border-slate-200/80 dark:border-white/10 space-y-3"
           >
-            <div className="inline-flex items-center gap-1 p-1 bg-[#F1F5F9] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 rounded-xl">
+            <div className="inline-flex items-center gap-1 p-1 bg-[#F1F5F9] dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 rounded-xl">
               <button
                 type="button"
                 onClick={() => setRuleMode('percentage')}
                 className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
                   ruleMode === 'percentage'
-                    ? 'bg-white dark:bg-[#1A3456] text-[#0B1F3A] dark:text-emerald-200 shadow-xs ring-1 ring-emerald-950/10 dark:ring-emerald-400/20'
+                    ? 'bg-white dark:bg-[#1A3456] text-[#1D1D1F] dark:text-emerald-200 shadow-xs ring-1 ring-emerald-950/10 dark:ring-emerald-400/20'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -762,7 +762,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                 onClick={() => setRuleMode('fixed')}
                 className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
                   ruleMode === 'fixed'
-                    ? 'bg-white dark:bg-[#1A3456] text-[#0B1F3A] dark:text-emerald-200 shadow-xs ring-1 ring-emerald-950/10 dark:ring-emerald-400/20'
+                    ? 'bg-white dark:bg-[#1A3456] text-[#1D1D1F] dark:text-emerald-200 shadow-xs ring-1 ring-emerald-950/10 dark:ring-emerald-400/20'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -787,7 +787,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                     step="1"
                     value={rulePct}
                     onChange={(e) => setRulePct(e.target.value)}
-                    className="w-full px-3 py-2 text-base sm:text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#16B357] dark:focus:border-emerald-400"
+                    className="w-full px-3 py-2 text-base sm:text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#34C759] dark:focus:border-emerald-400"
                   />
                 </div>
               ) : (
@@ -808,7 +808,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                     placeholder="Ej. 5000.00"
                     value={ruleFixed}
                     onChange={(e) => setRuleFixed(e.target.value)}
-                    className="w-full px-3 py-2 text-base sm:text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#16B357] dark:focus:border-emerald-400"
+                    className="w-full px-3 py-2 text-base sm:text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#34C759] dark:focus:border-emerald-400"
                   />
                 </div>
               )}
@@ -816,7 +816,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm sm:text-xs font-bold text-white bg-[#16B357] hover:bg-[#12994A] rounded-lg transition-colors whitespace-nowrap"
+                  className="px-4 py-2 text-sm sm:text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-lg transition-colors whitespace-nowrap"
                 >
                   Guardar plan
                 </button>
@@ -851,13 +851,13 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                   : `Faltan ${formatCurrency(summary.remainingToGoal, currency)} para completar tu meta`
                 : 'Registra tus ingresos del mes o define un monto fijo para activar el seguimiento'}
             </span>
-            <span className="font-mono font-bold tabular-nums text-[#0B1F3A] dark:text-emerald-300">
+            <span className="font-mono font-bold tabular-nums text-[#1D1D1F] dark:text-emerald-300">
               {Math.round(summary.progressPct)}%
             </span>
           </div>
 
           <div
-            className="h-3 w-full bg-emerald-950/[0.07] dark:bg-[#13253D] ring-1 ring-inset ring-emerald-950/[0.05] dark:ring-emerald-400/15 rounded-full overflow-hidden"
+            className="h-3 w-full bg-emerald-950/[0.07] dark:bg-[#2C2C2E] ring-1 ring-inset ring-emerald-950/[0.05] dark:ring-emerald-400/15 rounded-full overflow-hidden"
             role="progressbar"
             aria-valuenow={Math.round(summary.progressPct)}
             aria-valuemin={0}
@@ -867,7 +867,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
             <div
               className={`h-full rounded-full transition-all ${
                 summary.targetReached
-                  ? 'bg-gradient-to-r from-[#0B1F3A] to-emerald-400 dark:from-emerald-500 dark:to-teal-300'
+                  ? 'bg-gradient-to-r from-[#0071E3] to-[#34C759] dark:from-[#0A84FF] dark:to-[#30D158]'
                   : 'bg-gradient-to-r from-[#0B4A2B] to-[#10B981] dark:from-emerald-600 dark:to-emerald-400'
               }`}
               style={{ width: `${Math.min(100, summary.progressPct)}%` }}
@@ -877,7 +877,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs font-semibold sm:font-normal text-slate-600 dark:text-slate-400">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono tabular-nums">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#0B1F3A] dark:bg-emerald-400" aria-hidden="true" />
+                <span className="w-2 h-2 rounded-full bg-[#1D1D1F] dark:bg-emerald-400" aria-hidden="true" />
                 1ª Q: {formatCurrency(summary.q1Saved, currency)}
               </span>
               <span aria-hidden="true" className="text-emerald-900/25 dark:text-emerald-400/30">
@@ -907,9 +907,9 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
 
       {/* Savings Goals Section */}
       <section className="mf-card overflow-hidden">
-        <div className="px-3.5 sm:px-5 py-3 border-b border-slate-200/80 dark:border-white/10 bg-gradient-to-r from-[#F6F8FC] to-white dark:from-[#0E241A] dark:to-[#0E1B2E] flex items-center justify-between gap-3">
+        <div className="px-3.5 sm:px-5 py-3 border-b border-slate-200/80 dark:border-white/10 bg-gradient-to-r from-[#F5F5F7] to-white dark:from-[#0E241A] dark:to-[#1C1C1E] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-white dark:bg-emerald-500/15 border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-white dark:bg-emerald-500/15 border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <Target className="w-4 h-4" />
             </span>
             <div className="min-w-0">
@@ -926,7 +926,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
           <button
             type="button"
             onClick={() => openNewGoalForm()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] sm:text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#12994A] hover:from-[#16B357] hover:to-[#0F803E] shadow-xs shadow-emerald-950/20 rounded-xl transition-all whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] sm:text-xs font-bold text-white bg-gradient-to-b from-[#0071E3] to-[#0066CC] hover:from-[#0077ED] hover:to-[#0071E3] shadow-xs shadow-emerald-950/20 rounded-xl transition-all whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
             Nueva meta
@@ -937,10 +937,10 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
         {formOpen && (
           <form
             onSubmit={handleSaveGoal}
-            className="p-3 sm:p-5 bg-[#F7FAF8] dark:bg-[#13253D] border-b border-slate-200/80 dark:border-white/10 space-y-3"
+            className="p-3 sm:p-5 bg-[#F7FAF8] dark:bg-[#2C2C2E] border-b border-slate-200/80 dark:border-white/10 space-y-3"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#0B1F3A] dark:text-emerald-300">
+              <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-emerald-300">
                 {editingGoalId ? 'Editar meta de ahorro' : 'Crear nueva meta de ahorro'}
               </h3>
               <button
@@ -971,7 +971,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                   placeholder="Ej. Fondo de emergencia, Vacaciones..."
                   value={goalName}
                   onChange={(e) => setGoalName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#16B357] dark:focus:border-emerald-400"
+                  className="w-full px-3 py-2 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#34C759] dark:focus:border-emerald-400"
                 />
               </div>
 
@@ -993,7 +993,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                   placeholder="30000"
                   value={goalTarget}
                   onChange={(e) => setGoalTarget(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#16B357] dark:focus:border-emerald-400"
+                  className="w-full px-3 py-2 text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#34C759] dark:focus:border-emerald-400"
                 />
               </div>
 
@@ -1014,7 +1014,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                   placeholder="0"
                   value={goalSaved}
                   onChange={(e) => setGoalSaved(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#16B357] dark:focus:border-emerald-400"
+                  className="w-full px-3 py-2 text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#34C759] dark:focus:border-emerald-400"
                 />
               </div>
 
@@ -1031,7 +1031,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                   required
                   value={goalDate}
                   onChange={(e) => setGoalDate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#16B357] dark:focus:border-emerald-400"
+                  className="w-full px-3 py-2 text-sm font-mono font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#34C759] dark:focus:border-emerald-400"
                 />
               </div>
 
@@ -1046,7 +1046,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                   id="goal-priority"
                   value={goalPriority}
                   onChange={(e) => setGoalPriority(e.target.value as SavingsGoalPriority)}
-                  className="w-full px-3 py-2 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#16B357] dark:focus:border-emerald-400"
+                  className="w-full px-3 py-2 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#34C759] dark:focus:border-emerald-400"
                 >
                   <option value="alta">Alta</option>
                   <option value="media">Media</option>
@@ -1068,7 +1068,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                   placeholder="Ej. Cuenta de rendimiento, fondo separado..."
                   value={goalNotes}
                   onChange={(e) => setGoalNotes(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#16B357] dark:focus:border-emerald-400"
+                  className="w-full px-3 py-2 text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#34C759] dark:focus:border-emerald-400"
                 />
               </div>
             </div>
@@ -1084,7 +1084,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                     onClick={() => setGoalColor(sw.hex)}
                     className={`w-6 h-6 rounded-full transition-transform ${
                       goalColor.toUpperCase() === sw.hex.toUpperCase()
-                        ? 'ring-2 ring-offset-2 dark:ring-offset-[#13253D] ring-slate-900 dark:ring-emerald-300 scale-105'
+                        ? 'ring-2 ring-offset-2 dark:ring-offset-[#2C2C2E] ring-slate-900 dark:ring-emerald-300 scale-105'
                         : 'opacity-80 hover:opacity-100'
                     }`}
                     style={{ backgroundColor: sw.hex }}
@@ -1105,7 +1105,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-bold text-white bg-[#16B357] hover:bg-[#12994A] rounded-lg whitespace-nowrap"
+                  className="px-4 py-2 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-lg whitespace-nowrap"
                 >
                   {editingGoalId ? 'Guardar cambios' : 'Agregar meta'}
                 </button>
@@ -1124,7 +1124,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
         {goalsWithSchedule.length === 0 ? (
           <div className="p-4 sm:p-6 text-center space-y-4">
             <div className="max-w-md mx-auto space-y-1">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/60 dark:border-white/12 text-[#16B357] dark:text-emerald-300 flex items-center justify-center mx-auto mb-2">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/60 dark:border-white/12 text-[#34C759] dark:text-emerald-300 flex items-center justify-center mx-auto mb-2">
                 <PiggyBank className="w-5 h-5" />
               </div>
               <p className="text-base sm:text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -1141,7 +1141,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                   key={tpl.name}
                   type="button"
                   onClick={() => openNewGoalForm(tpl)}
-                  className="p-3 bg-[#F7FAF8] dark:bg-[#13253D] hover:bg-emerald-50/80 dark:hover:bg-emerald-500/15 border border-slate-200/80 dark:border-white/10 rounded-xl transition-colors flex flex-col justify-between gap-1.5"
+                  className="p-3 bg-[#F7FAF8] dark:bg-[#2C2C2E] hover:bg-emerald-50/80 dark:hover:bg-emerald-500/15 border border-slate-200/80 dark:border-white/10 rounded-xl transition-colors flex flex-col justify-between gap-1.5"
                 >
                   <div className="flex items-center gap-2">
                     <span
@@ -1152,7 +1152,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                       {tpl.name}
                     </span>
                   </div>
-                  <p className="text-xs font-mono font-bold text-[#16B357] dark:text-emerald-400 tabular-nums">
+                  <p className="text-xs font-mono font-bold text-[#34C759] dark:text-emerald-400 tabular-nums">
                     Meta sug.: {formatCurrency(tpl.suggestedTarget, currency)} · {tpl.monthsAhead} meses
                   </p>
                 </button>
@@ -1171,7 +1171,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 min-w-0">
                         <span
-                          className="w-3 h-3 rounded-full ring-2 ring-white dark:ring-[#0E1B2E] shadow-xs shrink-0"
+                          className="w-3 h-3 rounded-full ring-2 ring-white dark:ring-[#1C1C1E] shadow-xs shrink-0"
                           style={{ backgroundColor: goal.color }}
                         />
                         <h3 className="text-[15px] sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate leading-tight">
@@ -1199,7 +1199,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                           / {formatCurrency(goal.targetAmount, currency)}
                         </span>
                       </p>
-                      <p className="text-xs font-mono font-bold text-[#16B357] dark:text-emerald-400 tabular-nums mt-0.5">
+                      <p className="text-xs font-mono font-bold text-[#34C759] dark:text-emerald-400 tabular-nums mt-0.5">
                         {Math.round(schedule.progressPct)}%
                         {!schedule.isCompleted &&
                           ` · ${formatCurrency(schedule.requiredPerQuincena, currency)}/Q`}
@@ -1208,7 +1208,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                   </div>
 
                   {/* Compact progress bar */}
-                  <div className="h-2.5 w-full bg-emerald-950/[0.07] dark:bg-[#13253D] ring-1 ring-inset ring-emerald-950/[0.04] dark:ring-emerald-400/15 rounded-full overflow-hidden">
+                  <div className="h-2.5 w-full bg-emerald-950/[0.07] dark:bg-[#2C2C2E] ring-1 ring-inset ring-emerald-950/[0.04] dark:ring-emerald-400/15 rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all"
                       style={{
@@ -1253,9 +1253,9 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                               ? setContributingGoalId(null)
                               : openContributePanel(goal, schedule.requiredPerQuincena)
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#0B1F3A] dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 border border-slate-200 dark:border-white/15 rounded-md transition-colors whitespace-nowrap"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#1D1D1F] dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 border border-slate-200 dark:border-white/15 rounded-md transition-colors whitespace-nowrap"
                         >
-                          <Plus className="w-3.5 h-3.5 text-[#16B357] dark:text-emerald-400" />
+                          <Plus className="w-3.5 h-3.5 text-[#34C759] dark:text-emerald-400" />
                           Aportar
                         </button>
                         <button
@@ -1283,7 +1283,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
 
                   {/* Quick inline contribution panel */}
                   {isContributing && (
-                    <div className="mt-2 p-3 bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/90 dark:border-white/12 rounded-lg space-y-2.5">
+                    <div className="mt-2 p-3 bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200/90 dark:border-white/12 rounded-lg space-y-2.5">
                       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                         <div className="sm:col-span-4">
                           <label
@@ -1300,7 +1300,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                             step="0.01"
                             value={contribAmount}
                             onChange={(e) => setContribAmount(e.target.value)}
-                            className="w-full px-3 py-1.5 text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#16B357] dark:focus:border-emerald-400"
+                            className="w-full px-3 py-1.5 text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#34C759] dark:focus:border-emerald-400"
                           />
                         </div>
 
@@ -1317,7 +1317,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                             onChange={(e) =>
                               setContribQuincena(Number(e.target.value) as QuincenaNumber)
                             }
-                            className="w-full px-2.5 py-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#16B357] dark:focus:border-emerald-400"
+                            className="w-full px-2.5 py-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-[#34C759] dark:focus:border-emerald-400"
                           >
                             <option value={1}>
                               1ª Q ({getQuincenaRangeLabel(selectedMonth, 1)})
@@ -1340,7 +1340,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                             type="button"
                             disabled={contribBusy}
                             onClick={() => handleConfirmContribution(goal)}
-                            className="px-3.5 py-1.5 text-xs font-bold text-white bg-[#16B357] hover:bg-[#12994A] disabled:opacity-60 rounded-lg whitespace-nowrap"
+                            className="px-3.5 py-1.5 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-60 rounded-lg whitespace-nowrap"
                           >
                             {contribBusy ? 'Guardando...' : 'Confirmar aporte'}
                           </button>
@@ -1354,7 +1354,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                               type="checkbox"
                               checked={contribRecordTx}
                               onChange={(e) => setContribRecordTx(e.target.checked)}
-                              className="rounded border-slate-300 dark:border-emerald-400/30 text-[#16B357] focus:ring-emerald-700/30"
+                              className="rounded border-slate-300 dark:border-emerald-400/30 text-[#34C759] focus:ring-emerald-700/30"
                             />
                             Registrar también en mis movimientos
                           </label>
@@ -1363,7 +1363,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                               aria-label="Categoría del aporte"
                               value={contribCategoryId}
                               onChange={(e) => setContribCategoryId(e.target.value)}
-                              className="px-2.5 py-1 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/15 rounded-md"
+                              className="px-2.5 py-1 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-md"
                             >
                               {expenseCategories.map((cat) => (
                                 <option key={cat.id} value={cat.id}>
@@ -1394,7 +1394,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
         <section className="lg:col-span-7 mf-card p-3.5 sm:p-5 flex flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
                 <TrendingUp className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -1408,7 +1408,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
             </div>
             <div className="flex items-center gap-3 text-xs font-bold sm:font-medium text-slate-700 dark:text-slate-300 shrink-0">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#16B357] dark:bg-emerald-400 ring-2 ring-emerald-100 dark:ring-emerald-500/20" aria-hidden="true" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#34C759] dark:bg-emerald-400 ring-2 ring-emerald-100 dark:ring-emerald-500/20" aria-hidden="true" />
                 Plan objetivo
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -1423,8 +1423,8 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
               <AreaChart data={projectionData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="mfSavingsPlanFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={isDark ? '#34D399' : '#16B357'} stopOpacity={0.25} />
-                    <stop offset="95%" stopColor={isDark ? '#34D399' : '#16B357'} stopOpacity={0.02} />
+                    <stop offset="5%" stopColor={isDark ? '#34D399' : '#34C759'} stopOpacity={0.25} />
+                    <stop offset="95%" stopColor={isDark ? '#34D399' : '#34C759'} stopOpacity={0.02} />
                   </linearGradient>
                   <linearGradient id="mfSavingsActualFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor={isDark ? '#2DD4BF' : '#0D9488'} stopOpacity={0.2} />
@@ -1449,7 +1449,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                   tick={{
                     fill: isDark ? '#94A3B8' : '#475569',
                     fontSize: 11,
-                    fontFamily: 'IBM Plex Mono',
+                    fontFamily: '-apple-system, BlinkMacSystemFont, Inter, sans-serif',
                     fontWeight: 600,
                   }}
                   tickFormatter={(v) => formatCompactCurrency(Number(v), currency)}
@@ -1462,9 +1462,9 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                       ritmoActualAcumulado: number;
                     };
                     return (
-                      <div className="bg-white dark:bg-[#13253D] border border-slate-200 dark:border-white/15 rounded-xl px-3 py-2 shadow-md text-xs space-y-1">
+                      <div className="bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/15 rounded-xl px-3 py-2 shadow-md text-xs space-y-1">
                         <p className="font-bold text-slate-900 dark:text-slate-100">{label}</p>
-                        <p className="font-mono font-semibold tabular-nums text-[#16B357] dark:text-emerald-400">
+                        <p className="font-mono font-semibold tabular-nums text-[#34C759] dark:text-emerald-400">
                           Plan objetivo: {formatCurrency(row.planAcumulado, currency)}
                         </p>
                         <p className="font-mono font-semibold tabular-nums text-teal-700 dark:text-teal-300">
@@ -1478,7 +1478,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                   type="monotone"
                   dataKey="planAcumulado"
                   name="Plan objetivo"
-                  stroke={isDark ? '#34D399' : '#16B357'}
+                  stroke={isDark ? '#34D399' : '#34C759'}
                   strokeWidth={2.5}
                   fill="url(#mfSavingsPlanFill)"
                 />
@@ -1499,7 +1499,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
         <section className="lg:col-span-5 mf-card p-3.5 sm:p-5 flex flex-col justify-between gap-4">
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
                 <Compass className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -1540,9 +1540,9 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
                 </div>
                 <div className="py-2.5 flex items-center justify-between gap-2">
                   <div className="flex items-start gap-2 min-w-0">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#16B357] dark:bg-emerald-400 mt-1.5 shrink-0" aria-hidden="true" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#34C759] dark:bg-emerald-400 mt-1.5 shrink-0" aria-hidden="true" />
                     <div>
-                      <p className="text-sm font-bold text-[#0B1F3A] dark:text-emerald-300">Ahorro e inversión (20%)</p>
+                      <p className="text-sm font-bold text-[#1D1D1F] dark:text-emerald-300">Ahorro e inversión (20%)</p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
                         {formatCurrency(rule503020.savings / 2, currency)} cada quincena
                       </p>
@@ -1562,7 +1562,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
 
           <div className="pt-3 border-t border-slate-200/80 dark:border-white/10 space-y-1.5">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
-              <Target className="w-3.5 h-3.5 text-[#16B357] dark:text-emerald-400 shrink-0" />
+              <Target className="w-3.5 h-3.5 text-[#34C759] dark:text-emerald-400 shrink-0" />
               <span>Cobertura de tus metas activas</span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">

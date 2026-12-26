@@ -6,7 +6,7 @@ import {
   type QuincenaNumber,
 } from '../types/finance';
 
-export type FixedExpenseFrequency = 'mensual' | 'quincenal' | 'semanal' | 'bimestral' | 'anual';
+export type FixedExpenseFrequency = 'mensual' | 'quincenal' | 'semanal' | 'bimestral' | 'anual' | 'unico';
 export type FixedExpenseEssentiality = 'esencial' | 'importante' | 'recortable';
 export type FixedExpensePayQuincena = 1 | 2 | 'both';
 export type FixedExpenseKind = 'fijo' | 'impuesto';
@@ -19,12 +19,14 @@ export interface FixedExpenseItem {
   categoryId: string;
   amount: number; // monto por ocurrencia
   frequency: FixedExpenseFrequency;
+  targetMonth?: string; // 'YYYY-MM' cuando frequency === 'unico'
   essentiality: FixedExpenseEssentiality;
   dueDay: number; // 1..31
   payQuincena: FixedExpensePayQuincena;
   paymentMethod: PaymentMethod;
   active: boolean;
-  paidPeriods: string[]; // 'YYYY-MM' (mensual/bimestral/anual/semanal) o 'YYYY-MM-Q1' / 'YYYY-MM-Q2' (quincenal o ambos)
+  paidPeriods: string[]; // 'YYYY-MM' (mensual/bimestral/anual/semanal/unico) o 'YYYY-MM-Q1' / 'YYYY-MM-Q2' (quincenal o ambos)
+  paidAmounts?: Record<string, number>; // periodKey -> monto real pagado
   notes: string;
   createdAt: string;
   updatedAt: string;
@@ -51,6 +53,7 @@ const STORAGE_PREFIX = 'moneyflow_fixed_expenses_v1:';
 export const FIXED_FREQUENCY_OPTIONS: { value: FixedExpenseFrequency; label: string }[] = [
   { value: 'mensual', label: 'Mensual' },
   { value: 'quincenal', label: 'Quincenal' },
+  { value: 'unico', label: 'Solo este mes' },
   { value: 'semanal', label: 'Semanal' },
   { value: 'bimestral', label: 'Bimestral' },
   { value: 'anual', label: 'Anual' },
@@ -248,10 +251,25 @@ export function getMonthlyEquivalent(
   return Math.round(monthly * 100) / 100;
 }
 
+export function isFixedExpenseApplicableToMonth(
+  item: Pick<FixedExpenseItem, 'active' | 'frequency' | 'targetMonth'>,
+  monthKey: string
+): boolean {
+  if (!item.active) return false;
+  if (item.frequency === 'unico') {
+    return !item.targetMonth || item.targetMonth === monthKey;
+  }
+  return true;
+}
+
 export function getQuincenaAllocation(
-  item: Pick<FixedExpenseItem, 'amount' | 'frequency' | 'payQuincena' | 'active'>
+  item: Pick<FixedExpenseItem, 'amount' | 'frequency' | 'payQuincena' | 'active' | 'targetMonth'>,
+  selectedMonth?: string
 ): { q1: number; q2: number } {
   if (!item.active) return { q1: 0, q2: 0 };
+  if (selectedMonth && !isFixedExpenseApplicableToMonth(item, selectedMonth)) {
+    return { q1: 0, q2: 0 };
+  }
   const monthly = getMonthlyEquivalent(item);
   if (item.frequency === 'quincenal' || item.frequency === 'semanal' || item.payQuincena === 'both') {
     const half = Math.round((monthly / 2) * 100) / 100;
@@ -346,11 +364,11 @@ export function computeFixedExpensesSummary(
   let q2PendingAmount = 0;
 
   for (const item of items) {
-    if (!item.active) continue;
+    if (!isFixedExpenseApplicableToMonth(item, selectedMonth)) continue;
     totalActiveCount += 1;
     const eq = getMonthlyEquivalent(item);
     monthlyTotal += eq;
-    const alloc = getQuincenaAllocation(item);
+    const alloc = getQuincenaAllocation(item, selectedMonth);
     q1Total += alloc.q1;
     q2Total += alloc.q2;
 
@@ -413,7 +431,14 @@ export function sanitizeFixedExpenseItem(raw: unknown): FixedExpenseItem | null 
     return null;
   }
 
-  const validFreq: FixedExpenseFrequency[] = ['mensual', 'quincenal', 'semanal', 'bimestral', 'anual'];
+  const validFreq: FixedExpenseFrequency[] = [
+    'mensual',
+    'quincenal',
+    'semanal',
+    'bimestral',
+    'anual',
+    'unico',
+  ];
   const frequency: FixedExpenseFrequency = validFreq.includes(f.frequency as FixedExpenseFrequency)
     ? (f.frequency as FixedExpenseFrequency)
     : 'mensual';
@@ -442,11 +467,35 @@ export function sanitizeFixedExpenseItem(raw: unknown): FixedExpenseItem | null 
           ? 1
           : 2;
 
+  const targetMonth =
+    frequency === 'unico' &&
+    typeof f.targetMonth === 'string' &&
+    /^[0-9]{4}-[0-9]{2}$/.test(f.targetMonth.trim())
+      ? f.targetMonth.trim()
+      : undefined;
+
   const paidPeriods = Array.isArray(f.paidPeriods)
     ? f.paidPeriods
         .filter((p): p is string => typeof p === 'string' && /^[0-9]{4}-[0-9]{2}(-Q[12])?$/.test(p))
         .slice(-120)
     : [];
+
+  let paidAmounts: Record<string, number> | undefined;
+  if (f.paidAmounts && typeof f.paidAmounts === 'object' && !Array.isArray(f.paidAmounts)) {
+    const entries = Object.entries(f.paidAmounts as Record<string, unknown>)
+      .filter(([k, v]) => {
+        if (!/^[0-9]{4}-[0-9]{2}(-Q[12])?$/.test(k)) return false;
+        const num = Number(v);
+        return Number.isFinite(num) && num > 0 && num <= VALIDATION_LIMITS.AMOUNT_MAX;
+      })
+      .slice(-120);
+    if (entries.length > 0) {
+      paidAmounts = {};
+      for (const [k, v] of entries) {
+        paidAmounts[k] = Math.round(Number(v) * 100) / 100;
+      }
+    }
+  }
 
   const nowIso = new Date().toISOString();
 
@@ -462,12 +511,14 @@ export function sanitizeFixedExpenseItem(raw: unknown): FixedExpenseItem | null 
     categoryId: typeof f.categoryId === 'string' ? f.categoryId.trim().slice(0, 128) : '',
     amount: Math.round(amountRaw * 100) / 100,
     frequency,
+    ...(targetMonth ? { targetMonth } : {}),
     essentiality,
     dueDay,
     payQuincena,
     paymentMethod,
     active: f.active === undefined ? true : Boolean(f.active),
     paidPeriods,
+    ...(paidAmounts ? { paidAmounts } : {}),
     notes: typeof f.notes === 'string' ? f.notes.trim().slice(0, 240) : '',
     createdAt: typeof f.createdAt === 'string' ? f.createdAt : nowIso,
     updatedAt: typeof f.updatedAt === 'string' ? f.updatedAt : nowIso,

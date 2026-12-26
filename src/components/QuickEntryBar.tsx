@@ -326,15 +326,15 @@ export function QuickEntryBar({
       />
 
       <form onSubmit={handleSubmitText} className="flex flex-col sm:flex-row sm:items-center gap-2">
-        <div className="flex items-center gap-2 flex-1 min-w-0 bg-[#F5F7FB] dark:bg-[#09182D] border border-slate-200 dark:border-white/15 rounded-xl px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-[#16B357]/30">
-          <Zap className="w-4 h-4 text-[#16B357] dark:text-[#22C55E] shrink-0" />
+        <div className="flex items-center gap-2 flex-1 min-w-0 bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/15 rounded-xl px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-[#34C759]/30">
+          <Zap className="w-4 h-4 text-[#34C759] dark:text-[#22C55E] shrink-0" />
           <input
             type="text"
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
             placeholder="Registro rápido: Ej. Almuerzo 22000 nequi · Uber 18k · D1 85 mil"
             aria-label="Escribir gasto o ingreso en lenguaje natural"
-            className="w-full bg-transparent text-sm text-[#0B1F3A] dark:text-slate-100 placeholder:text-slate-500/85 dark:placeholder:text-slate-400/75 focus:outline-none min-w-0"
+            className="w-full bg-transparent text-sm text-[#1D1D1F] dark:text-slate-100 placeholder:text-slate-500/85 dark:placeholder:text-slate-400/75 focus:outline-none min-w-0"
           />
           {rawInput && (
             <button
@@ -362,7 +362,7 @@ export function QuickEntryBar({
               className={`h-9 w-9 rounded-xl border flex items-center justify-center transition-all shrink-0 ${
                 listening
                   ? 'bg-rose-600 border-rose-600 text-white animate-pulse'
-                  : 'bg-white dark:bg-[#09182D] border-slate-200 dark:border-white/15 text-[#0B1F3A] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10'
+                  : 'bg-white dark:bg-[#1C1C1E] border-slate-200 dark:border-white/15 text-[#1D1D1F] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10'
               }`}
             >
               {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -375,7 +375,7 @@ export function QuickEntryBar({
             disabled={parsingAi}
             title="Escanear foto de tirilla o factura"
             aria-label="Subir foto de factura o tirilla"
-            className="h-9 w-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#09182D] text-[#0B1F3A] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 flex items-center justify-center disabled:opacity-60 transition-colors shrink-0"
+            className="h-9 w-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 flex items-center justify-center disabled:opacity-60 transition-colors shrink-0"
           >
             <Camera className="w-4 h-4" />
           </button>
@@ -383,7 +383,7 @@ export function QuickEntryBar({
           <button
             type="submit"
             disabled={parsingAi || !rawInput.trim()}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-bold text-white bg-gradient-to-b from-[#1CC460] to-[#139E4C] hover:from-[#16B357] hover:to-[#0F8A41] dark:from-[#22C55E] dark:to-[#16A34A] dark:text-[#052E16] disabled:opacity-50 rounded-xl shadow-xs whitespace-nowrap shrink-0"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-bold text-white bg-gradient-to-b from-[#0071E3] to-[#0066CC] hover:from-[#0077ED] hover:to-[#0071E3] dark:from-[#22C55E] dark:to-[#16A34A] dark:text-[#FFFFFF] disabled:opacity-50 rounded-xl shadow-xs whitespace-nowrap shrink-0"
           >
             {parsingAi ? (
               <>
@@ -410,7 +410,7 @@ export function QuickEntryBar({
                 setRawInput(preset.text);
                 void parseText(preset.text, false);
               }}
-              className="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-[#F5F7FB] dark:bg-[#09182D] text-[#0B1F3A] dark:text-slate-200 border border-slate-200 dark:border-white/15 hover:border-[#16B357] hover:text-[#16B357] dark:hover:text-[#22C55E] whitespace-nowrap shrink-0 transition-colors"
+              className="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-[#F5F5F7] dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-slate-200 border border-slate-200 dark:border-white/15 hover:border-[#34C759] hover:text-[#34C759] dark:hover:text-[#22C55E] whitespace-nowrap shrink-0 transition-colors"
             >
               {preset.label}
             </button>
@@ -449,10 +449,10 @@ export function QuickEntryBar({
 
       {/* Editable Instant Confirmation Strip */}
       {draft && (
-        <div className="mt-3 p-3 rounded-xl bg-[#F6F8FC] dark:bg-[#0C2017] border border-slate-200 dark:border-white/15 space-y-2.5">
+        <div className="mt-3 p-3 rounded-xl bg-[#F5F5F7] dark:bg-[#0C2017] border border-slate-200 dark:border-white/15 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-[#0B1F3A] dark:text-emerald-200">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-[#1D1D1F] dark:text-emerald-200">
                 {draft.source === 'ai' ? (
                   <>
                     <Sparkles className="w-3 h-3" /> Detectado con IA
@@ -468,7 +468,7 @@ export function QuickEntryBar({
                   type="button"
                   disabled={parsingAi}
                   onClick={() => void parseText(rawInput, true)}
-                  className="text-[11px] font-bold text-[#16B357] dark:text-emerald-400 hover:underline disabled:opacity-50"
+                  className="text-[11px] font-bold text-[#34C759] dark:text-emerald-400 hover:underline disabled:opacity-50"
                 >
                   Afinar con IA
                 </button>
@@ -569,7 +569,7 @@ export function QuickEntryBar({
               type="button"
               disabled={saving}
               onClick={() => void handleSaveDraft()}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] hover:from-[#16B357] hover:to-[#12994A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] disabled:opacity-60 rounded-xl shadow-xs whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-60 rounded-xl shadow-xs whitespace-nowrap"
             >
               {saving ? (
                 <>

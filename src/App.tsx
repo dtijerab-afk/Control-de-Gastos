@@ -63,7 +63,7 @@ import {
 const NAV_ITEMS: { id: NavSection; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'resumen', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'movimientos', label: 'Movimientos', icon: ListOrdered },
-  { id: 'presupuesto', label: 'Presupuesto quincenal', icon: SlidersHorizontal },
+  { id: 'presupuesto', label: 'Presupuesto de gastos', icon: SlidersHorizontal },
   { id: 'fijos', label: 'Calendario de pagos', icon: CalendarClock },
   { id: 'deudas', label: 'Deudas', icon: CreditCard },
   { id: 'ahorro', label: 'Ahorros', icon: PiggyBank },
@@ -175,10 +175,10 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#F5F7FB] dark:bg-[#060E1A] flex items-center justify-center">
+      <div className="min-h-screen bg-[#F5F5F7] dark:bg-black flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <BrandLogo size="md" tone={isDark ? 'light' : 'dark'} />
-          <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+          <p className="text-sm font-medium text-[#6E6E73] dark:text-[#98989D]">
             Cargando tu espacio financiero...
           </p>
         </div>
@@ -224,21 +224,21 @@ export default function App() {
   const userInitial = userDisplayName.trim().charAt(0).toUpperCase() || 'M';
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-gradient-to-b from-[#09182D] via-[#0D2342] to-[#08172B] text-slate-100 border-r border-white/10 shadow-xl lg:shadow-none">
-      <div className="safe-top-pad border-b border-white/10 shrink-0">
+    <div className="flex flex-col h-full bg-white/95 dark:bg-[#141416] text-[#1D1D1F] dark:text-[#F5F5F7] border-r border-black/[0.06] dark:border-white/[0.08] shadow-xl lg:shadow-none">
+      <div className="safe-top-pad border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
         <div className="h-14 sm:h-16 px-4 sm:px-5 flex items-center justify-between">
           <button
             type="button"
             onClick={() => handleSelectNav('resumen')}
-            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22C55E]/60 rounded-lg"
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]/40 rounded-lg"
           >
-            <BrandLogo size="sm" tone="light" />
+            <BrandLogo size="sm" tone={isDark ? 'light' : 'dark'} />
           </button>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
             aria-label="Cerrar menú"
-            className="lg:hidden p-2 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+            className="lg:hidden p-2 text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] rounded-xl transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -254,17 +254,17 @@ export default function App() {
               key={item.id}
               type="button"
               onClick={() => handleSelectNav(item.id)}
-              className={`w-full flex items-center gap-3 px-2.5 py-2.5 lg:py-2 text-base lg:text-sm font-bold lg:font-semibold rounded-xl transition-all whitespace-nowrap ${
+              className={`w-full flex items-center gap-3 px-2.5 py-2.5 lg:py-2 text-[15px] lg:text-[13.5px] font-semibold rounded-2xl transition-all whitespace-nowrap ${
                 active
-                  ? 'bg-[#22C55E]/15 text-white ring-1 ring-[#22C55E]/40 shadow-xs'
-                  : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
+                  ? 'bg-[#E8F2FF] dark:bg-[#0A84FF]/20 text-[#0071E3] dark:text-[#64B5FF]'
+                  : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
               }`}
             >
               <span
-                className={`w-8 h-8 lg:w-7 lg:h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                className={`w-8 h-8 lg:w-7 lg:h-7 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                   active
-                    ? 'bg-[#22C55E] text-[#052012]'
-                    : 'bg-white/[0.06] text-slate-300'
+                    ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
+                    : 'bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#6E6E73] dark:text-[#98989D]'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -275,38 +275,38 @@ export default function App() {
         })}
       </nav>
 
-      <div className="safe-bottom-pad border-t border-white/10 bg-black/20">
+      <div className="safe-bottom-pad border-t border-black/[0.06] dark:border-white/[0.08] bg-[#F5F5F7]/70 dark:bg-black/30">
         <div className="p-3.5 space-y-2">
           <div className="flex items-center gap-2.5 px-1.5 pb-1">
             <span
               aria-hidden="true"
-              className="w-9 h-9 rounded-xl bg-[#22C55E]/20 ring-1 ring-[#22C55E]/35 text-[#86EFAC] font-display font-bold text-sm flex items-center justify-center shrink-0"
+              className="w-9 h-9 rounded-full bg-[#E8F2FF] dark:bg-[#0A84FF]/20 text-[#0071E3] dark:text-[#64B5FF] font-display font-bold text-sm flex items-center justify-center shrink-0"
             >
               {userInitial}
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-white truncate leading-tight">
+              <p className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate leading-tight">
                 {userDisplayName}
               </p>
-              <p className="text-xs text-slate-400 truncate mt-0.5">{user.email}</p>
+              <p className="text-xs text-[#6E6E73] dark:text-[#98989D] truncate mt-0.5">{user.email}</p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={() => handleSelectNav('categorias')}
-            className={`w-full flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl border transition-colors whitespace-nowrap ${
+            className={`w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap ${
               activeNav === 'categorias'
-                ? 'bg-[#22C55E]/20 text-white border-[#22C55E]/40'
-                : 'text-slate-200 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border-white/10'
+                ? 'bg-[#E8F2FF] dark:bg-[#0A84FF]/20 text-[#0071E3] dark:text-[#64B5FF] border-[#0071E3]/25 dark:border-[#0A84FF]/35'
+                : 'text-[#1D1D1F] dark:text-[#F5F5F7] bg-white dark:bg-[#1C1C1E] hover:bg-black/[0.03] dark:hover:bg-[#2C2C2E] border-black/[0.06] dark:border-white/[0.08]'
             }`}
           >
-            <Settings className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />
+            <Settings className="w-3.5 h-3.5 text-[#0071E3] dark:text-[#0A84FF] shrink-0" />
             <span>Ajustes y respaldo</span>
           </button>
 
-          <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-white/[0.06] border border-white/10 rounded-xl">
-            <span className="text-[11px] font-semibold text-slate-300 whitespace-nowrap">
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] rounded-xl">
+            <span className="text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] whitespace-nowrap">
               Moneda
             </span>
             <select
@@ -318,10 +318,10 @@ export default function App() {
                   currency: e.target.value as CurrencyCode,
                 });
               }}
-              className="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none cursor-pointer"
             >
               {CURRENCIES.map((c) => (
-                <option key={c.code} value={c.code} className="bg-[#0B1F3A] text-white">
+                <option key={c.code} value={c.code} className="bg-white dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7]">
                   {c.code}
                 </option>
               ))}
@@ -331,20 +331,20 @@ export default function App() {
           <button
             type="button"
             onClick={toggleTheme}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 text-xs font-bold text-slate-200 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-xl transition-colors whitespace-nowrap"
+            className="w-full flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] bg-white dark:bg-[#1C1C1E] hover:bg-black/[0.03] dark:hover:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] rounded-xl transition-colors whitespace-nowrap"
           >
             <span className="inline-flex items-center gap-2">
               {isDark ? (
-                <Sun className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <Sun className="w-3.5 h-3.5 text-[#FF9F0A] shrink-0" />
               ) : (
-                <Moon className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                <Moon className="w-3.5 h-3.5 text-[#0071E3] shrink-0" />
               )}
               <span>{isDark ? 'Modo claro' : 'Modo oscuro'}</span>
             </span>
             <span
               aria-hidden="true"
               className={`w-8 h-4.5 rounded-full p-0.5 transition-colors flex items-center ${
-                isDark ? 'bg-[#22C55E]/40 justify-end' : 'bg-white/20 justify-start'
+                isDark ? 'bg-[#30D158] justify-end' : 'bg-[#D1D1D6] justify-start'
               }`}
             >
               <span className="w-3.5 h-3.5 rounded-full bg-white shadow-xs" />
@@ -354,7 +354,7 @@ export default function App() {
           <button
             type="button"
             onClick={signOutUser}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold text-slate-200 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-xl transition-colors whitespace-nowrap"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white bg-white dark:bg-[#1C1C1E] hover:bg-black/[0.03] dark:hover:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] rounded-xl transition-colors whitespace-nowrap"
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" />
             <span>Cerrar sesión</span>
@@ -365,7 +365,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F5F7FB] dark:bg-[#060E1A]">
+    <div className="min-h-screen flex bg-[#F5F5F7] dark:bg-black">
       {/* Desktop Fixed Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {sidebarContent}
@@ -374,7 +374,7 @@ export default function App() {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-40 lg:hidden flex bg-slate-950/55 backdrop-blur-xs"
+          className="fixed inset-0 z-40 lg:hidden flex bg-black/45 backdrop-blur-xs"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMobileMenuOpen(false);
           }}
@@ -385,16 +385,16 @@ export default function App() {
 
       {/* Workspace Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Bar: Midnight Navy on mobile (preserving safe-top-strip), clean white/dark on desktop */}
-        <header className="sticky top-0 z-30 bg-[#0B1F3A] text-white sm:bg-white/95 sm:dark:bg-[#0B1B30]/95 sm:text-slate-900 sm:dark:text-slate-100 sm:backdrop-blur-md border-b border-white/10 sm:border-slate-200/80 sm:dark:border-white/10 shadow-[0_2px_10px_rgba(9,24,45,0.18)] sm:shadow-[0_1px_4px_rgba(9,24,45,0.05)]">
-          <div aria-hidden="true" className="safe-top-strip bg-[#0B1F3A]" />
+        {/* Frosted Apple Top Bar (preserving safe-top-strip on mobile) */}
+        <header className="sticky top-0 z-30 bg-white/85 dark:bg-[#161617]/85 backdrop-blur-xl text-[#1D1D1F] dark:text-[#F5F5F7] border-b border-black/[0.06] dark:border-white/[0.08] shadow-[0_1px_6px_rgba(0,0,0,0.03)]">
+          <div aria-hidden="true" className="safe-top-strip bg-white/85 dark:bg-[#161617]/85" />
           <div className="min-h-[3.75rem] pt-1.5 pb-1 sm:h-16 sm:py-0 px-2.5 sm:px-6 lg:px-8 flex items-center justify-between gap-1.5 sm:gap-4">
             <div className="flex items-center gap-2 sm:gap-3 shrink-0 sm:min-w-0 sm:shrink">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Abrir menú de navegación"
-                className="lg:hidden w-9 h-9 flex items-center justify-center text-white sm:text-[#0B1F3A] sm:dark:text-white rounded-xl bg-white/10 sm:bg-slate-100 sm:dark:bg-[#0D2342] border border-white/15 sm:border-slate-200 sm:dark:border-white/15 transition-colors shrink-0"
+                className="lg:hidden w-9 h-9 flex items-center justify-center text-[#1D1D1F] dark:text-[#F5F5F7] rounded-full bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] hover:bg-[#EBEBF0] dark:hover:bg-[#3A3A3C] transition-colors shrink-0"
               >
                 <Menu className="w-5 h-5" />
               </button>
@@ -407,13 +407,13 @@ export default function App() {
                 <BrandLogo size="xs" tone={isDark ? 'light' : 'dark'} showWordmark={false} />
               </button>
               <div className="hidden sm:flex items-center gap-1.5 sm:gap-2 min-w-0">
-                <span className="text-sm font-bold text-[#0B1F3A] dark:text-[#4ADE80] font-display whitespace-nowrap shrink-0">
+                <span className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-[-0.02em] font-display whitespace-nowrap shrink-0">
                   MoneyFlow
                 </span>
-                <span className="text-sm text-slate-300 dark:text-slate-600" aria-hidden="true">
+                <span className="text-sm text-[#AEAEB2] dark:text-[#636366]" aria-hidden="true">
                   /
                 </span>
-                <h1 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                <h1 className="text-sm font-medium text-[#6E6E73] dark:text-[#98989D] truncate">
                   {activeNavLabel}
                 </h1>
               </div>
@@ -421,16 +421,16 @@ export default function App() {
 
             <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 flex-1 sm:flex-none min-w-0">
               {/* Month Switcher */}
-              <div className="flex items-center justify-between gap-0.5 sm:gap-1 border border-white/15 sm:border-slate-200 sm:dark:border-white/15 rounded-xl bg-white/10 sm:bg-slate-100/90 sm:dark:bg-[#0D2342] p-0.5 flex-1 sm:flex-none max-w-[162px] sm:max-w-none min-w-0">
+              <div className="flex items-center justify-between gap-0.5 sm:gap-1 border border-black/[0.06] dark:border-white/[0.08] rounded-full bg-[#F5F5F7] dark:bg-[#2C2C2E] p-0.5 flex-1 sm:flex-none max-w-[164px] sm:max-w-none min-w-0">
                 <button
                   type="button"
                   onClick={() => setSelectedMonth((m) => shiftMonthKey(m, -1))}
                   aria-label="Mes anterior"
-                  className="p-1.5 text-slate-200 sm:text-slate-600 sm:dark:text-slate-300 hover:bg-white/15 sm:hover:bg-white sm:dark:hover:bg-white/10 rounded-lg transition-all shrink-0"
+                  className="p-1.5 text-[#6E6E73] dark:text-[#98989D] hover:bg-white dark:hover:bg-[#3A3A3C] hover:text-[#1D1D1F] dark:hover:text-white rounded-full transition-all shrink-0"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <span className="px-1 sm:px-3 text-[13px] sm:text-sm font-bold sm:font-semibold text-white sm:text-[#0B1F3A] sm:dark:text-slate-100 whitespace-nowrap sm:min-w-[132px] text-center truncate">
+                <span className="px-1 sm:px-3 text-[13px] sm:text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-nowrap sm:min-w-[132px] text-center truncate">
                   <span className="sm:hidden">{formatShortMonthLabel(selectedMonth)}</span>
                   <span className="hidden sm:inline">{formatMonthLabel(selectedMonth)}</span>
                 </span>
@@ -438,7 +438,7 @@ export default function App() {
                   type="button"
                   onClick={() => setSelectedMonth((m) => shiftMonthKey(m, 1))}
                   aria-label="Mes siguiente"
-                  className="p-1.5 text-slate-200 sm:text-slate-600 sm:dark:text-slate-300 hover:bg-white/15 sm:hover:bg-white sm:dark:hover:bg-white/10 rounded-lg transition-all shrink-0"
+                  className="p-1.5 text-[#6E6E73] dark:text-[#98989D] hover:bg-white dark:hover:bg-[#3A3A3C] hover:text-[#1D1D1F] dark:hover:text-white rounded-full transition-all shrink-0"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -448,7 +448,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setSelectedMonth(currentMonthKey)}
-                  className="hidden md:inline-flex text-xs font-bold text-[#16B357] hover:underline whitespace-nowrap shrink-0"
+                  className="hidden md:inline-flex text-xs font-semibold text-[#0071E3] dark:text-[#0A84FF] hover:underline whitespace-nowrap shrink-0"
                 >
                   Mes actual
                 </button>
@@ -460,50 +460,50 @@ export default function App() {
                   type="button"
                   onClick={() => setNotifOpen((o) => !o)}
                   aria-label={`Notificaciones (${totalBellCount})`}
-                  className="relative w-9 h-9 flex items-center justify-center rounded-xl border border-white/15 sm:border-slate-200 sm:dark:border-white/15 bg-white/10 sm:bg-slate-100/90 sm:dark:bg-[#0D2342] text-white sm:text-[#0B1F3A] sm:dark:text-slate-200 hover:bg-white/20 sm:hover:bg-slate-200/70 transition-colors"
+                  className="relative w-9 h-9 flex items-center justify-center rounded-full border border-black/[0.06] dark:border-white/[0.08] bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#EBEBF0] dark:hover:bg-[#3A3A3C] transition-colors"
                 >
                   <Bell className="w-4 h-4" />
                   {totalBellCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#0B1F3A] sm:ring-white sm:dark:ring-[#0B1B30]">
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FF3B30] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-[#161617]">
                       {totalBellCount > 9 ? '9+' : totalBellCount}
                     </span>
                   )}
                 </button>
 
                 {notifOpen && (
-                  <div className="fixed sm:absolute right-3 sm:right-0 top-[4.5rem] sm:top-11 w-[calc(100vw-1.5rem)] sm:w-80 max-w-sm rounded-2xl bg-white dark:bg-[#0C1C31] border border-slate-200 dark:border-white/15 shadow-2xl text-slate-900 dark:text-slate-100 overflow-hidden z-50">
-                    <div className="px-4 py-3 border-b border-slate-100 dark:border-white/10 flex items-center justify-between">
-                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="fixed sm:absolute right-3 sm:right-0 top-[4.5rem] sm:top-11 w-[calc(100vw-1.5rem)] sm:w-80 max-w-sm rounded-3xl bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xl border border-black/[0.08] dark:border-white/[0.12] shadow-2xl text-[#1D1D1F] dark:text-[#F5F5F7] overflow-hidden z-50">
+                    <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#6E6E73] dark:text-[#98989D]">
                         Alertas y vencimientos ({totalBellCount})
                       </p>
                       <button
                         type="button"
                         onClick={() => setNotifOpen(false)}
-                        className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded"
+                        className="p-1 text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white rounded-full"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
                     {totalBellCount === 0 ? (
-                      <p className="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                      <p className="px-4 py-6 text-center text-xs text-[#6E6E73] dark:text-[#98989D]">
                         Todo bajo control. Sin vencimientos urgentes ni topes excedidos.
                       </p>
                     ) : (
-                      <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-white/8">
+                      <div className="max-h-80 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.07]">
                         {paymentAlerts.slice(0, 5).map((ev) => (
                           <button
                             key={ev.id}
                             type="button"
-                            onClick={() => handleSelectNav(ev.sourceType === 'deuda' ? 'deudas' : 'fijos')}
-                            className="w-full px-4 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-white/[0.04] flex items-center justify-between gap-2"
+                            onClick={() => handleSelectNav(ev.sourceType === 'deuda' ? 'deudas' : 'movimientos')}
+                            className="w-full px-4 py-2.5 text-left hover:bg-[#F5F5F7] dark:hover:bg-[#2C2C2E] flex items-center justify-between gap-2 transition-colors"
                           >
                             <div className="min-w-0">
-                              <p className="text-xs font-bold text-[#0B1F3A] dark:text-white truncate">
+                              <p className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
                                 {ev.name}
                               </p>
                               <p
-                                className={`text-[11px] font-semibold ${
-                                  ev.status === 'overdue' ? 'text-rose-600' : 'text-amber-600'
+                                className={`text-[11px] font-medium ${
+                                  ev.status === 'overdue' ? 'text-[#D93025] dark:text-[#FF453A]' : 'text-[#C26D00] dark:text-[#FF9F0A]'
                                 }`}
                               >
                                 {ev.daysUntilDue < 0
@@ -513,7 +513,7 @@ export default function App() {
                                     : `Vence en ${ev.daysUntilDue} días`}
                               </p>
                             </div>
-                            <span className="text-xs font-mono font-bold shrink-0">
+                            <span className="text-xs font-mono font-semibold shrink-0">
                               {formatCurrency(ev.amount, currency)}
                             </span>
                           </button>
@@ -523,15 +523,15 @@ export default function App() {
                             key={al.id}
                             type="button"
                             onClick={() => handleSelectNav('presupuesto')}
-                            className="w-full px-4 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-white/[0.04] flex items-center justify-between gap-2"
+                            className="w-full px-4 py-2.5 text-left hover:bg-[#F5F5F7] dark:hover:bg-[#2C2C2E] flex items-center justify-between gap-2 transition-colors"
                           >
                             <div className="min-w-0">
-                              <p className="text-xs font-bold text-[#0B1F3A] dark:text-white truncate">
+                              <p className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
                                 {al.label}
                               </p>
                               <p
-                                className={`text-[11px] font-semibold ${
-                                  al.severity === 'exceeded' ? 'text-rose-600' : 'text-amber-600'
+                                className={`text-[11px] font-medium ${
+                                  al.severity === 'exceeded' ? 'text-[#D93025] dark:text-[#FF453A]' : 'text-[#C26D00] dark:text-[#FF9F0A]'
                                 }`}
                               >
                                 {al.severity === 'exceeded'
@@ -539,7 +539,7 @@ export default function App() {
                                   : `Cerca del límite (${Math.round(al.pct)}%)`}
                               </p>
                             </div>
-                            <span className="text-xs font-mono font-bold shrink-0">
+                            <span className="text-xs font-mono font-semibold shrink-0">
                               {formatCurrency(al.spent, currency)}
                             </span>
                           </button>
@@ -556,7 +556,7 @@ export default function App() {
                 onClick={toggleTheme}
                 aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
                 title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                className="w-9 h-9 flex items-center justify-center rounded-xl border border-white/15 sm:border-slate-200 sm:dark:border-white/15 bg-white/10 sm:bg-slate-100/90 sm:dark:bg-[#13253D] text-amber-300 sm:text-[#0B1F3A] sm:dark:text-amber-300 hover:bg-white/20 sm:hover:bg-slate-200/70 transition-all shrink-0"
+                className="w-9 h-9 flex items-center justify-center rounded-full border border-black/[0.06] dark:border-white/[0.08] bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#FF9F0A] hover:bg-[#EBEBF0] dark:hover:bg-[#3A3A3C] transition-all shrink-0"
               >
                 {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
@@ -564,7 +564,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleOpenNew}
-                className="hidden sm:inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-gradient-to-b from-[#22C55E] to-[#16A34A] hover:from-[#1EB354] hover:to-[#138F41] active:scale-[0.98] rounded-xl shadow-[0_2px_8px_rgba(22,179,87,0.3)] transition-all whitespace-nowrap shrink-0"
+                className="hidden sm:inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] active:scale-[0.98] rounded-full shadow-[0_2px_10px_rgba(0,113,227,0.28)] transition-all whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4 shrink-0" />
                 <span>Nuevo movimiento</span>
@@ -579,7 +579,7 @@ export default function App() {
           <div className="sm:hidden flex items-center justify-between gap-2 mb-2.5 px-0.5">
             <div className="flex items-center gap-2 min-w-0">
               <BrandLogo size="xs" tone={isDark ? 'light' : 'dark'} showWordmark={false} />
-              <h1 className="text-[15px] font-bold text-[#0B1F3A] dark:text-white font-display truncate">
+              <h1 className="text-[16px] font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-[#F5F5F7] font-display truncate">
                 {activeNavLabel}
               </h1>
             </div>
@@ -587,7 +587,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setSelectedMonth(currentMonthKey)}
-                className="text-xs font-bold text-[#16B357] hover:underline whitespace-nowrap shrink-0"
+                className="text-xs font-semibold text-[#0071E3] dark:text-[#0A84FF] hover:underline whitespace-nowrap shrink-0"
               >
                 Mes actual
               </button>
@@ -660,6 +660,8 @@ export default function App() {
               selectedQuincena={selectedQuincena}
               alertThresholdPct={alertThresholdPct}
               onChangeQuincena={setSelectedQuincena}
+              onNavigate={handleSelectNav}
+              onBudgetAlertTriggered={handleBudgetAlertTriggered}
             />
           )}
 
@@ -697,10 +699,10 @@ export default function App() {
         </main>
       </div>
 
-      {/* Fixed Midnight Navy Mobile Bottom Navigation Bar */}
+      {/* Fixed Frosted Apple Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Navegación rápida móvil"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0B1F3A] border-t border-white/10 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_rgba(6,17,32,0.38)]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/90 dark:bg-[#161617]/90 backdrop-blur-xl border-t border-black/[0.06] dark:border-white/[0.08] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
       >
         <div className="grid grid-cols-5 items-center h-16 px-1 max-w-lg mx-auto">
           <button
@@ -708,8 +710,8 @@ export default function App() {
             onClick={() => handleSelectNav('resumen')}
             className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-colors ${
               activeNav === 'resumen'
-                ? 'text-[#4ADE80] font-bold'
-                : 'text-slate-400 font-medium'
+                ? 'text-[#0071E3] dark:text-[#0A84FF] font-semibold'
+                : 'text-[#86868B] dark:text-[#8E8E93] font-medium'
             }`}
           >
             <LayoutDashboard className="w-5 h-5" />
@@ -721,8 +723,8 @@ export default function App() {
             onClick={() => handleSelectNav('movimientos')}
             className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-colors ${
               activeNav === 'movimientos'
-                ? 'text-[#4ADE80] font-bold'
-                : 'text-slate-400 font-medium'
+                ? 'text-[#0071E3] dark:text-[#0A84FF] font-semibold'
+                : 'text-[#86868B] dark:text-[#8E8E93] font-medium'
             }`}
           >
             <ListOrdered className="w-5 h-5" />
@@ -734,7 +736,7 @@ export default function App() {
               type="button"
               onClick={handleOpenNew}
               aria-label="Registrar nuevo movimiento"
-              className="-mt-6 w-14 h-14 rounded-full bg-gradient-to-b from-[#22C55E] to-[#16A34A] text-white shadow-[0_6px_20px_rgba(22,179,87,0.45)] border-4 border-[#F5F7FB] dark:border-[#060E1A] flex items-center justify-center active:scale-95 transition-transform"
+              className="-mt-6 w-14 h-14 rounded-full bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] text-white shadow-[0_6px_20px_rgba(0,113,227,0.38)] border-4 border-[#F5F5F7] dark:border-black flex items-center justify-center active:scale-95 transition-transform"
             >
               <Plus className="w-7 h-7 stroke-[2.5]" />
             </button>
@@ -745,8 +747,8 @@ export default function App() {
             onClick={() => handleSelectNav('deudas')}
             className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-colors ${
               activeNav === 'deudas'
-                ? 'text-[#4ADE80] font-bold'
-                : 'text-slate-400 font-medium'
+                ? 'text-[#0071E3] dark:text-[#0A84FF] font-semibold'
+                : 'text-[#86868B] dark:text-[#8E8E93] font-medium'
             }`}
           >
             <CreditCard className="w-5 h-5" />
@@ -758,8 +760,8 @@ export default function App() {
             onClick={() => handleSelectNav('ia')}
             className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-colors ${
               activeNav === 'ia'
-                ? 'text-[#4ADE80] font-bold'
-                : 'text-slate-400 font-medium'
+                ? 'text-[#0071E3] dark:text-[#0A84FF] font-semibold'
+                : 'text-[#86868B] dark:text-[#8E8E93] font-medium'
             }`}
           >
             <BrainCircuit className="w-5 h-5" />

@@ -20,11 +20,11 @@ export function AuthScreen() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="safe-top-pad border-b border-white/10 bg-gradient-to-r from-[#09182D] via-[#0B1F3A] to-[#0D2647] text-white">
+      <header className="safe-top-pad border-b border-black/[0.06] dark:border-white/[0.08] bg-white/85 dark:bg-[#161617]/85 backdrop-blur-xl text-[#1D1D1F] dark:text-[#F5F5F7]">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-4 sm:gap-8">
-          <BrandLogo size="sm" tone="light" />
-          <div className="hidden md:flex items-center gap-6 text-sm text-slate-300">
-            <span className="whitespace-nowrap shrink-0">Presupuesto quincenal</span>
+          <BrandLogo size="sm" tone={isDark ? 'light' : 'dark'} />
+          <div className="hidden md:flex items-center gap-6 text-sm text-[#6E6E73] dark:text-[#98989D] font-medium">
+            <span className="whitespace-nowrap shrink-0">Presupuesto de gastos</span>
             <span className="whitespace-nowrap shrink-0">Calendario de pagos</span>
             <span className="whitespace-nowrap shrink-0">Asesor IA</span>
           </div>
@@ -34,15 +34,15 @@ export function AuthScreen() {
               onClick={toggleTheme}
               aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
               title={isDark ? 'Modo claro' : 'Modo oscuro'}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 transition-colors"
+              className="p-2 rounded-full bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-[#EBEBF0] dark:hover:bg-[#3A3A3C] border border-black/[0.06] dark:border-white/[0.08] text-[#1D1D1F] dark:text-[#FF9F0A] transition-colors"
             >
-              {isDark ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4" />}
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
               type="button"
               onClick={signInWithGoogle}
               disabled={signingIn}
-              className="px-4 py-2 text-sm font-bold text-[#052E16] bg-[#22C55E] hover:bg-[#16A34A] hover:text-white disabled:opacity-60 rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0"
+              className="px-4 py-2 text-sm font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-60 rounded-full shadow-xs transition-all whitespace-nowrap shrink-0"
             >
               {signingIn ? 'Conectando...' : 'Iniciar sesión'}
             </button>
@@ -53,16 +53,16 @@ export function AuthScreen() {
       <main className="flex-1 flex items-center">
         <div className="max-w-6xl w-full mx-auto px-6 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center">
-            <p className="text-sm font-semibold text-[#16B357] dark:text-[#22C55E] mb-3">
+            <span className="inline-flex items-center self-start px-3 py-1 rounded-full bg-[#E8F2FF] dark:bg-[#0A84FF]/18 text-[#0071E3] dark:text-[#64B5FF] text-xs font-semibold mb-4">
               Asesor personal de finanzas en pesos colombianos (COP)
-            </p>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#0B1F3A] dark:text-slate-50 leading-tight [text-wrap:balance] mb-5">
+            </span>
+            <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.035em] text-[#1D1D1F] dark:text-[#F5F5F7] leading-[1.08] [text-wrap:balance] mb-5">
               Ordena tus quincenas, controla tus pagos y sal de deudas
             </h1>
-            <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl mb-8">
-              Decide en 5 segundos si puedes hacer un gasto, organiza tu presupuesto por quincena
-              (15–16 y 30–1), unifica tu calendario de pagos, importa extractos bancarios y recibe
-              guía con IA para saber qué pagar primero.
+            <p className="text-base text-[#6E6E73] dark:text-[#98989D] leading-relaxed max-w-xl mb-8">
+              Decide en 5 segundos si puedes hacer un gasto, organiza tu presupuesto de gastos por
+              quincena (15–16 y 30–1), paga tus servicios en 1 clic, importa extractos bancarios y
+              recibe guía con IA para saber qué pagar primero.
             </p>
 
             <div className="flex flex-col gap-3 mb-10">
@@ -71,7 +71,7 @@ export function AuthScreen() {
                   type="button"
                   onClick={signInWithGoogle}
                   disabled={signingIn}
-                  className="inline-flex items-center justify-center gap-3 px-6 py-3 text-sm font-bold text-white bg-gradient-to-b from-[#1CC460] to-[#139E4C] hover:from-[#16B357] hover:to-[#0F8A41] shadow-md shadow-emerald-950/20 disabled:opacity-60 rounded-xl transition-all whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-3 px-6 py-3 text-sm font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] shadow-[0_4px_14px_rgba(0,113,227,0.3)] disabled:opacity-60 rounded-full transition-all whitespace-nowrap"
                 >
                   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -82,7 +82,7 @@ export function AuthScreen() {
                   {signingIn ? 'Iniciando sesión...' : 'Continuar con Google'}
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </button>
-                <span className="text-xs text-slate-600 dark:text-slate-400">
+                <span className="text-xs text-[#6E6E73] dark:text-[#98989D]">
                   Tus registros se guardan de forma privada en tu cuenta.
                 </span>
               </div>
@@ -91,7 +91,7 @@ export function AuthScreen() {
                   type="button"
                   onClick={signInWithGoogleRedirect}
                   disabled={signingIn}
-                  className="hidden sm:inline-block self-start text-xs font-semibold text-[#0B1F3A] dark:text-[#22C55E] hover:underline disabled:opacity-60 text-left"
+                  className="hidden sm:inline-block self-start text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] hover:underline disabled:opacity-60 text-left"
                 >
                   ¿Prefieres entrar en esta misma pestaña?
                 </button>
@@ -110,7 +110,7 @@ export function AuthScreen() {
                       type="button"
                       onClick={signInWithGoogle}
                       disabled={signingIn}
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-b from-[#1CC460] to-[#139E4C] hover:from-[#16B357] hover:to-[#0F8A41] disabled:opacity-60 rounded-xl shadow-xs transition-all"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-b from-[#0071E3] to-[#0066CC] hover:from-[#0077ED] hover:to-[#0071E3] disabled:opacity-60 rounded-xl shadow-xs transition-all"
                     >
                       Reintentar con Google (ventana emergente)
                       <ArrowRight className="w-4 h-4 shrink-0" />
@@ -130,7 +130,7 @@ export function AuthScreen() {
                       type="button"
                       onClick={signInWithGoogle}
                       disabled={signingIn}
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-b from-[#16B357] to-[#12994A] hover:from-[#16B357] hover:to-[#0F803E] disabled:opacity-60 rounded-xl shadow-xs transition-all"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-b from-[#0071E3] to-[#0066CC] hover:from-[#0077ED] hover:to-[#0071E3] disabled:opacity-60 rounded-xl shadow-xs transition-all"
                     >
                       Ya permití ventanas emergentes → Reintentar
                       <ArrowRight className="w-4 h-4 shrink-0" />
@@ -158,7 +158,7 @@ export function AuthScreen() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-8 border-t border-slate-200/80 dark:border-white/10">
               <div>
-                <span className="w-8 h-8 rounded-xl bg-white dark:bg-[#13253D] border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#0B1F3A] dark:text-emerald-400 flex items-center justify-center mb-2.5">
+                <span className="w-8 h-8 rounded-xl bg-white dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#1D1D1F] dark:text-emerald-400 flex items-center justify-center mb-2.5">
                   <CalendarRange className="w-4 h-4" />
                 </span>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-1">
@@ -169,7 +169,7 @@ export function AuthScreen() {
                 </p>
               </div>
               <div>
-                <span className="w-8 h-8 rounded-xl bg-white dark:bg-[#13253D] border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#0B1F3A] dark:text-emerald-400 flex items-center justify-center mb-2.5">
+                <span className="w-8 h-8 rounded-xl bg-white dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#1D1D1F] dark:text-emerald-400 flex items-center justify-center mb-2.5">
                   <FolderKanban className="w-4 h-4" />
                 </span>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-1">
@@ -180,7 +180,7 @@ export function AuthScreen() {
                 </p>
               </div>
               <div>
-                <span className="w-8 h-8 rounded-xl bg-white dark:bg-[#13253D] border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#0B1F3A] dark:text-emerald-400 flex items-center justify-center mb-2.5">
+                <span className="w-8 h-8 rounded-xl bg-white dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#1D1D1F] dark:text-emerald-400 flex items-center justify-center mb-2.5">
                   <BarChart3 className="w-4 h-4" />
                 </span>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-1">
@@ -252,7 +252,7 @@ export function AuthScreen() {
                       <div key={bar.m} className="flex flex-col items-center gap-2 h-full justify-end">
                         <div className="w-full flex items-end justify-center gap-1 h-24">
                           <div
-                            className="w-2.5 bg-[#16B357] dark:bg-emerald-400 rounded-t-sm"
+                            className="w-2.5 bg-[#34C759] dark:bg-emerald-400 rounded-t-sm"
                             style={{ height: `${bar.inc}%` }}
                           />
                           <div

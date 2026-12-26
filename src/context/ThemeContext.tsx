@@ -35,11 +35,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (theme === 'dark') {
       root.classList.add('dark');
       root.style.colorScheme = 'dark';
-      metaThemeColor?.setAttribute('content', '#060E1A');
+      metaThemeColor?.setAttribute('content', '#000000');
     } else {
       root.classList.remove('dark');
       root.style.colorScheme = 'light';
-      metaThemeColor?.setAttribute('content', '#0B1F3A');
+      metaThemeColor?.setAttribute('content', '#F5F5F7');
     }
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme);

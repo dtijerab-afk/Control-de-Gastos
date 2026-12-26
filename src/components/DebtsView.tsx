@@ -1111,7 +1111,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
     <div className="space-y-4 sm:space-y-5">
       {/* Feedback Banner */}
       {feedback && (
-        <div className="px-4 py-2.5 text-[13px] sm:text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-[#13253D] border border-emerald-200/80 dark:border-white/15 rounded-xl shadow-xs flex items-center justify-between gap-3">
+        <div className="px-4 py-2.5 text-[13px] sm:text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-[#2C2C2E] border border-emerald-200/80 dark:border-white/15 rounded-xl shadow-xs flex items-center justify-between gap-3">
           <span>{feedback}</span>
           <button
             type="button"
@@ -1169,7 +1169,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
             <p className="text-[13px] sm:text-xs font-bold sm:font-semibold text-slate-700 sm:text-slate-500 dark:text-slate-300">
               Próximo pago
             </p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <CalendarClock className="w-4 h-4" />
             </span>
           </div>
@@ -1259,7 +1259,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
       <div
         role="tablist"
         aria-label="Secciones de deudas y extractos"
-        className="grid grid-cols-3 gap-1 p-1 bg-white/85 dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 shadow-xs rounded-2xl"
+        className="grid grid-cols-3 gap-1 p-1 bg-white/85 dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 shadow-xs rounded-2xl"
       >
         {(
           [
@@ -1294,8 +1294,8 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all min-w-0 ${
                 active
-                  ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-emerald-200 hover:bg-emerald-950/[0.04] dark:hover:bg-emerald-400/10'
+                  ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-[#1D1D1F] dark:hover:text-emerald-200 hover:bg-emerald-950/[0.04] dark:hover:bg-emerald-400/10'
               }`}
             >
               <Icon className="w-4 h-4 shrink-0 hidden sm:block" />
@@ -1350,7 +1350,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                     : 'Agrega al menos una deuda o gasto fijo activo para generar el calendario.'
                 );
               }}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-[#0B1F3A] dark:text-emerald-200 bg-white dark:bg-[#13253D] hover:bg-emerald-50 dark:hover:bg-emerald-500/15 border border-slate-200 dark:border-white/12 rounded-xl whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1D1D1F] dark:text-emerald-200 bg-white dark:bg-[#2C2C2E] hover:bg-emerald-50 dark:hover:bg-emerald-500/15 border border-slate-200 dark:border-white/12 rounded-xl whitespace-nowrap shrink-0"
             >
               <CalendarPlus className="w-3.5 h-3.5 shrink-0" />
               Exportar calendario (.ics)
@@ -1358,7 +1358,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
             <button
               type="button"
               onClick={() => (formOpen && !editingDebtId ? setFormOpen(false) : openNewDebtForm())}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] hover:from-[#16B357] hover:to-[#12994A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4 shrink-0" />
               {formOpen && !editingDebtId ? 'Ocultar formulario' : 'Agregar deuda'}
@@ -1370,7 +1370,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
         {formOpen && (
           <form
             onSubmit={handleSaveDebt}
-            className="px-4 sm:px-5 py-4 bg-[#F6F8FC] dark:bg-[#13253D] border-b border-slate-200/80 dark:border-white/10 space-y-4"
+            className="px-4 sm:px-5 py-4 bg-[#F5F5F7] dark:bg-[#2C2C2E] border-b border-slate-200/80 dark:border-white/10 space-y-4"
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -1409,7 +1409,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Ej. Tarjeta Visa, Préstamo auto"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                 />
               </div>
 
@@ -1423,7 +1423,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   value={institution}
                   onChange={(e) => setInstitution(e.target.value)}
                   placeholder="Ej. Bancolombia, BBVA, Nu, Santander"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                 />
               </div>
 
@@ -1434,7 +1434,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as DebtCategory)}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                 >
                   {DEBT_CATEGORY_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -1456,7 +1456,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   value={remainingAmount}
                   onChange={(e) => setRemainingAmount(e.target.value)}
                   placeholder="0.00"
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                 />
               </div>
 
@@ -1471,7 +1471,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   value={totalAmount}
                   onChange={(e) => setTotalAmount(e.target.value)}
                   placeholder="Igual al saldo si se deja vacío"
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                 />
               </div>
 
@@ -1486,7 +1486,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   value={monthlyPayment}
                   onChange={(e) => setMonthlyPayment(e.target.value)}
                   placeholder="0.00"
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                 />
               </div>
 
@@ -1501,7 +1501,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   required
                   value={dueDay}
                   onChange={(e) => handleDueDayChange(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                 />
               </div>
 
@@ -1514,7 +1514,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   required
                   value={nextDueDate}
                   onChange={(e) => setNextDueDate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                 />
               </div>
 
@@ -1530,7 +1530,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                     value={cutoffDay}
                     onChange={(e) => setCutoffDay(e.target.value)}
                     placeholder="Opcional"
-                    className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                    className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                   />
                 </div>
                 <div>
@@ -1545,7 +1545,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                     value={interestRate}
                     onChange={(e) => setInterestRate(e.target.value)}
                     placeholder="Opcional"
-                    className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                    className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                   />
                 </div>
                 <div>
@@ -1560,7 +1560,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                     value={remainingInstallments}
                     onChange={(e) => setRemainingInstallments(e.target.value)}
                     placeholder="Opcional"
-                    className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                    className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                   />
                 </div>
               </div>
@@ -1571,7 +1571,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Quincena en la que pagas esta deuda
                 </label>
-                <div className="grid grid-cols-3 gap-1 p-1 bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl">
+                <div className="grid grid-cols-3 gap-1 p-1 bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl">
                   {(
                     [
                       { value: 1 as const, label: '1ª Q (15–16)' },
@@ -1585,7 +1585,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                       onClick={() => setPayQuincena(opt.value)}
                       className={`px-2 py-1.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
                         payQuincena === opt.value
-                          ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
+                          ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
                           : 'text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-emerald-500/10'
                       }`}
                     >
@@ -1609,7 +1609,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                       aria-label={`Color ${swatch.name}`}
                       className={`w-6 h-6 rounded-lg transition-transform ${
                         color.toUpperCase() === swatch.hex.toUpperCase()
-                          ? 'ring-2 ring-offset-2 ring-[#0B1F3A] dark:ring-emerald-400 dark:ring-offset-[#13253D] scale-110'
+                          ? 'ring-2 ring-offset-2 ring-[#1D1D1F] dark:ring-emerald-400 dark:ring-offset-[#2C2C2E] scale-110'
                           : 'hover:scale-105'
                       }`}
                       style={{ backgroundColor: swatch.hex }}
@@ -1629,7 +1629,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Ej. Pago automático o transferencia desde cuenta nómina"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
               />
             </div>
 
@@ -1647,7 +1647,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] hover:from-[#16B357] hover:to-[#12994A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] rounded-xl shadow-xs transition-all"
+                className="px-4 py-2 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-xl shadow-xs transition-all"
               >
                 {editingDebtId ? 'Guardar cambios' : 'Guardar deuda'}
               </button>
@@ -1658,7 +1658,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
         {/* Filter & Search Toolbar */}
         {debtsState.debts.length > 0 && (
           <div className="px-4 sm:px-5 py-3 border-b border-slate-200/70 dark:border-emerald-400/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 bg-[#F1F5F9] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 rounded-xl">
+            <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 bg-[#F1F5F9] dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 rounded-xl">
               {(
                 [
                   { id: 'all' as const, label: 'Todas' },
@@ -1673,8 +1673,8 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   onClick={() => setDebtFilter(tab.id)}
                   className={`px-2 sm:px-3 py-1.5 text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap text-center ${
                     debtFilter === tab.id
-                      ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-emerald-200'
+                      ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#1D1D1F] dark:hover:text-emerald-200'
                   }`}
                 >
                   {tab.label}
@@ -1689,7 +1689,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 value={debtSearch}
                 onChange={(e) => setDebtSearch(e.target.value)}
                 placeholder="Buscar deuda o banco..."
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
               />
             </div>
           </div>
@@ -1698,7 +1698,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
         {/* Debts List or Empty State */}
         {debtsState.debts.length === 0 ? (
           <div className="p-5 sm:p-8 text-center space-y-4">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center">
               <CreditCard className="w-6 h-6" />
             </div>
             <div className="max-w-md mx-auto space-y-1">
@@ -1716,7 +1716,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   key={tpl.name}
                   type="button"
                   onClick={() => openNewDebtForm(tpl)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#0B1F3A] dark:text-emerald-200 bg-[#F6F8FC] dark:bg-[#13253D] hover:bg-emerald-100/70 dark:hover:bg-emerald-500/15 border border-slate-200/80 dark:border-white/12 rounded-xl transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1D1D1F] dark:text-emerald-200 bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-emerald-100/70 dark:hover:bg-emerald-500/15 border border-slate-200/80 dark:border-white/12 rounded-xl transition-colors whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   {tpl.name}
@@ -1812,7 +1812,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                           {debt.remainingInstallments !== undefined && debt.remainingInstallments > 0 && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="font-mono tabular-nums font-semibold text-[#0B1F3A] dark:text-sky-300">
+                              <span className="font-mono tabular-nums font-semibold text-[#1D1D1F] dark:text-sky-300">
                                 {debt.remainingInstallments}{' '}
                                 {debt.remainingInstallments === 1 ? 'cuota restante' : 'cuotas restantes'}
                               </span>
@@ -1891,7 +1891,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                           onClick={() =>
                             isPaying ? setPayingDebtId(null) : openPaymentDrawer(debt)
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] hover:from-[#16B357] hover:to-[#12994A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] rounded-lg transition-all whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-lg transition-all whitespace-nowrap"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           {isPaying ? 'Cerrar abono' : 'Registrar pago'}
@@ -1901,7 +1901,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                       <button
                         type="button"
                         onClick={() => jumpToAttachStatementForDebt(debt)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#0B1F3A] dark:text-emerald-200 bg-[#F6F8FC] dark:bg-[#13253D] hover:bg-emerald-100/70 dark:hover:bg-emerald-500/15 border border-slate-200/80 dark:border-white/12 rounded-lg transition-colors whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#1D1D1F] dark:text-emerald-200 bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-emerald-100/70 dark:hover:bg-emerald-500/15 border border-slate-200/80 dark:border-white/12 rounded-lg transition-colors whitespace-nowrap"
                       >
                         <Paperclip className="w-3.5 h-3.5" />
                         {linkedStmtCount > 0
@@ -1915,7 +1915,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                           onClick={() =>
                             setHistoryDebtId(showHistory ? null : debt.id)
                           }
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 rounded-lg transition-colors whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 rounded-lg transition-colors whitespace-nowrap"
                         >
                           <History className="w-3.5 h-3.5" />
                           Pagos ({debt.payments.length})
@@ -1927,7 +1927,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                       <button
                         type="button"
                         onClick={() => openEditDebtForm(debt)}
-                        className="p-1.5 text-slate-500 hover:text-[#0B1F3A] dark:text-slate-400 dark:hover:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg transition-colors"
+                        className="p-1.5 text-slate-500 hover:text-[#1D1D1F] dark:text-slate-400 dark:hover:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg transition-colors"
                         aria-label={`Editar ${debt.name}`}
                         title="Editar"
                       >
@@ -1968,9 +1968,9 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   {isPaying && (
                     <form
                       onSubmit={(e) => handleRegisterPayment(e, debt)}
-                      className="sm:ml-12 p-3.5 rounded-xl bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/12 space-y-3"
+                      className="sm:ml-12 p-3.5 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/12 space-y-3"
                     >
-                      <p className="text-xs font-bold text-[#0B1F3A] dark:text-emerald-200">
+                      <p className="text-xs font-bold text-[#1D1D1F] dark:text-emerald-200">
                         Registrar pago o abono para {debt.name}
                       </p>
 
@@ -1992,7 +1992,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                             required
                             value={payAmount}
                             onChange={(e) => setPayAmount(e.target.value)}
-                            className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
+                            className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
                           />
                         </div>
                         <div>
@@ -2009,7 +2009,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                                 setPayQuincenaChoice(getQuincenaFromDate(e.target.value));
                               }
                             }}
-                            className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
+                            className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
                           />
                         </div>
                         <div>
@@ -2021,7 +2021,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                             onChange={(e) =>
                               setPayQuincenaChoice(Number(e.target.value) === 2 ? 2 : 1)
                             }
-                            className="w-full px-3 py-1.5 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
+                            className="w-full px-3 py-1.5 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
                           >
                             <option value={1}>
                               1ª Quincena ({getQuincenaRangeLabel(payDate.slice(0, 7) || selectedMonth, 1)})
@@ -2039,7 +2039,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                             type="checkbox"
                             checked={payRecordTx}
                             onChange={(e) => setPayRecordTx(e.target.checked)}
-                            className="rounded border-emerald-900/30 text-[#0B1F3A] focus:ring-emerald-600/40"
+                            className="rounded border-emerald-900/30 text-[#1D1D1F] focus:ring-emerald-600/40"
                           />
                           Registrar también como gasto en Movimientos
                         </label>
@@ -2048,7 +2048,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                           <select
                             value={payCategoryId}
                             onChange={(e) => setPayCategoryId(e.target.value)}
-                            className="w-full px-3 py-1.5 text-xs bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
+                            className="w-full px-3 py-1.5 text-xs bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
                           >
                             {expenseCategories.map((c) => (
                               <option key={c.id} value={c.id}>
@@ -2066,7 +2066,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                           value={payNote}
                           onChange={(e) => setPayNote(e.target.value)}
                           placeholder="Nota opcional (ej. Pago cuota #4)"
-                          className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
+                          className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
                         />
                         <div className="flex items-center justify-end gap-2 shrink-0">
                           <button
@@ -2079,7 +2079,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                           <button
                             type="submit"
                             disabled={payBusy}
-                            className="px-3.5 py-1.5 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] hover:from-[#16B357] hover:to-[#12994A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] disabled:opacity-60 rounded-lg whitespace-nowrap"
+                            className="px-3.5 py-1.5 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-60 rounded-lg whitespace-nowrap"
                           >
                             {payBusy ? 'Guardando...' : 'Confirmar pago'}
                           </button>
@@ -2147,7 +2147,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
           <button
             type="button"
             onClick={() => setActiveTab('debts')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] rounded-xl shadow-xs"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-xl shadow-xs"
           >
             Ir a Mis deudas
           </button>
@@ -2157,7 +2157,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
         <section className="mf-card overflow-hidden">
           <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-300/60 dark:border-white/15 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-300/60 dark:border-white/15 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
                 <TrendingDown className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -2178,7 +2178,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
                   Estrategia de pago en cascada
                 </p>
-                <div className="grid grid-cols-3 gap-1 p-1 bg-[#F1F5F9] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 rounded-xl">
+                <div className="grid grid-cols-3 gap-1 p-1 bg-[#F1F5F9] dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 rounded-xl">
                   {(
                     [
                       { id: 'avalanche', label: 'Avalancha' },
@@ -2197,7 +2197,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                       }
                       className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
                         debtPlanConfig.strategy === mode.id
-                          ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
+                          ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
                           : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-white/5'
                       }`}
                     >
@@ -2228,7 +2228,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                         extraMonthlyBudget: Number.isFinite(num) && num >= 0 ? num : 0,
                       });
                     }}
-                    className="w-full sm:w-44 px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
+                    className="w-full sm:w-44 px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -2259,7 +2259,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                           extraMonthlyBudget: preset,
                         });
                       }}
-                      className="px-2.5 py-1.5 text-[11px] font-bold text-[#0B1F3A] dark:text-emerald-200 bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-lg whitespace-nowrap"
+                      className="px-2.5 py-1.5 text-[11px] font-bold text-[#1D1D1F] dark:text-emerald-200 bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-lg whitespace-nowrap"
                     >
                       +{formatCompactCurrency(preset, currency)}
                     </button>
@@ -2270,11 +2270,11 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
 
             {/* Impact KPI Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-              <div className="p-3 rounded-xl bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/75 dark:border-white/10">
+              <div className="p-3 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200/75 dark:border-white/10">
                 <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   Libre de deudas
                 </p>
-                <p className="text-sm sm:text-base font-bold text-[#0B1F3A] dark:text-emerald-300 mt-0.5">
+                <p className="text-sm sm:text-base font-bold text-[#1D1D1F] dark:text-emerald-300 mt-0.5">
                   {payoffSimulation.debtFreeMonthKey
                     ? formatMonthLabel(payoffSimulation.debtFreeMonthKey)
                     : 'Ajustar cuota'}
@@ -2285,7 +2285,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                     : 'Más de 30 años'}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/75 dark:border-white/10">
+              <div className="p-3 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200/75 dark:border-white/10">
                 <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   Intereses ahorrados
                 </p>
@@ -2298,7 +2298,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                     : 'vs. solo mínimos'}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/75 dark:border-white/10">
+              <div className="p-3 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200/75 dark:border-white/10">
                 <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   Quema mensual intereses
                 </p>
@@ -2309,7 +2309,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   Costo por esperar 1 mes
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/75 dark:border-white/10">
+              <div className="p-3 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200/75 dark:border-white/10">
                 <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   Total pago plan / mes
                 </p>
@@ -2335,7 +2335,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   {payoffSimulation.orderedPlan.map((step) => {
                     const origDebt = debts.find((d) => d.id === step.debtId);
                     return (
-                      <div key={step.debtId} className="p-3 bg-white dark:bg-[#13253D] space-y-1">
+                      <div key={step.debtId} className="p-3 bg-white dark:bg-[#2C2C2E] space-y-1">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
@@ -2351,7 +2351,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                             <button
                               type="button"
                               onClick={() => openPaymentDrawer(origDebt)}
-                              className="px-2.5 py-1 text-[11px] font-bold text-[#0B1F3A] dark:text-emerald-200 bg-[#F6F8FC] dark:bg-[#122D20] hover:bg-emerald-100/80 border border-slate-200 dark:border-white/12 rounded-lg shrink-0"
+                              className="px-2.5 py-1 text-[11px] font-bold text-[#1D1D1F] dark:text-emerald-200 bg-[#F5F5F7] dark:bg-[#122D20] hover:bg-emerald-100/80 border border-slate-200 dark:border-white/12 rounded-lg shrink-0"
                             >
                               Abonar
                             </button>
@@ -2380,7 +2380,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                     </span>
                   </div>
                 </div>
-                <div className="h-56 w-full rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#0E1B2E] p-2">
+                <div className="h-56 w-full rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#1C1C1E] p-2">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart
                       data={payoffSimulation.monthlyTimeline}
@@ -2409,7 +2409,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                           if (!active || !payload?.length) return null;
                           const row = payload[0].payload as { conPlan: number; soloMinimos: number };
                           return (
-                            <div className="bg-white dark:bg-[#13253D] border border-slate-200 dark:border-white/15 rounded-lg px-3 py-2 shadow-sm text-xs space-y-1">
+                            <div className="bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/15 rounded-lg px-3 py-2 shadow-sm text-xs space-y-1">
                               <p className="font-bold text-slate-900 dark:text-slate-100">{label}</p>
                               <p className="font-mono text-emerald-700 dark:text-emerald-400">
                                 Con plan: {formatCurrency(row.conPlan, currency)}
@@ -2485,7 +2485,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                     amount: 1000000,
                   })
                 }
-                className="px-2.5 py-1 text-[11px] font-bold text-[#0B1F3A] dark:text-emerald-200 bg-[#F6F8FC] dark:bg-[#13253D] hover:bg-emerald-100/80 border border-slate-200 dark:border-white/12 rounded-lg whitespace-nowrap"
+                className="px-2.5 py-1 text-[11px] font-bold text-[#1D1D1F] dark:text-emerald-200 bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-emerald-100/80 border border-slate-200 dark:border-white/12 rounded-lg whitespace-nowrap"
               >
                 + Prima junio ({formatShortMonthLabel(getNextMonthByNumber(6))})
               </button>
@@ -2498,7 +2498,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                     amount: 1000000,
                   })
                 }
-                className="px-2.5 py-1 text-[11px] font-bold text-[#0B1F3A] dark:text-emerald-200 bg-[#F6F8FC] dark:bg-[#13253D] hover:bg-emerald-100/80 border border-slate-200 dark:border-white/12 rounded-lg whitespace-nowrap"
+                className="px-2.5 py-1 text-[11px] font-bold text-[#1D1D1F] dark:text-emerald-200 bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-emerald-100/80 border border-slate-200 dark:border-white/12 rounded-lg whitespace-nowrap"
               >
                 + Prima diciembre ({formatShortMonthLabel(getNextMonthByNumber(12))})
               </button>
@@ -2511,7 +2511,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                     amount: 500000,
                   })
                 }
-                className="px-2.5 py-1 text-[11px] font-bold text-[#0B1F3A] dark:text-emerald-200 bg-[#F6F8FC] dark:bg-[#13253D] hover:bg-emerald-100/80 border border-slate-200 dark:border-white/12 rounded-lg whitespace-nowrap"
+                className="px-2.5 py-1 text-[11px] font-bold text-[#1D1D1F] dark:text-emerald-200 bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-emerald-100/80 border border-slate-200 dark:border-white/12 rounded-lg whitespace-nowrap"
               >
                 + Abono próximo mes ({formatCompactCurrency(500000, currency)})
               </button>
@@ -2528,7 +2528,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   value={injLabel}
                   onChange={(e) => setInjLabel(e.target.value)}
                   placeholder="Ej. Prima de junio, bono, cesantías"
-                  className="w-full px-3 py-1.5 text-sm bg-white dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-1.5 text-sm bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div className="sm:col-span-3">
@@ -2539,7 +2539,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   type="month"
                   value={injMonth}
                   onChange={(e) => setInjMonth(e.target.value)}
-                  className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-white dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -2554,14 +2554,14 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   value={injAmount}
                   onChange={(e) => setInjAmount(e.target.value)}
                   placeholder="1500000"
-                  className="w-full px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div className="sm:col-span-2">
                 <button
                   type="button"
                   onClick={() => handleAddInjection()}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] rounded-xl shadow-xs whitespace-nowrap"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-xl shadow-xs whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" /> Agregar
                 </button>
@@ -2578,7 +2578,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 {injections.map((inj) => (
                   <div
                     key={inj.id}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200 dark:border-white/12 text-xs"
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 text-xs"
                   >
                     <span className="font-bold text-slate-900 dark:text-slate-100">{inj.label}</span>
                     <span className="font-mono text-slate-500 dark:text-slate-400">
@@ -2635,8 +2635,8 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                       key={d.id}
                       className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs cursor-pointer transition-colors ${
                         checked
-                          ? 'bg-[#EEF2F7] dark:bg-emerald-500/15 border-[#16B357]/40 dark:border-emerald-400/40 text-[#0B1F3A] dark:text-emerald-100 font-bold'
-                          : 'bg-white dark:bg-[#13253D] border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300'
+                          ? 'bg-[#EEF2F7] dark:bg-emerald-500/15 border-[#34C759]/40 dark:border-emerald-400/40 text-[#1D1D1F] dark:text-emerald-100 font-bold'
+                          : 'bg-white dark:bg-[#2C2C2E] border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       <input
@@ -2650,7 +2650,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                               : [...base, d.id];
                           });
                         }}
-                        className="rounded border-emerald-900/30 text-[#0B1F3A]"
+                        className="rounded border-emerald-900/30 text-[#1D1D1F]"
                       />
                       <span>{d.name}</span>
                       <span className="font-mono text-[11px] opacity-80">
@@ -2677,7 +2677,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   inputMode="decimal"
                   value={consEaInput}
                   onChange={(e) => setConsEaInput(e.target.value)}
-                  className="w-full px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div>
@@ -2692,7 +2692,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   inputMode="numeric"
                   value={consTermInput}
                   onChange={(e) => setConsTermInput(e.target.value)}
-                  className="w-full px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div>
@@ -2706,7 +2706,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   inputMode="decimal"
                   value={consFeeInput}
                   onChange={(e) => setConsFeeInput(e.target.value)}
-                  className="w-full px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-1.5 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -2718,7 +2718,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
             ) : (
               <div className="space-y-3">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 space-y-1.5">
+                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 space-y-1.5">
                     <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
                       Escenario actual ({consolidationComparison.selectedCount}{' '}
                       {consolidationComparison.selectedCount === 1 ? 'deuda' : 'deudas'})
@@ -2740,11 +2740,11 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                     </p>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-[#F6F8FC] dark:bg-[#0C2117] border border-slate-200 dark:border-white/15 space-y-1.5">
-                    <p className="text-xs font-bold text-[#0B1F3A] dark:text-emerald-300 uppercase tracking-wide">
+                  <div className="p-3.5 rounded-xl bg-[#F5F5F7] dark:bg-[#0C2117] border border-slate-200 dark:border-white/15 space-y-1.5">
+                    <p className="text-xs font-bold text-[#1D1D1F] dark:text-emerald-300 uppercase tracking-wide">
                       Compra de cartera ({consolidationComparison.termMonths} meses)
                     </p>
-                    <p className="text-lg font-mono font-bold text-[#0B1F3A] dark:text-emerald-200 tabular-nums">
+                    <p className="text-lg font-mono font-bold text-[#1D1D1F] dark:text-emerald-200 tabular-nums">
                       {formatCurrency(consolidationComparison.newMonthlyPayment, currency)} / mes
                     </p>
                     <p className="text-xs font-mono text-slate-600 dark:text-slate-300 tabular-nums">
@@ -2794,7 +2794,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
       <section ref={statementsSectionRef} className="mf-card overflow-hidden">
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <FileText className="w-4 h-4" />
             </span>
             <div className="min-w-0">
@@ -2812,7 +2812,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
         {/* Upload Form */}
         <form
           onSubmit={handleSaveStatements}
-          className="p-4 sm:p-5 bg-[#F6F8FC] dark:bg-[#13253D] border-b border-slate-200/80 dark:border-white/10 space-y-3.5"
+          className="p-4 sm:p-5 bg-[#F5F5F7] dark:bg-[#2C2C2E] border-b border-slate-200/80 dark:border-white/10 space-y-3.5"
         >
           {stmtError && (
             <div className="px-3.5 py-2 text-xs font-semibold text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/30 rounded-xl flex items-center gap-2">
@@ -2835,8 +2835,8 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
             }}
             className={`rounded-2xl border-2 border-dashed p-4 sm:p-5 text-center transition-colors ${
               draggingFiles
-                ? 'border-[#16B357] bg-emerald-50/70 dark:border-emerald-400 dark:bg-emerald-500/15'
-                : 'border-emerald-900/20 dark:border-white/15 bg-white/80 dark:bg-[#0E1B2E]'
+                ? 'border-[#34C759] bg-emerald-50/70 dark:border-emerald-400 dark:bg-emerald-500/15'
+                : 'border-emerald-900/20 dark:border-white/15 bg-white/80 dark:bg-[#1C1C1E]'
             }`}
           >
             <input
@@ -2857,7 +2857,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
             />
 
             <div className="flex flex-col items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center">
                 <Upload className="w-5 h-5" />
               </div>
               <div className="space-y-0.5">
@@ -2872,7 +2872,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0B1F3A] dark:text-emerald-100 bg-[#F1F5F9] dark:bg-[#122D20] hover:bg-emerald-100/80 dark:hover:bg-[#193C2B] border border-slate-200 dark:border-white/15 rounded-xl transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#1D1D1F] dark:text-emerald-100 bg-[#F1F5F9] dark:bg-[#122D20] hover:bg-emerald-100/80 dark:hover:bg-[#193C2B] border border-slate-200 dark:border-white/15 rounded-xl transition-colors whitespace-nowrap"
                 >
                   <FileText className="w-4 h-4" />
                   Elegir CSV, PDF o fotos
@@ -2880,7 +2880,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 <button
                   type="button"
                   onClick={() => cameraInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0B1F3A] dark:text-emerald-100 bg-white dark:bg-[#13253D] hover:bg-emerald-50 dark:hover:bg-[#153425] border border-slate-200 dark:border-white/15 rounded-xl transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#1D1D1F] dark:text-emerald-100 bg-white dark:bg-[#2C2C2E] hover:bg-emerald-50 dark:hover:bg-[#153425] border border-slate-200 dark:border-white/15 rounded-xl transition-colors whitespace-nowrap"
                 >
                   <Camera className="w-4 h-4" />
                   Tomar foto
@@ -2896,7 +2896,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 {pendingFiles.map((file, idx) => (
                   <div
                     key={`${file.name}-${idx}`}
-                    className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-[#F6F8FC] dark:bg-[#13253D] text-xs"
+                    className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-[#F5F5F7] dark:bg-[#2C2C2E] text-xs"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       {file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf') ? (
@@ -2939,7 +2939,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 value={stmtBank}
                 onChange={(e) => setStmtBank(e.target.value)}
                 placeholder="Ej. Bancolombia, BBVA, Nu"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
               />
             </div>
 
@@ -2953,7 +2953,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 value={stmtTitle}
                 onChange={(e) => setStmtTitle(e.target.value)}
                 placeholder="Opcional (usa el nombre del archivo)"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
               />
             </div>
 
@@ -2965,7 +2965,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 type="month"
                 value={stmtMonth}
                 onChange={(e) => setStmtMonth(e.target.value)}
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
               />
             </div>
 
@@ -2983,7 +2983,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                     setStmtBank(found.institution);
                   }
                 }}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
               >
                 <option value="">Extracto general (sin deuda)</option>
                 {debtsState.debts.map((d) => (
@@ -3003,12 +3003,12 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
               value={stmtNotes}
               onChange={(e) => setStmtNotes(e.target.value)}
               placeholder="Nota opcional (ej. Extracto tarjeta terminada en 4821)"
-              className="flex-1 px-3 py-2 text-xs bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+              className="flex-1 px-3 py-2 text-xs bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
             />
             <button
               type="submit"
               disabled={uploadingStmt || pendingFiles.length === 0}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] hover:from-[#16B357] hover:to-[#12994A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] disabled:opacity-50 rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-50 rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0"
             >
               <Upload className="w-3.5 h-3.5" />
               {uploadingStmt
@@ -3024,13 +3024,13 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
         {statements.length > 0 && (
           <div className="px-4 sm:px-5 py-3 border-b border-slate-200/70 dark:border-emerald-400/10 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1 p-1 bg-[#F1F5F9] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 rounded-xl">
+              <div className="inline-flex items-center gap-1 p-1 bg-[#F1F5F9] dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setStmtScope('all')}
                   className={`px-3 py-1 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
                     stmtScope === 'all'
-                      ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
+                      ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -3041,7 +3041,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   onClick={() => setStmtScope('month')}
                   className={`px-3 py-1 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
                     stmtScope === 'month'
-                      ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
+                      ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -3053,7 +3053,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 <select
                   value={stmtDebtFilter}
                   onChange={(e) => setStmtDebtFilter(e.target.value)}
-                  className="px-3 py-1.5 text-xs font-semibold bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-200"
+                  className="px-3 py-1.5 text-xs font-semibold bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-200"
                 >
                   <option value="all">Todas las deudas</option>
                   <option value="unlinked">Extractos generales</option>
@@ -3073,7 +3073,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 value={stmtSearch}
                 onChange={(e) => setStmtSearch(e.target.value)}
                 placeholder="Buscar extracto o banco..."
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
               />
             </div>
           </div>
@@ -3107,7 +3107,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
               return (
                 <div
                   key={stmt.id}
-                  className="rounded-2xl border border-emerald-950/[0.09] dark:border-white/10 bg-white dark:bg-[#13253D] overflow-hidden flex flex-col"
+                  className="rounded-2xl border border-emerald-950/[0.09] dark:border-white/10 bg-white dark:bg-[#2C2C2E] overflow-hidden flex flex-col"
                 >
                   {/* Preview Thumbnail */}
                   <button
@@ -3142,7 +3142,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                       </div>
                     )}
                     <span className="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/20 transition-colors flex items-center justify-center">
-                      <span className="opacity-0 group-hover:opacity-100 transition-opacity px-3 py-1.5 rounded-xl bg-white/95 dark:bg-[#0E1B2E]/95 text-xs font-bold text-[#0B1F3A] dark:text-emerald-200 shadow-sm inline-flex items-center gap-1.5">
+                      <span className="opacity-0 group-hover:opacity-100 transition-opacity px-3 py-1.5 rounded-xl bg-white/95 dark:bg-[#1C1C1E]/95 text-xs font-bold text-[#1D1D1F] dark:text-emerald-200 shadow-sm inline-flex items-center gap-1.5">
                         <Eye className="w-3.5 h-3.5" />
                         Ver extracto
                       </span>
@@ -3169,7 +3169,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                         </span>
                       </p>
                       {linkedDebtName && (
-                        <p className="text-xs font-semibold text-[#16B357] dark:text-emerald-400 truncate">
+                        <p className="text-xs font-semibold text-[#34C759] dark:text-emerald-400 truncate">
                           Deuda: {linkedDebtName}
                         </p>
                       )}
@@ -3186,7 +3186,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                           type="button"
                           disabled={analyzingStmtId === stmt.id}
                           onClick={() => void handleAnalyzeStatementWithAi(stmt)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] hover:from-[#16B357] hover:to-[#12994A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] disabled:opacity-60 rounded-lg transition-all whitespace-nowrap"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-60 rounded-lg transition-all whitespace-nowrap"
                         >
                           {analyzingStmtId === stmt.id ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -3198,7 +3198,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                         <button
                           type="button"
                           onClick={() => setPreviewStmt(stmt)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-[#0B1F3A] dark:text-emerald-200 bg-[#F6F8FC] dark:bg-[#122D20] hover:bg-emerald-100/80 dark:hover:bg-[#193C2B] rounded-lg transition-colors"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-[#1D1D1F] dark:text-emerald-200 bg-[#F5F5F7] dark:bg-[#122D20] hover:bg-emerald-100/80 dark:hover:bg-[#193C2B] rounded-lg transition-colors"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           Ver
@@ -3208,7 +3208,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                           onClick={() => handleDownloadStatement(stmt)}
                           aria-label={`Descargar ${stmt.title}`}
                           title="Descargar"
-                          className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-50 dark:bg-[#0E1B2E] hover:bg-slate-100 dark:hover:bg-white/10 rounded-lg transition-colors"
+                          className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-50 dark:bg-[#1C1C1E] hover:bg-slate-100 dark:hover:bg-white/10 rounded-lg transition-colors"
                         >
                           <Download className="w-3.5 h-3.5" />
                         </button>
@@ -3259,7 +3259,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
             if (e.target === e.currentTarget) setPreviewStmt(null);
           }}
         >
-          <div className="w-full max-w-4xl max-h-[90vh] bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+          <div className="w-full max-w-4xl max-h-[90vh] bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
             <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">
@@ -3274,7 +3274,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 <button
                   type="button"
                   onClick={() => void handleAnalyzeStatementWithAi(previewStmt)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#0B1F3A] dark:text-emerald-200 bg-[#F1F5F9] dark:bg-[#122D20] hover:bg-emerald-100 dark:hover:bg-[#193C2B] border border-slate-200 dark:border-white/15 rounded-xl whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#1D1D1F] dark:text-emerald-200 bg-[#F1F5F9] dark:bg-[#122D20] hover:bg-emerald-100 dark:hover:bg-[#193C2B] border border-slate-200 dark:border-white/15 rounded-xl whitespace-nowrap"
                 >
                   <BrainCircuit className="w-3.5 h-3.5" />
                   Analizar
@@ -3282,7 +3282,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 <button
                   type="button"
                   onClick={() => handleDownloadStatement(previewStmt)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] rounded-xl whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-xl whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Descargar
@@ -3298,7 +3298,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto bg-[#EEF5F0] dark:bg-[#060E1A] p-3 sm:p-4 flex items-center justify-center min-h-[320px]">
+            <div className="flex-1 overflow-auto bg-[#EEF5F0] dark:bg-[#000000] p-3 sm:p-4 flex items-center justify-center min-h-[320px]">
               {previewStmt.fileKind === 'image' && statementUrls[previewStmt.id] ? (
                 <img
                   src={statementUrls[previewStmt.id]}
@@ -3307,7 +3307,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   className="max-w-full max-h-[72vh] object-contain rounded-xl shadow-md"
                 />
               ) : previewStmt.fileKind === 'csv' ? (
-                <div className="max-w-md w-full bg-white dark:bg-[#13253D] border border-slate-200/90 dark:border-white/12 rounded-2xl p-6 text-center space-y-3 shadow-sm">
+                <div className="max-w-md w-full bg-white dark:bg-[#2C2C2E] border border-slate-200/90 dark:border-white/12 rounded-2xl p-6 text-center space-y-3 shadow-sm">
                   <span className="w-12 h-12 mx-auto rounded-2xl bg-emerald-100/90 dark:bg-emerald-500/15 border border-emerald-200/80 dark:border-white/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
                     <FileText className="w-6 h-6" />
                   </span>
@@ -3324,7 +3324,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                   <button
                     type="button"
                     onClick={() => void handleAnalyzeStatementWithAi(previewStmt)}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] hover:from-[#16B357] hover:to-[#12994A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] rounded-xl shadow-xs whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-xl shadow-xs whitespace-nowrap"
                   >
                     <BrainCircuit className="w-4 h-4" />
                     Analizar e importar movimientos
@@ -3364,10 +3364,10 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
             }
           }}
         >
-          <div className="w-full max-w-3xl max-h-[90vh] bg-white dark:bg-[#0E1B2E] border border-slate-200 dark:border-white/12 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+          <div className="w-full max-w-3xl max-h-[90vh] bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
             <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
                   <BrainCircuit className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
@@ -3397,7 +3397,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
               {analyzingStmtId && (
                 <div className="py-12 text-center space-y-3">
-                  <Loader2 className="w-8 h-8 mx-auto text-[#16B357] dark:text-emerald-400 animate-spin" />
+                  <Loader2 className="w-8 h-8 mx-auto text-[#34C759] dark:text-emerald-400 animate-spin" />
                   <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
                     Analizando extracto...
                   </p>
@@ -3417,8 +3417,8 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
               {aiResult && !analyzingStmtId && (
                 <>
                   {/* Extracted Summary */}
-                  <div className="p-3.5 rounded-xl bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/12 space-y-1">
-                    <p className="text-xs font-bold text-[#0B1F3A] dark:text-emerald-200">
+                  <div className="p-3.5 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/12 space-y-1">
+                    <p className="text-xs font-bold text-[#1D1D1F] dark:text-emerald-200">
                       {aiResult.bankName || aiTargetStmt.bankName}
                       {aiResult.statementPeriod ? ` · ${aiResult.statementPeriod}` : ''}
                     </p>
@@ -3465,7 +3465,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                             aria-label="Destino de datos de deuda"
                             value={updateTargetDebtId}
                             onChange={(e) => setUpdateTargetDebtId(e.target.value)}
-                            className="flex-1 px-2.5 py-2 text-xs bg-white dark:bg-[#13253D] border border-amber-300 dark:border-amber-500/40 rounded-xl text-slate-900 dark:text-slate-100"
+                            className="flex-1 px-2.5 py-2 text-xs bg-white dark:bg-[#2C2C2E] border border-amber-300 dark:border-amber-500/40 rounded-xl text-slate-900 dark:text-slate-100"
                           >
                             <option value="new">Crear nueva deuda con estos datos</option>
                             {debts.map((d) => (
@@ -3507,7 +3507,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                             });
                             setAiSelectedIdx(next);
                           }}
-                          className="text-xs font-bold text-[#16B357] dark:text-emerald-400 hover:underline"
+                          className="text-xs font-bold text-[#34C759] dark:text-emerald-400 hover:underline"
                         >
                           {aiResult.transactions.every((_, i) => aiSelectedIdx[i])
                             ? 'Deseleccionar todos'
@@ -3533,7 +3533,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                               key={`${tx.date}-${tx.description}-${idx}`}
                               className={`p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors ${
                                 checked
-                                  ? 'bg-white dark:bg-[#0E1B2E]'
+                                  ? 'bg-white dark:bg-[#1C1C1E]'
                                   : 'bg-slate-50/70 dark:bg-[#07140E] opacity-65'
                               }`}
                             >
@@ -3547,7 +3547,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                                       [idx]: e.target.checked,
                                     }))
                                   }
-                                  className="mt-1 rounded border-emerald-900/30 text-[#0B1F3A] focus:ring-emerald-600/40 shrink-0"
+                                  className="mt-1 rounded border-emerald-900/30 text-[#1D1D1F] focus:ring-emerald-600/40 shrink-0"
                                 />
                                 <div className="min-w-0 space-y-0.5">
                                   <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
@@ -3591,7 +3591,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                                       [idx]: e.target.value,
                                     }))
                                   }
-                                  className="px-2 py-1 text-xs bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-lg text-slate-800 dark:text-slate-200 max-w-[165px]"
+                                  className="px-2 py-1 text-xs bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-800 dark:text-slate-200 max-w-[165px]"
                                 >
                                   {catList.map((c) => (
                                     <option key={c.id} value={c.id}>
@@ -3621,7 +3621,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
             </div>
 
             {aiResult && !analyzingStmtId && aiResult.transactions.length > 0 && (
-              <div className="px-4 sm:px-5 py-3.5 border-t border-slate-200/80 dark:border-white/10 bg-[#F6F8FC] dark:bg-[#13253D] flex items-center justify-between gap-3 shrink-0">
+              <div className="px-4 sm:px-5 py-3.5 border-t border-slate-200/80 dark:border-white/10 bg-[#F5F5F7] dark:bg-[#2C2C2E] flex items-center justify-between gap-3 shrink-0">
                 <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                   {Object.values(aiSelectedIdx).filter(Boolean).length} seleccionados para importar
                 </p>
@@ -3644,7 +3644,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                       Object.values(aiSelectedIdx).filter(Boolean).length === 0
                     }
                     onClick={() => void handleImportAiTransactions()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] hover:from-[#16B357] hover:to-[#12994A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] disabled:opacity-50 rounded-xl shadow-xs whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-50 rounded-xl shadow-xs whitespace-nowrap"
                   >
                     {importingAiTxs ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />

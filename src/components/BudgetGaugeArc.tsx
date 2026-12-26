@@ -23,17 +23,10 @@ export function BudgetGaugeArc({
 
   const strokeColor =
     safePct >= 100
-      ? '#FB7185'
+      ? '#FF3B30'
       : safePct >= thresholdPct
-        ? '#FBBF24'
-        : '#22C55E';
-
-  const glowColor =
-    safePct >= 100
-      ? 'rgba(251, 113, 133, 0.35)'
-      : safePct >= thresholdPct
-        ? 'rgba(251, 191, 36, 0.35)'
-        : 'rgba(34, 197, 94, 0.35)';
+        ? '#FF9500'
+        : '#34C759';
 
   return (
     <div className="relative w-full max-w-[248px] mx-auto flex flex-col items-center">
@@ -43,20 +36,11 @@ export function BudgetGaugeArc({
         role="img"
         aria-label={`${Math.round(safePct)}% ${label}`}
       >
-        <defs>
-          <filter id="mf-gauge-glow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="3" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-        {/* Background track */}
+        {/* Background track adapted for Apple Light & Obsidian Dark */}
         <path
           d="M 22 108 A 88 88 0 0 1 198 108"
           fill="none"
-          stroke="rgba(255, 255, 255, 0.14)"
+          className="stroke-black/[0.08] dark:stroke-white/[0.12]"
           strokeWidth="15"
           strokeLinecap="round"
         />
@@ -72,7 +56,6 @@ export function BudgetGaugeArc({
             strokeDashoffset={dashOffset}
             style={{
               transition: 'stroke-dashoffset 450ms ease, stroke 250ms ease',
-              filter: `drop-shadow(0 0 6px ${glowColor})`,
             }}
           />
         )}
@@ -86,14 +69,14 @@ export function BudgetGaugeArc({
         >
           <Coins className="w-5 h-5" />
         </span>
-        <span className="text-3xl sm:text-4xl font-mono font-bold text-white tabular-nums leading-none tracking-tight">
+        <span className="text-3xl sm:text-4xl font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums leading-none tracking-[-0.03em]">
           {Math.round(safePct)}%
         </span>
-        <span className="text-xs font-semibold text-slate-300 mt-1 leading-tight">
+        <span className="text-xs font-semibold text-[#6E6E73] dark:text-[#98989D] mt-1 leading-tight">
           {label}
         </span>
         {sublabel && (
-          <span className="text-[11px] text-slate-400 mt-0.5 leading-tight">
+          <span className="text-[11px] text-[#86868B] dark:text-[#8E8E93] mt-0.5 leading-tight">
             {sublabel}
           </span>
         )}

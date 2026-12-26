@@ -1,7 +1,9 @@
 import { computeDebtStatus, diffDaysFromToday, type DebtItem } from './debtsStore';
 import { getDaysInMonth } from './financeUtils';
 import {
+  buildFixedPeriodKey,
   getMonthlyEquivalent,
+  isFixedExpenseApplicableToMonth,
   isFixedExpensePaidForPeriod,
   type FixedExpenseItem,
 } from './fixedExpensesStore';
@@ -14,10 +16,12 @@ export interface PaymentCalendarEvent {
   id: string;
   sourceId: string;
   sourceType: PaymentCalendarSourceType;
+  periodKey: string;
   name: string;
   subtitle: string;
   categoryName: string;
   amount: number;
+  paidActualAmount?: number;
   dueDay: number;
   dueDate: string; // YYYY-MM-DD
   quincena: QuincenaNumber;
@@ -83,7 +87,7 @@ export function computePaymentCalendar(params: {
   const events: PaymentCalendarEvent[] = [];
 
   for (const item of fixedExpenses) {
-    if (!item.active) continue;
+    if (!isFixedExpenseApplicableToMonth(item, selectedMonth)) continue;
     const sourceType: PaymentCalendarSourceType = item.kind === 'impuesto' ? 'impuesto' : 'fijo';
     const isSplit =
       item.frequency === 'quincenal' || item.frequency === 'semanal' || item.payQuincena === 'both';
@@ -97,16 +101,20 @@ export function computePaymentCalendar(params: {
 
       for (const q of [1, 2] as QuincenaNumber[]) {
         const { safeDay, dateStr } = safeDateForMonth(selectedMonth, q === 1 ? q1Day : q2Day);
+        const periodKey = buildFixedPeriodKey(selectedMonth, q);
         const paid = isFixedExpensePaidForPeriod(item, selectedMonth, q);
+        const paidActualAmount = item.paidAmounts?.[periodKey];
         const daysUntilDue = diffDaysFromToday(dateStr, todayStr);
         events.push({
           id: `${sourceType}_${item.id}_q${q}`,
           sourceId: item.id,
           sourceType,
+          periodKey,
           name: item.name,
           subtitle: `${sourceType === 'impuesto' ? 'Impuesto' : 'Gasto fijo'} · ${q === 1 ? '1ª Q' : '2ª Q'}`,
           categoryName: item.categoryName,
           amount: q === 1 ? q1Amount : q2Amount,
+          paidActualAmount,
           dueDay: safeDay,
           dueDate: dateStr,
           quincena: q,
@@ -121,19 +129,27 @@ export function computePaymentCalendar(params: {
       const q: QuincenaNumber = item.payQuincena === 2 ? 2 : 1;
       const monthly = getMonthlyEquivalent(item);
       const { safeDay, dateStr } = safeDateForMonth(selectedMonth, item.dueDay);
+      const periodKey = selectedMonth;
       const paid = isFixedExpensePaidForPeriod(item, selectedMonth, q);
+      const paidActualAmount =
+        item.paidAmounts?.[periodKey] ?? item.paidAmounts?.[buildFixedPeriodKey(selectedMonth, q)];
       const daysUntilDue = diffDaysFromToday(dateStr, todayStr);
+      const subtitle =
+        item.frequency === 'unico'
+          ? `Presupuestado (este mes) · ${q === 1 ? '1ª Q' : '2ª Q'}`
+          : item.frequency === 'anual' || item.frequency === 'bimestral'
+            ? `${sourceType === 'impuesto' ? 'Impuesto' : 'Gasto fijo'} (${item.frequency}) · eq. mensual`
+            : `${sourceType === 'impuesto' ? 'Impuesto' : 'Gasto fijo'} · ${q === 1 ? '1ª Q' : '2ª Q'}`;
       events.push({
         id: `${sourceType}_${item.id}`,
         sourceId: item.id,
         sourceType,
+        periodKey,
         name: item.name,
-        subtitle:
-          item.frequency === 'anual' || item.frequency === 'bimestral'
-            ? `${sourceType === 'impuesto' ? 'Impuesto' : 'Gasto fijo'} (${item.frequency}) · eq. mensual`
-            : `${sourceType === 'impuesto' ? 'Impuesto' : 'Gasto fijo'} · ${q === 1 ? '1ª Q' : '2ª Q'}`,
+        subtitle,
         categoryName: item.categoryName,
         amount: monthly,
+        paidActualAmount,
         dueDay: safeDay,
         dueDate: dateStr,
         quincena: q,
@@ -150,6 +166,9 @@ export function computePaymentCalendar(params: {
     if (debt.remainingAmount <= 0) continue;
     const statusInfo = computeDebtStatus(debt, selectedMonth);
     const paid = debt.paidMonths.includes(selectedMonth);
+    const matchingDebtPayment = paid
+      ? debt.payments.find((p) => p.date.startsWith(selectedMonth))
+      : undefined;
 
     if (debt.payQuincena === 'both') {
       const q1Amount = round2(debt.monthlyPayment / 2);
@@ -162,10 +181,12 @@ export function computePaymentCalendar(params: {
           id: `deuda_${debt.id}_q${q}`,
           sourceId: debt.id,
           sourceType: 'deuda',
+          periodKey: selectedMonth,
           name: debt.name,
           subtitle: debt.institution ? `Cuota · ${debt.institution}` : 'Cuota de deuda',
           categoryName: 'Pago de deudas y tarjetas',
           amount: q === 1 ? q1Amount : q2Amount,
+          paidActualAmount: matchingDebtPayment?.amount,
           dueDay: safeDay,
           dueDate: dateStr,
           quincena: q,
@@ -187,10 +208,12 @@ export function computePaymentCalendar(params: {
         id: `deuda_${debt.id}`,
         sourceId: debt.id,
         sourceType: 'deuda',
+        periodKey: selectedMonth,
         name: debt.name,
         subtitle: debt.institution ? `Cuota · ${debt.institution}` : 'Cuota de deuda',
         categoryName: 'Pago de deudas y tarjetas',
         amount: round2(debt.monthlyPayment),
+        paidActualAmount: matchingDebtPayment?.amount,
         dueDay: safeDay,
         dueDate: refDate,
         quincena: q,
