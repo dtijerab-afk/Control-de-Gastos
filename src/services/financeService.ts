@@ -362,27 +362,61 @@ export async function copyTransactionsToQuincena(
   }
 }
 
+export async function clearAllTransactionsInFirestore(
+  uid: string,
+  existingTransactions: Transaction[]
+): Promise<number> {
+  if (existingTransactions.length === 0) return 0;
+  const txPath = `users/${uid}/transactions`;
+  const BATCH_SIZE = 400;
+  let deleted = 0;
+
+  try {
+    for (let offset = 0; offset < existingTransactions.length; offset += BATCH_SIZE) {
+      const chunk = existingTransactions.slice(offset, offset + BATCH_SIZE);
+      const batch = writeBatch(db);
+      for (const tx of chunk) {
+        batch.delete(doc(db, 'users', uid, 'transactions', tx.id));
+      }
+      await batch.commit();
+      deleted += chunk.length;
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, txPath);
+  }
+
+  return deleted;
+}
+
 export async function importBackupToFirestore(
   uid: string,
   backup: QuincenaBackupFile,
   existingProfile: UserProfile | null,
   existingCategories: Category[],
-  existingTransactions: Transaction[]
+  existingTransactions: Transaction[],
+  options?: { replaceExisting?: boolean }
 ): Promise<BackupImportReport> {
+  const replaceExisting = Boolean(options?.replaceExisting);
   let profileUpdated = false;
   let categoriesCreated = 0;
   let categoriesMatched = 0;
   let categoriesUpdated = 0;
   let transactionsImported = 0;
   let transactionsSkipped = 0;
+  let transactionsDeleted = 0;
 
-  // 1. Restore non-destructive profile preferences (currency & global monthly budget)
+  // 0. If replacing everything from scratch, wipe existing transactions first
+  if (replaceExisting && existingTransactions.length > 0) {
+    transactionsDeleted = await clearAllTransactionsInFirestore(uid, existingTransactions);
+  }
+
+  // 1. Restore profile preferences (currency & global monthly budget)
   const profileUpdates: { currency?: CurrencyCode; monthlyBudget?: number } = {};
   if (backup.profile.currency && backup.profile.currency !== existingProfile?.currency) {
     profileUpdates.currency = backup.profile.currency;
   }
   if (
-    backup.profile.monthlyBudget > 0 &&
+    (replaceExisting || backup.profile.monthlyBudget > 0) &&
     backup.profile.monthlyBudget !== (existingProfile?.monthlyBudget ?? 0)
   ) {
     profileUpdates.monthlyBudget = backup.profile.monthlyBudget;
@@ -408,9 +442,9 @@ export async function importBackupToFirestore(
       categoriesMatched += 1;
       categoryIdMap.set(srcCat.sourceId, { id: existing.id, name: existing.name });
 
-      // Preserve user's category budget/color from backup if existing category has no budget set
-      const shouldRestoreBudget =
-        srcCat.type === 'gasto' && srcCat.monthlyBudget > 0 && existing.monthlyBudget === 0;
+      const shouldRestoreBudget = replaceExisting
+        ? srcCat.type === 'gasto' && srcCat.monthlyBudget !== existing.monthlyBudget
+        : srcCat.type === 'gasto' && srcCat.monthlyBudget > 0 && existing.monthlyBudget === 0;
       const shouldRestoreColor = existing.color.toUpperCase() !== srcCat.color.toUpperCase();
 
       if (shouldRestoreBudget || shouldRestoreColor) {
@@ -457,7 +491,7 @@ export async function importBackupToFirestore(
     const createdId = await createCategory(uid, {
       name: srcTx.categoryName,
       type: srcTx.type,
-      color: srcTx.type === 'ingreso' ? '#0F5132' : '#475569',
+      color: srcTx.type === 'ingreso' ? '#34C759' : '#6E6E73',
       monthlyBudget: 0,
     });
     const createdObj: Category = {
@@ -465,7 +499,7 @@ export async function importBackupToFirestore(
       ownerId: uid,
       name: srcTx.categoryName,
       type: srcTx.type,
-      color: srcTx.type === 'ingreso' ? '#0F5132' : '#475569',
+      color: srcTx.type === 'ingreso' ? '#34C759' : '#6E6E73',
       monthlyBudget: 0,
     };
     byKey.set(key, createdObj);
@@ -475,11 +509,13 @@ export async function importBackupToFirestore(
     categoriesCreated += 1;
   }
 
-  // 3. Multiset deduplication of existing transactions to allow idempotent re-imports without losing valid duplicates
+  // 3. Multiset deduplication of existing transactions (skipped when replacing all from scratch)
   const existingCounts = new Map<string, number>();
-  for (const tx of existingTransactions) {
-    const sig = makeTransactionSignature(tx);
-    existingCounts.set(sig, (existingCounts.get(sig) ?? 0) + 1);
+  if (!replaceExisting) {
+    for (const tx of existingTransactions) {
+      const sig = makeTransactionSignature(tx);
+      existingCounts.set(sig, (existingCounts.get(sig) ?? 0) + 1);
+    }
   }
 
   const toCreate: ReturnType<typeof sanitizeTransactionInput>[] = [];
@@ -560,6 +596,11 @@ export async function importBackupToFirestore(
     handleFirestoreError(error, OperationType.CREATE, txPath);
   }
 
+  const categoryIdMapRecord: Record<string, string> = {};
+  for (const [sourceId, target] of categoryIdMap.entries()) {
+    categoryIdMapRecord[sourceId] = target.id;
+  }
+
   return {
     profileUpdated,
     categoriesCreated,
@@ -567,6 +608,7 @@ export async function importBackupToFirestore(
     categoriesUpdated,
     transactionsImported,
     transactionsSkipped,
+    transactionsDeleted,
+    categoryIdMap: categoryIdMapRecord,
   };
 }
-

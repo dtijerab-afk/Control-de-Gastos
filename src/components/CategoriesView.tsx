@@ -9,6 +9,7 @@ import {
   Moon,
   Pencil,
   Plus,
+  RotateCcw,
   Sun,
   Tags,
   Trash2,
@@ -25,15 +26,20 @@ import {
   type BackupImportReport,
   type QuincenaBackupFile,
 } from '../lib/backupUtils';
+import { DEFAULT_DEBT_PLAN_CONFIG } from '../lib/debtStrategy';
 import { db } from '../lib/firebase';
 import { formatCurrency, formatMonthLabel } from '../lib/financeUtils';
+import { DEFAULT_SAVINGS_PLAN_STATE } from '../lib/savingsPlan';
+import { deleteBankStatement, listBankStatements } from '../lib/statementsDb';
 import {
+  clearAllTransactionsInFirestore,
   createCategory,
   deleteCategory,
   importBackupToFirestore,
   updateCategory,
   updateUserPreferences,
 } from '../services/financeService';
+import { EMPTY_ADVISOR_MEMORY } from '../services/personalDataSync';
 import {
   CATEGORY_COLOR_SWATCHES,
   CURRENCIES,
@@ -65,6 +71,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
     updateDebtPlanConfig,
     updateQuincenaBudgets,
     updateSavingsPlan,
+    updateAdvisorMemory,
   } = useFinance();
   const { theme, setTheme } = useTheme();
   const [activeType, setActiveType] = useState<TransactionType>('gasto');
@@ -90,9 +97,15 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
     fileName: string;
     backup: QuincenaBackupFile;
   } | null>(null);
+  const [replaceOnImport, setReplaceOnImport] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [importReport, setImportReport] = useState<BackupImportReport | null>(null);
+
+  // Reset-all-from-zero state
+  const [confirmResetAll, setConfirmResetAll] = useState(false);
+  const [resettingAll, setResettingAll] = useState(false);
+  const [resetFeedback, setResetFeedback] = useState<string | null>(null);
 
   const visibleCategories = useMemo(
     () => categories.filter((c) => c.type === activeType),
@@ -248,37 +261,126 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
     if (!user || !pendingImport) return;
     setImporting(true);
     setImportError(null);
+    setResetFeedback(null);
     try {
       const report = await importBackupToFirestore(
         user.uid,
         pendingImport.backup,
         profile,
         categories,
-        transactions
+        transactions,
+        { replaceExisting: replaceOnImport }
       );
-      if (pendingImport.backup.savingsPlan) {
-        updateSavingsPlan(() => pendingImport.backup.savingsPlan!);
+      const idMap = report.categoryIdMap ?? {};
+
+      const remappedFixed = pendingImport.backup.fixedExpenses?.map((f) => ({
+        ...f,
+        categoryId: f.categoryId ? (idMap[f.categoryId] ?? f.categoryId) : '',
+      }));
+
+      const remappedQuincenaBudgets = pendingImport.backup.quincenaBudgets
+        ? Object.fromEntries(
+            Object.entries(pendingImport.backup.quincenaBudgets).map(([k, v]) => [
+              idMap[k] ?? k,
+              v,
+            ])
+          )
+        : undefined;
+
+      if (replaceOnImport) {
+        updateDebts(() => pendingImport.backup.debts ?? []);
+        updateFixedExpenses(() => remappedFixed ?? []);
+        updateSavingsPlan(() =>
+          pendingImport.backup.savingsPlan ?? {
+            ...DEFAULT_SAVINGS_PLAN_STATE,
+            monthlyRule: { ...DEFAULT_SAVINGS_PLAN_STATE.monthlyRule },
+            goals: [],
+          }
+        );
+        updateDebtPlanConfig(
+          pendingImport.backup.debtPlanConfig ?? { ...DEFAULT_DEBT_PLAN_CONFIG }
+        );
+        updateQuincenaBudgets(() => remappedQuincenaBudgets ?? {});
+        updateAdvisorMemory(() => ({
+          ...EMPTY_ADVISOR_MEMORY,
+          completedSteps: [],
+          messages: [],
+        }));
+      } else {
+        if (pendingImport.backup.savingsPlan) {
+          updateSavingsPlan(() => pendingImport.backup.savingsPlan!);
+        }
+        if (pendingImport.backup.debts) {
+          updateDebts(() => pendingImport.backup.debts!);
+        }
+        if (remappedFixed) {
+          updateFixedExpenses(() => remappedFixed);
+        }
+        if (pendingImport.backup.debtPlanConfig) {
+          updateDebtPlanConfig(pendingImport.backup.debtPlanConfig);
+        }
+        if (remappedQuincenaBudgets) {
+          updateQuincenaBudgets(() => remappedQuincenaBudgets);
+        }
       }
-      if (pendingImport.backup.debts) {
-        updateDebts(() => pendingImport.backup.debts!);
-      }
-      if (pendingImport.backup.fixedExpenses) {
-        updateFixedExpenses(() => pendingImport.backup.fixedExpenses!);
-      }
-      if (pendingImport.backup.debtPlanConfig) {
-        updateDebtPlanConfig(pendingImport.backup.debtPlanConfig);
-      }
-      if (pendingImport.backup.quincenaBudgets) {
-        updateQuincenaBudgets(() => pendingImport.backup.quincenaBudgets!);
-      }
+
       setImportReport(report);
       setPendingImport(null);
+      setReplaceOnImport(false);
     } catch (err) {
       setImportError(
         err instanceof Error ? err.message : 'No se pudo completar la importación del respaldo.'
       );
     } finally {
       setImporting(false);
+    }
+  };
+
+  const handleResetAllData = async () => {
+    if (!user) return;
+    setResettingAll(true);
+    setResetFeedback(null);
+    setImportError(null);
+    try {
+      const deletedTxs = await clearAllTransactionsInFirestore(user.uid, transactions);
+      await updateUserPreferences(user.uid, { monthlyBudget: 0 });
+      const prevDebtsCount = debts.length;
+      const prevFixedCount = fixedExpenses.length;
+
+      updateDebts(() => []);
+      updateFixedExpenses(() => []);
+      updateQuincenaBudgets(() => ({}));
+      updateDebtPlanConfig({ ...DEFAULT_DEBT_PLAN_CONFIG });
+      updateSavingsPlan(() => ({
+        ...DEFAULT_SAVINGS_PLAN_STATE,
+        monthlyRule: { ...DEFAULT_SAVINGS_PLAN_STATE.monthlyRule },
+        goals: [],
+      }));
+      updateAdvisorMemory(() => ({
+        ...EMPTY_ADVISOR_MEMORY,
+        completedSteps: [],
+        messages: [],
+      }));
+
+      let deletedStmts = 0;
+      try {
+        const stmts = await listBankStatements(user.uid);
+        await Promise.all(stmts.map((s) => deleteBankStatement(s.id)));
+        deletedStmts = stmts.length;
+      } catch {
+        // Ignore IndexedDB unavailability
+      }
+
+      setConfirmResetAll(false);
+      setResetFeedback(
+        `Cuenta limpia y lista para empezar de cero: ${deletedTxs} movimientos, ${prevDebtsCount} deudas, ${prevFixedCount} gastos fijos/suscripciones y ${deletedStmts} extractos borrados. Tus categorías se conservaron.`
+      );
+    } catch (err) {
+      setImportError(
+        err instanceof Error ? err.message : 'No se pudo completar el reinicio de datos.'
+      );
+    } finally {
+      setResettingAll(false);
     }
   };
 
@@ -786,41 +888,76 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
         )}
 
         {pendingImport && (
-          <div className="p-3.5 bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-lg space-y-2.5">
+          <div className="p-4 bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] rounded-2xl space-y-3">
             <div>
-              <p className="text-sm sm:text-xs font-bold text-slate-900 dark:text-slate-100">
+              <p className="text-sm sm:text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                 Vista previa del respaldo: {pendingImport.fileName}
               </p>
-              <p className="text-[13px] sm:text-xs font-semibold sm:font-normal text-slate-700 sm:text-slate-600 dark:text-slate-300 mt-1 font-mono tabular-nums">
+              <p className="text-[13px] sm:text-xs font-medium text-[#6E6E73] dark:text-[#98989D] mt-1 font-mono tabular-nums">
                 {pendingImport.backup.counts.categories} categorías ·{' '}
                 {pendingImport.backup.counts.transactions} movimientos (
                 {pendingImport.backup.counts.ingresos} ingresos /{' '}
-                {pendingImport.backup.counts.gastos} gastos) · Moneda{' '}
+                {pendingImport.backup.counts.gastos} gastos) ·{' '}
+                {pendingImport.backup.debts?.length ?? 0} deudas ·{' '}
+                {pendingImport.backup.fixedExpenses?.length ?? 0} gastos fijos/suscripciones · Moneda{' '}
                 {pendingImport.backup.profile.currency} · Meta global{' '}
                 {formatCurrency(
                   pendingImport.backup.profile.monthlyBudget,
                   pendingImport.backup.profile.currency
                 )}
               </p>
-              <p className="text-[13px] sm:text-xs text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-1">
-                Los registros se asociarán automáticamente a tu cuenta actual (UID y categorías
-                remapeadas). No se eliminará ningún dato existente y se omitirán duplicados.
+              <p className="text-xs text-[#6E6E73] dark:text-[#98989D] mt-1">
+                {replaceOnImport
+                  ? 'Se borrarán todos los movimientos, deudas, gastos fijos, metas y memoria de IA anteriores, y se cargará únicamente este archivo.'
+                  : 'Los registros se asociarán automáticamente a tu cuenta actual sin eliminar datos existentes y omitiendo duplicados.'}
               </p>
             </div>
-            <div className="flex items-center gap-2 pt-1">
+
+            <label
+              className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                replaceOnImport
+                  ? 'bg-[#FCE8E6] dark:bg-[#FF453A]/15 border-[#FF3B30]/35 text-[#D93025] dark:text-[#FF453A]'
+                  : 'bg-white dark:bg-[#1C1C1E] border-black/[0.07] dark:border-white/[0.1] text-[#1D1D1F] dark:text-[#F5F5F7]'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={replaceOnImport}
+                onChange={(e) => setReplaceOnImport(e.target.checked)}
+                className="mt-0.5 rounded border-slate-300 text-[#FF3B30] focus:ring-[#FF3B30]"
+              />
+              <span>
+                Empezar de cero: borrar todos los datos anteriores y reemplazar con este archivo
+              </span>
+            </label>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
                 disabled={importing}
                 onClick={handleConfirmImport}
-                className="px-4 py-2 text-sm sm:text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap"
+                className={`px-4 py-2 text-sm sm:text-xs font-semibold text-white disabled:opacity-60 rounded-full transition-colors whitespace-nowrap ${
+                  replaceOnImport
+                    ? 'bg-[#FF3B30] hover:bg-[#E0352B]'
+                    : 'bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF]'
+                }`}
               >
-                {importing ? 'Importando respaldo...' : 'Confirmar importación'}
+                {importing
+                  ? replaceOnImport
+                    ? 'Limpiando e importando...'
+                    : 'Importando respaldo...'
+                  : replaceOnImport
+                    ? 'Borrar anteriores e importar archivo'
+                    : 'Confirmar importación'}
               </button>
               <button
                 type="button"
                 disabled={importing}
-                onClick={() => setPendingImport(null)}
-                className="px-3 py-2 text-sm sm:text-xs font-bold sm:font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-emerald-400/10 rounded-lg transition-colors whitespace-nowrap"
+                onClick={() => {
+                  setPendingImport(null);
+                  setReplaceOnImport(false);
+                }}
+                className="px-3.5 py-2 text-sm sm:text-xs font-semibold text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.08] rounded-full transition-colors whitespace-nowrap"
               >
                 Cancelar
               </button>
@@ -829,9 +966,9 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
         )}
 
         {importReport && (
-          <div className="px-3.5 py-2.5 text-[13px] sm:text-xs text-emerald-950 dark:text-emerald-200 bg-emerald-50 dark:bg-[#2C2C2E] border border-emerald-200 dark:border-white/15 rounded-lg space-y-1">
+          <div className="px-4 py-3 text-[13px] sm:text-xs text-[#137333] dark:text-[#30D158] bg-[#E6F4EA] dark:bg-[#30D158]/15 border border-[#34C759]/25 rounded-2xl space-y-1">
             <div className="flex items-center justify-between gap-3">
-              <p className="font-bold">Importación completada correctamente</p>
+              <p className="font-semibold">Importación completada correctamente</p>
               <button
                 type="button"
                 onClick={() => setImportReport(null)}
@@ -840,13 +977,99 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
                 Cerrar
               </button>
             </div>
-            <p className="font-mono font-semibold sm:font-normal tabular-nums">
+            <p className="font-mono font-medium tabular-nums">
+              {typeof importReport.transactionsDeleted === 'number' &&
+              importReport.transactionsDeleted > 0
+                ? `Anteriores borrados: ${importReport.transactionsDeleted} · `
+                : ''}
               Categorías creadas: {importReport.categoriesCreated} · Emparejadas:{' '}
               {importReport.categoriesMatched} · Movimientos importados:{' '}
               {importReport.transactionsImported} · Duplicados omitidos:{' '}
               {importReport.transactionsSkipped}
               {importReport.profileUpdated ? ' · Preferencias actualizadas' : ''}
             </p>
+          </div>
+        )}
+
+        {resetFeedback && (
+          <div className="px-4 py-3 text-xs font-semibold text-[#137333] dark:text-[#30D158] bg-[#E6F4EA] dark:bg-[#30D158]/15 border border-[#34C759]/25 rounded-2xl flex items-start justify-between gap-3">
+            <span>{resetFeedback}</span>
+            <button
+              type="button"
+              onClick={() => setResetFeedback(null)}
+              className="font-bold hover:underline shrink-0"
+            >
+              Cerrar
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* Zona de reinicio ("Empezar de cero") */}
+      <section aria-label="Reiniciar datos desde cero" className="mf-card p-5 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-2xl bg-[#FCE8E6] dark:bg-[#FF453A]/15 text-[#D93025] dark:text-[#FF453A] flex items-center justify-center shrink-0">
+              <RotateCcw className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight">
+                Zona de reinicio — Empezar de cero
+              </h2>
+              <p className="text-xs text-[#6E6E73] dark:text-[#98989D] mt-0.5">
+                Limpia todos tus movimientos, deudas, gastos fijos, suscripciones, metas, extractos e historial de IA. Tus categorías se conservan.
+              </p>
+            </div>
+          </div>
+
+          {!confirmResetAll && (
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmResetAll(true);
+                setResetFeedback(null);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#D93025] dark:text-[#FF453A] bg-[#FCE8E6] dark:bg-[#FF453A]/15 hover:bg-[#FAD2CF] dark:hover:bg-[#FF453A]/25 rounded-full transition-colors whitespace-nowrap shrink-0"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Borrar todos los datos y empezar de cero
+            </button>
+          )}
+        </div>
+
+        {confirmResetAll && (
+          <div className="p-4 rounded-2xl bg-[#FCE8E6] dark:bg-[#FF453A]/15 border border-[#FF3B30]/25 space-y-3">
+            <p className="text-xs font-semibold text-[#D93025] dark:text-[#FF453A] leading-relaxed">
+              ¿Seguro que deseas borrar <strong>{transactions.length} movimientos</strong>,{' '}
+              <strong>{debts.length} deudas</strong>, <strong>{fixedExpenses.length} gastos fijos/suscripciones</strong>, tus metas de ahorro, memoria de IA y extractos locales? Esta acción no se puede deshacer. Tus categorías se conservarán.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={resettingAll}
+                onClick={handleResetAllData}
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#FF3B30] hover:bg-[#E0352B] disabled:opacity-60 rounded-full whitespace-nowrap"
+              >
+                {resettingAll ? 'Borrando todo...' : 'Sí, borrar todo y empezar de cero'}
+              </button>
+              <button
+                type="button"
+                disabled={resettingAll}
+                onClick={handleExportBackup}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-full whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Descargar respaldo JSON primero
+              </button>
+              <button
+                type="button"
+                disabled={resettingAll}
+                onClick={() => setConfirmResetAll(false)}
+                className="px-3.5 py-2 text-xs font-semibold text-[#6E6E73] dark:text-[#D1D1D6] hover:bg-white/60 dark:hover:bg-white/10 rounded-full"
+              >
+                Cancelar
+              </button>
+            </div>
           </div>
         )}
       </section>

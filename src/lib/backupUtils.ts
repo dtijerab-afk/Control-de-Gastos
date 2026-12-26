@@ -79,6 +79,8 @@ export interface BackupImportReport {
   categoriesUpdated: number;
   transactionsImported: number;
   transactionsSkipped: number;
+  transactionsDeleted?: number;
+  categoryIdMap?: Record<string, string>;
 }
 
 const VALID_CURRENCY_SET = new Set<string>(CURRENCIES.map((c) => c.code));
