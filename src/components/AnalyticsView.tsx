@@ -343,7 +343,7 @@ export function AnalyticsView({
                   </p>
                 </div>
               ) : (
-                <div className="flex flex-col gap-3 flex-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-4 flex-1">
                   <div className="relative h-48 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
@@ -353,15 +353,15 @@ export function AnalyticsView({
                           nameKey="name"
                           cx="50%"
                           cy="50%"
-                          innerRadius={56}
-                          outerRadius={82}
+                          innerRadius={52}
+                          outerRadius={80}
                           paddingAngle={2}
                         >
                           {expenseBreakdown.items.map((entry) => (
                             <Cell
                               key={entry.id}
                               fill={entry.color}
-                              stroke={isDark ? '#0C1C31' : '#FFFFFF'}
+                              stroke={isDark ? '#0E1B2E' : '#FFFFFF'}
                               strokeWidth={2}
                             />
                           ))}
@@ -384,7 +384,7 @@ export function AnalyticsView({
                     </ResponsiveContainer>
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Total
+                        Gastos
                       </span>
                       <span className="text-sm font-mono font-bold text-[#0B1F3A] dark:text-white tabular-nums">
                         {formatCompactCurrency(expenseBreakdown.total, currency)}
@@ -392,11 +392,11 @@ export function AnalyticsView({
                     </div>
                   </div>
 
-                  <div className="divide-y divide-slate-100 dark:divide-white/8 max-h-48 overflow-y-auto">
+                  <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
                     {expenseBreakdown.items.map((item) => (
                       <div
                         key={item.id}
-                        className="py-1.5 flex items-center justify-between gap-2.5 text-xs"
+                        className="flex items-center justify-between gap-2 text-xs"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span
@@ -404,18 +404,13 @@ export function AnalyticsView({
                             style={{ backgroundColor: item.color }}
                             aria-hidden="true"
                           />
-                          <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                          <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
                             {item.name}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums">
-                          <span className="text-slate-500 dark:text-slate-400">
-                            {item.percent.toFixed(0)}%
-                          </span>
-                          <span className="font-bold text-[#0B1F3A] dark:text-slate-100">
-                            {formatCurrency(item.amount, currency)}
-                          </span>
-                        </div>
+                        <span className="font-mono font-bold text-[#0B1F3A] dark:text-white tabular-nums shrink-0">
+                          {item.percent.toFixed(0)}%
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -423,35 +418,29 @@ export function AnalyticsView({
               )}
             </section>
 
-            {/* 6/12-month bars */}
+            {/* 6/12-month Evolución de gastos bar chart (Screen 4: active month green, past mint) */}
             <section className="lg:col-span-7 mf-card p-4 sm:p-5 flex flex-col">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-8 h-8 rounded-xl bg-[#0B1F3A]/8 dark:bg-emerald-500/15 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-[#16B357] dark:text-emerald-300 flex items-center justify-center shrink-0">
                     <BarChart3 className="w-4 h-4" />
                   </span>
                   <div>
                     <h3 className="text-base font-bold text-[#0B1F3A] dark:text-slate-100 leading-tight">
-                      Ingresos vs. Gastos ({monthsSpan} meses)
+                      Evolución de gastos (últimos {monthsSpan} meses)
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       Toca cualquier barra para inspeccionar ese mes
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#16B357]" />
-                    Ingresos
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#0B1F3A] dark:bg-rose-400" />
-                    Gastos
-                  </span>
-                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#16B357]" />
+                  Mes seleccionado
+                </span>
               </div>
 
-              <div className="h-64 sm:h-72 w-full flex-1">
+              <div className="h-60 sm:h-68 w-full flex-1">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={monthlySeries}
@@ -467,7 +456,7 @@ export function AnalyticsView({
                     <YAxis
                       axisLine={false}
                       tickLine={false}
-                      width={64}
+                      width={60}
                       tick={{ fill: tickFill, fontSize: 11, fontFamily: 'IBM Plex Mono', fontWeight: 600 }}
                       tickFormatter={(v) => formatCompactCurrency(Number(v), currency)}
                     />
@@ -479,22 +468,30 @@ export function AnalyticsView({
                         return (
                           <div className={`${tooltipBg} border rounded-lg px-3 py-2 shadow-sm text-xs space-y-1`}>
                             <p className="font-bold text-[#0B1F3A] dark:text-slate-100">{label}</p>
+                            <p className="font-mono font-bold tabular-nums text-rose-600 dark:text-rose-400">
+                              Gastos: {formatCurrency(row.gastos, currency)}
+                            </p>
                             <p className="font-mono font-semibold tabular-nums text-[#16B357]">
                               Ingresos: +{formatCurrency(row.ingresos, currency)}
-                            </p>
-                            <p className="font-mono font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-                              Gastos: −{formatCurrency(row.gastos, currency)}
-                            </p>
-                            <p className="font-mono font-bold tabular-nums text-[#0B1F3A] dark:text-slate-100 pt-1 border-t border-slate-100 dark:border-white/10">
-                              Balance: {row.balance >= 0 ? '+' : '−'}
-                              {formatCurrency(Math.abs(row.balance), currency)} ({row.savingsRate}%)
                             </p>
                           </div>
                         );
                       }}
                     />
-                    <Bar dataKey="ingresos" fill="#16B357" radius={[4, 4, 0, 0]} maxBarSize={26} />
-                    <Bar dataKey="gastos" fill={isDark ? '#FB7185' : '#0B1F3A'} radius={[4, 4, 0, 0]} maxBarSize={26} />
+                    <Bar dataKey="gastos" radius={[8, 8, 0, 0]} maxBarSize={38}>
+                      {monthlySeries.map((entry) => (
+                        <Cell
+                          key={entry.monthKey}
+                          fill={
+                            entry.monthKey === selectedMonth
+                              ? '#16B357'
+                              : isDark
+                                ? '#34D399'
+                                : '#6EE7B7'
+                          }
+                        />
+                      ))}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -507,18 +504,18 @@ export function AnalyticsView({
             onClick={() => onNavigate?.('ahorro')}
             className="w-full text-left mf-card p-4 sm:p-5 hover:border-[#16B357]/60 transition-all flex items-center justify-between gap-3 group"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="w-11 h-11 rounded-2xl bg-[#16B357]/12 text-[#16B357] flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="w-11 h-11 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-[#16B357] dark:text-emerald-300 flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-5.5 h-5.5" />
               </span>
               <div className="min-w-0">
                 <p className="text-sm sm:text-base font-bold text-[#0B1F3A] dark:text-white leading-tight">
-                  Metas financieras — Ahorro, fondo de emergencia y más
+                  Metas financieras
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                   {emergencyStatus.monthsCovered > 0
-                    ? `Tu fondo de emergencia cubre ${emergencyStatus.monthsCovered.toFixed(1)} meses esenciales.`
-                    : 'Crea tu Meta #1 de fondo de emergencia y calcula tu aporte quincenal.'}
+                    ? `Fondo de emergencia: ${emergencyStatus.monthsCovered.toFixed(1)} meses cubiertos`
+                    : 'Ahorro, fondo de emergencia y más'}
                 </p>
               </div>
             </div>
@@ -761,6 +758,81 @@ export function AnalyticsView({
       {/* TAB 4: Tendencia + Presupuestos */}
       {activeTab === 'tendencia' && (
         <div className="space-y-4">
+          <section className="mf-card p-4 sm:p-5 flex flex-col">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-xl bg-[#0B1F3A]/8 dark:bg-emerald-500/15 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+                  <BarChart3 className="w-4 h-4" />
+                </span>
+                <div>
+                  <h3 className="text-base font-bold text-[#0B1F3A] dark:text-slate-100 leading-tight">
+                    Ingresos vs. Gastos ({monthsSpan} meses)
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Toca cualquier barra para inspeccionar ese mes
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#16B357]" />
+                  Ingresos
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#0B1F3A] dark:bg-rose-400" />
+                  Gastos
+                </span>
+              </div>
+            </div>
+            <div className="h-64 sm:h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={monthlySeries}
+                  margin={{ top: 6, right: 6, left: 0, bottom: 0 }}
+                  onClick={(state) => {
+                    const key = (state as { activePayload?: { payload?: { monthKey?: string } }[] })
+                      ?.activePayload?.[0]?.payload?.monthKey;
+                    if (key) onSelectMonth(key);
+                  }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
+                  <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: tickFill, fontSize: 12, fontWeight: 600 }} />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    width={64}
+                    tick={{ fill: tickFill, fontSize: 11, fontFamily: 'IBM Plex Mono', fontWeight: 600 }}
+                    tickFormatter={(v) => formatCompactCurrency(Number(v), currency)}
+                  />
+                  <Tooltip
+                    cursor={{ fill: isDark ? 'rgba(34, 197, 94, 0.08)' : '#F1F5F9' }}
+                    content={({ active, payload, label }) => {
+                      if (!active || !payload || payload.length === 0) return null;
+                      const row = payload[0].payload as (typeof monthlySeries)[number];
+                      return (
+                        <div className={`${tooltipBg} border rounded-lg px-3 py-2 shadow-sm text-xs space-y-1`}>
+                          <p className="font-bold text-[#0B1F3A] dark:text-slate-100">{label}</p>
+                          <p className="font-mono font-semibold tabular-nums text-[#16B357]">
+                            Ingresos: +{formatCurrency(row.ingresos, currency)}
+                          </p>
+                          <p className="font-mono font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+                            Gastos: −{formatCurrency(row.gastos, currency)}
+                          </p>
+                          <p className="font-mono font-bold tabular-nums text-[#0B1F3A] dark:text-slate-100 pt-1 border-t border-slate-100 dark:border-white/10">
+                            Balance: {row.balance >= 0 ? '+' : '−'}
+                            {formatCurrency(Math.abs(row.balance), currency)} ({row.savingsRate}%)
+                          </p>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Bar dataKey="ingresos" fill="#16B357" radius={[4, 4, 0, 0]} maxBarSize={26} />
+                  <Bar dataKey="gastos" fill={isDark ? '#FB7185' : '#0B1F3A'} radius={[4, 4, 0, 0]} maxBarSize={26} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
+
           <section className="mf-card p-4 sm:p-5">
             <div className="flex items-center gap-2.5 mb-3.5">
               <span className="w-8 h-8 rounded-xl bg-[#16B357]/12 text-[#16B357] flex items-center justify-center shrink-0">

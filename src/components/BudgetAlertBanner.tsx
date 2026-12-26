@@ -144,7 +144,7 @@ export function BudgetAlertBanner({
             aria-label="Porcentaje de aviso de presupuesto"
             value={thresholdPct}
             onChange={(e) => onChangeThreshold(Number(e.target.value))}
-            className="bg-white/90 dark:bg-[#0B1D15] border border-current/20 rounded-lg px-1.5 py-0.5 text-[13px] sm:text-xs font-mono font-bold tabular-nums focus:outline-none"
+            className="bg-white/90 dark:bg-[#0E1B2E] border border-current/20 rounded-lg px-1.5 py-0.5 text-[13px] sm:text-xs font-mono font-bold tabular-nums focus:outline-none"
           >
             {BUDGET_ALERT_THRESHOLD_OPTIONS.map((opt) => (
               <option key={opt} value={opt}>

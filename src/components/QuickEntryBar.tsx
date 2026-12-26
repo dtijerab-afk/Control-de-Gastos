@@ -326,7 +326,7 @@ export function QuickEntryBar({
       />
 
       <form onSubmit={handleSubmitText} className="flex flex-col sm:flex-row sm:items-center gap-2">
-        <div className="flex items-center gap-2 flex-1 min-w-0 bg-[#F2F6FA] dark:bg-[#09182D] border border-slate-200 dark:border-white/15 rounded-xl px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-[#16B357]/30">
+        <div className="flex items-center gap-2 flex-1 min-w-0 bg-[#F5F7FB] dark:bg-[#09182D] border border-slate-200 dark:border-white/15 rounded-xl px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-[#16B357]/30">
           <Zap className="w-4 h-4 text-[#16B357] dark:text-[#22C55E] shrink-0" />
           <input
             type="text"
@@ -410,7 +410,7 @@ export function QuickEntryBar({
                 setRawInput(preset.text);
                 void parseText(preset.text, false);
               }}
-              className="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-[#F2F6FA] dark:bg-[#09182D] text-[#0B1F3A] dark:text-slate-200 border border-slate-200 dark:border-white/15 hover:border-[#16B357] hover:text-[#16B357] dark:hover:text-[#22C55E] whitespace-nowrap shrink-0 transition-colors"
+              className="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-[#F5F7FB] dark:bg-[#09182D] text-[#0B1F3A] dark:text-slate-200 border border-slate-200 dark:border-white/15 hover:border-[#16B357] hover:text-[#16B357] dark:hover:text-[#22C55E] whitespace-nowrap shrink-0 transition-colors"
             >
               {preset.label}
             </button>
@@ -432,7 +432,7 @@ export function QuickEntryBar({
       )}
 
       {savedFeedback && (
-        <div className="mt-2.5 px-3 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-400/25 rounded-xl flex items-center justify-between gap-2">
+        <div className="mt-2.5 px-3 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-white/15 rounded-xl flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
             {savedFeedback}
@@ -449,10 +449,10 @@ export function QuickEntryBar({
 
       {/* Editable Instant Confirmation Strip */}
       {draft && (
-        <div className="mt-3 p-3 rounded-xl bg-[#F4F9F5] dark:bg-[#0C2017] border border-emerald-900/15 dark:border-emerald-400/25 space-y-2.5">
+        <div className="mt-3 p-3 rounded-xl bg-[#F6F8FC] dark:bg-[#0C2017] border border-slate-200 dark:border-white/15 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-[#0B3B24] dark:text-emerald-200">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-[#0B1F3A] dark:text-emerald-200">
                 {draft.source === 'ai' ? (
                   <>
                     <Sparkles className="w-3 h-3" /> Detectado con IA
@@ -468,7 +468,7 @@ export function QuickEntryBar({
                   type="button"
                   disabled={parsingAi}
                   onClick={() => void parseText(rawInput, true)}
-                  className="text-[11px] font-bold text-[#12663F] dark:text-emerald-400 hover:underline disabled:opacity-50"
+                  className="text-[11px] font-bold text-[#16B357] dark:text-emerald-400 hover:underline disabled:opacity-50"
                 >
                   Afinar con IA
                 </button>
@@ -498,7 +498,7 @@ export function QuickEntryBar({
                 });
               }}
               aria-label="Tipo de movimiento"
-              className="px-2.5 py-1.5 text-xs font-bold bg-white dark:bg-[#091811] border border-emerald-900/15 dark:border-emerald-400/20 rounded-lg text-slate-900 dark:text-slate-100"
+              className="px-2.5 py-1.5 text-xs font-bold bg-white dark:bg-[#091811] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
             >
               <option value="gasto">Gasto</option>
               <option value="ingreso">Ingreso</option>
@@ -512,7 +512,7 @@ export function QuickEntryBar({
               value={draft.amount}
               onChange={(e) => setDraft({ ...draft, amount: Number(e.target.value) || 0 })}
               aria-label={`Monto en ${currency}`}
-              className="px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums bg-white dark:bg-[#091811] border border-emerald-900/15 dark:border-emerald-400/20 rounded-lg text-slate-900 dark:text-slate-100"
+              className="px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums bg-white dark:bg-[#091811] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
             />
 
             <input
@@ -522,14 +522,14 @@ export function QuickEntryBar({
               onChange={(e) => setDraft({ ...draft, description: e.target.value })}
               aria-label="Descripción"
               placeholder="Descripción"
-              className="col-span-2 sm:col-span-2 px-2.5 py-1.5 text-xs font-semibold bg-white dark:bg-[#091811] border border-emerald-900/15 dark:border-emerald-400/20 rounded-lg text-slate-900 dark:text-slate-100"
+              className="col-span-2 sm:col-span-2 px-2.5 py-1.5 text-xs font-semibold bg-white dark:bg-[#091811] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
             />
 
             <select
               value={draft.categoryId}
               onChange={(e) => setDraft({ ...draft, categoryId: e.target.value })}
               aria-label="Categoría"
-              className="col-span-2 sm:col-span-2 px-2.5 py-1.5 text-xs bg-white dark:bg-[#091811] border border-emerald-900/15 dark:border-emerald-400/20 rounded-lg text-slate-900 dark:text-slate-100"
+              className="col-span-2 sm:col-span-2 px-2.5 py-1.5 text-xs bg-white dark:bg-[#091811] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
             >
               {draftCategories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -547,7 +547,7 @@ export function QuickEntryBar({
                   setDraft({ ...draft, paymentMethod: e.target.value as PaymentMethod })
                 }
                 aria-label="Método de pago"
-                className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#091811] border border-emerald-900/15 dark:border-emerald-400/20 rounded-lg text-slate-900 dark:text-slate-100"
+                className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#091811] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
               >
                 {PAYMENT_METHODS.map((pm) => (
                   <option key={pm.value} value={pm.value}>
@@ -561,7 +561,7 @@ export function QuickEntryBar({
                 value={draft.date}
                 onChange={(e) => setDraft({ ...draft, date: e.target.value })}
                 aria-label="Fecha del movimiento"
-                className="px-2.5 py-1.5 text-xs font-mono tabular-nums bg-white dark:bg-[#091811] border border-emerald-900/15 dark:border-emerald-400/20 rounded-lg text-slate-900 dark:text-slate-100"
+                className="px-2.5 py-1.5 text-xs font-mono tabular-nums bg-white dark:bg-[#091811] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
               />
             </div>
 
@@ -569,7 +569,7 @@ export function QuickEntryBar({
               type="button"
               disabled={saving}
               onClick={() => void handleSaveDraft()}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white bg-gradient-to-b from-[#157548] to-[#0F5A36] hover:from-[#12663F] hover:to-[#0B472A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#041A10] disabled:opacity-60 rounded-xl shadow-xs whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] hover:from-[#16B357] hover:to-[#12994A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] disabled:opacity-60 rounded-xl shadow-xs whitespace-nowrap"
             >
               {saving ? (
                 <>

@@ -130,7 +130,7 @@ export function AuthScreen() {
                       type="button"
                       onClick={signInWithGoogle}
                       disabled={signingIn}
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-b from-[#167A4B] to-[#0E5534] hover:from-[#12663F] hover:to-[#0A4127] disabled:opacity-60 rounded-xl shadow-xs transition-all"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-b from-[#16B357] to-[#12994A] hover:from-[#16B357] hover:to-[#0F803E] disabled:opacity-60 rounded-xl shadow-xs transition-all"
                     >
                       Ya permití ventanas emergentes → Reintentar
                       <ArrowRight className="w-4 h-4 shrink-0" />
@@ -156,9 +156,9 @@ export function AuthScreen() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-8 border-t border-emerald-950/10 dark:border-emerald-400/15">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-8 border-t border-slate-200/80 dark:border-white/10">
               <div>
-                <span className="w-8 h-8 rounded-xl bg-white dark:bg-[#0F261B] border border-emerald-900/12 dark:border-emerald-400/20 shadow-2xs text-[#0F5A36] dark:text-emerald-400 flex items-center justify-center mb-2.5">
+                <span className="w-8 h-8 rounded-xl bg-white dark:bg-[#13253D] border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#0B1F3A] dark:text-emerald-400 flex items-center justify-center mb-2.5">
                   <CalendarRange className="w-4 h-4" />
                 </span>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-1">
@@ -169,7 +169,7 @@ export function AuthScreen() {
                 </p>
               </div>
               <div>
-                <span className="w-8 h-8 rounded-xl bg-white dark:bg-[#0F261B] border border-emerald-900/12 dark:border-emerald-400/20 shadow-2xs text-[#0F5A36] dark:text-emerald-400 flex items-center justify-center mb-2.5">
+                <span className="w-8 h-8 rounded-xl bg-white dark:bg-[#13253D] border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#0B1F3A] dark:text-emerald-400 flex items-center justify-center mb-2.5">
                   <FolderKanban className="w-4 h-4" />
                 </span>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-1">
@@ -180,7 +180,7 @@ export function AuthScreen() {
                 </p>
               </div>
               <div>
-                <span className="w-8 h-8 rounded-xl bg-white dark:bg-[#0F261B] border border-emerald-900/12 dark:border-emerald-400/20 shadow-2xs text-[#0F5A36] dark:text-emerald-400 flex items-center justify-center mb-2.5">
+                <span className="w-8 h-8 rounded-xl bg-white dark:bg-[#13253D] border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#0B1F3A] dark:text-emerald-400 flex items-center justify-center mb-2.5">
                   <BarChart3 className="w-4 h-4" />
                 </span>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-1">
@@ -196,7 +196,7 @@ export function AuthScreen() {
           <div className="lg:col-span-6 flex">
             <div className="w-full mf-card p-6 sm:p-8 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between pb-4 border-b border-emerald-950/10 dark:border-emerald-400/15">
+                <div className="flex items-center justify-between pb-4 border-b border-slate-200/80 dark:border-white/10">
                   <div>
                     <p className="text-xs text-emerald-800/75 dark:text-emerald-400/80">
                       Vista previa del libro mensual
@@ -210,7 +210,7 @@ export function AuthScreen() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 divide-x divide-emerald-950/10 dark:divide-emerald-400/15 border-b border-emerald-950/10 dark:border-emerald-400/15 py-5">
+                <div className="grid grid-cols-2 divide-x divide-emerald-950/10 dark:divide-emerald-400/15 border-b border-slate-200/80 dark:border-white/10 py-5">
                   <div className="pr-3 sm:pr-5 min-w-0">
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       1ª Quincena · pago 15–16
@@ -252,7 +252,7 @@ export function AuthScreen() {
                       <div key={bar.m} className="flex flex-col items-center gap-2 h-full justify-end">
                         <div className="w-full flex items-end justify-center gap-1 h-24">
                           <div
-                            className="w-2.5 bg-[#12663F] dark:bg-emerald-400 rounded-t-sm"
+                            className="w-2.5 bg-[#16B357] dark:bg-emerald-400 rounded-t-sm"
                             style={{ height: `${bar.inc}%` }}
                           />
                           <div
@@ -269,10 +269,10 @@ export function AuthScreen() {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-emerald-950/[0.08] dark:border-emerald-400/15 space-y-2.5">
+              <div className="pt-4 border-t border-slate-200/80 dark:border-white/10 space-y-2.5">
                 <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
                   <span className="inline-flex items-center gap-2 text-slate-800 dark:text-slate-200 font-medium min-w-0 truncate">
-                    <span className="w-6 h-6 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/70 dark:border-emerald-400/25 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/70 dark:border-white/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </span>
                     <span className="truncate">Salario 1ª quincena · 1ª Q</span>

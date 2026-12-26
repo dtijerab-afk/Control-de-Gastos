@@ -197,75 +197,75 @@ export function TransactionsView({
         compact
       />
 
-      {/* Filter & Search Bar */}
-      <div className="mf-card p-2.5 sm:p-4 space-y-2 sm:space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
-          {/* Quincena Segmented Filter */}
-          <div className="grid grid-cols-3 sm:inline-flex items-center gap-0.5 sm:gap-1 p-1 bg-slate-100/90 dark:bg-[#0D1E35] border border-slate-200/80 dark:border-white/10 rounded-xl w-full sm:w-fit">
-            <button
-              type="button"
-              onClick={() => onChangeQuincena('all')}
-              className={`px-1.5 sm:px-3 py-1.5 text-[12px] sm:text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap text-center ${
-                selectedQuincena === 'all'
-                  ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
-                  : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/10'
-              }`}
-            >
-              Todo el mes
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeQuincena(1)}
-              className={`px-1.5 sm:px-3 py-1.5 text-[12px] sm:text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap text-center ${
-                selectedQuincena === 1
-                  ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
-                  : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/10'
-              }`}
-            >
-              <span className="sm:hidden">1ª Q (15–16)</span>
-              <span className="hidden sm:inline">
-                1ª Q ({getQuincenaRangeLabel(selectedMonth, 1)})
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeQuincena(2)}
-              className={`px-1.5 sm:px-3 py-1.5 text-[12px] sm:text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap text-center ${
-                selectedQuincena === 2
-                  ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
-                  : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/10'
-              }`}
-            >
-              <span className="sm:hidden">2ª Q (30–1)</span>
-              <span className="hidden sm:inline">
-                2ª Q ({getQuincenaRangeLabel(selectedMonth, 2)})
-              </span>
-            </button>
+      {/* Midnight Navy Filter Header matching Mockup Screen 2 */}
+      <div className="rounded-3xl bg-gradient-to-br from-[#08172C] to-[#0B1F3A] text-white p-3.5 sm:p-5 shadow-[0_12px_30px_-14px_rgba(11,31,58,0.5)] space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          {/* Type Filter — Screen 2 rounded-full pills */}
+          <div className="inline-flex items-center gap-1.5 flex-wrap">
+            {(
+              [
+                { id: 'all', label: 'Todos' },
+                { id: 'gasto', label: 'Gastos' },
+                { id: 'ingreso', label: 'Ingresos' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setTypeFilter(tab.id)}
+                className={`px-4 py-1.5 text-[13px] sm:text-xs font-bold rounded-full transition-all whitespace-nowrap shrink-0 ${
+                  typeFilter === tab.id
+                    ? 'bg-[#16B357] text-white shadow-sm'
+                    : 'bg-white/95 dark:bg-[#13253D] text-[#0B1F3A] dark:text-slate-200 hover:bg-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between sm:justify-start gap-1.5 sm:gap-2">
-            {/* Type Filter — vibrant emerald pills */}
-            <div className="inline-flex items-center gap-0.5 sm:gap-1 p-1 bg-slate-100/90 dark:bg-[#0D1E35] border border-slate-200/80 dark:border-white/10 rounded-xl">
-              {(
-                [
-                  { id: 'all', label: 'Todos' },
-                  { id: 'gasto', label: 'Gastos' },
-                  { id: 'ingreso', label: 'Ingresos' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setTypeFilter(tab.id)}
-                  className={`px-2.5 py-1 sm:py-1.5 text-[13px] sm:text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 ${
-                    typeFilter === tab.id
-                      ? 'bg-[#16B357] text-white shadow-xs'
-                      : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+            {/* Quincena Segmented Filter */}
+            <div className="grid grid-cols-3 sm:inline-flex items-center gap-0.5 sm:gap-1 p-1 bg-white/10 border border-white/10 rounded-full w-full sm:w-fit">
+              <button
+                type="button"
+                onClick={() => onChangeQuincena('all')}
+                className={`px-2 sm:px-3 py-1 text-[11.5px] sm:text-xs font-bold rounded-full transition-all whitespace-nowrap text-center ${
+                  selectedQuincena === 'all'
+                    ? 'bg-white text-[#0B1F3A] shadow-xs'
+                    : 'text-slate-200 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                Mes
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeQuincena(1)}
+                className={`px-2 sm:px-3 py-1 text-[11.5px] sm:text-xs font-bold rounded-full transition-all whitespace-nowrap text-center ${
+                  selectedQuincena === 1
+                    ? 'bg-white text-[#0B1F3A] shadow-xs'
+                    : 'text-slate-200 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                <span className="sm:hidden">1ª Q</span>
+                <span className="hidden sm:inline">
+                  1ª Q ({getQuincenaRangeLabel(selectedMonth, 1)})
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeQuincena(2)}
+                className={`px-2 sm:px-3 py-1 text-[11.5px] sm:text-xs font-bold rounded-full transition-all whitespace-nowrap text-center ${
+                  selectedQuincena === 2
+                    ? 'bg-white text-[#0B1F3A] shadow-xs'
+                    : 'text-slate-200 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                <span className="sm:hidden">2ª Q</span>
+                <span className="hidden sm:inline">
+                  2ª Q ({getQuincenaRangeLabel(selectedMonth, 2)})
+                </span>
+              </button>
             </div>
 
             <div className="inline-flex items-center gap-1.5">
@@ -273,9 +273,9 @@ export function TransactionsView({
                 <button
                   type="button"
                   onClick={() => onNavigate('deudas', { debtsTab: 'statements' })}
-                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-[12.5px] sm:text-xs font-bold sm:font-semibold text-[#0B1F3A] dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/90 dark:border-emerald-400/25 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 rounded-xl transition-all whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#4ADE80] bg-white/10 border border-white/15 hover:bg-white/15 rounded-full transition-all whitespace-nowrap shrink-0"
                 >
-                  <FileUp className="w-3.5 h-3.5 text-[#16B357] dark:text-emerald-400" />
+                  <FileUp className="w-3.5 h-3.5" />
                   <span className="hidden xs:inline">Importar extracto</span>
                   <span className="xs:hidden">Extracto</span>
                 </button>
@@ -285,24 +285,24 @@ export function TransactionsView({
                 type="button"
                 disabled={filtered.length === 0}
                 onClick={handleExport}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-[12.5px] sm:text-xs font-bold sm:font-semibold text-[#0B1F3A] dark:text-slate-200 bg-slate-50 dark:bg-[#0D1E35] border border-slate-200 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-40 rounded-xl transition-all whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-white/10 border border-white/15 hover:bg-white/15 disabled:opacity-40 rounded-full transition-all whitespace-nowrap shrink-0"
               >
-                <Download className="w-3.5 h-3.5 text-[#0B1F3A] dark:text-emerald-400" />
+                <Download className="w-3.5 h-3.5" />
                 CSV
               </button>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-12 gap-1.5 sm:gap-2.5">
+        <div className="grid grid-cols-12 gap-2">
           <div className="col-span-7 md:col-span-8 relative">
-            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-900/50 dark:text-emerald-300/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               placeholder="Buscar movimiento..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-8.5 sm:pl-9 pr-2.5 sm:pr-3 py-1.5 sm:py-2 text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-[#F5F9F6] dark:bg-[#0D2118] border border-emerald-950/12 dark:border-emerald-400/20 rounded-xl focus:bg-white dark:focus:bg-[#10291E] focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-[#12663F] dark:focus:border-emerald-400 transition-colors"
+              className="w-full pl-8.5 sm:pl-9 pr-3 py-2 text-sm font-medium text-white placeholder:text-slate-400 bg-white/10 border border-white/15 rounded-xl focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-[#22C55E]/40 transition-colors"
             />
           </div>
 
@@ -311,47 +311,21 @@ export function TransactionsView({
               aria-label="Filtrar por categoría"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 text-sm font-medium text-slate-900 dark:text-slate-100 bg-[#F5F9F6] dark:bg-[#0D2118] border border-emerald-950/12 dark:border-emerald-400/20 rounded-xl focus:bg-white dark:focus:bg-[#10291E] focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-[#12663F] dark:focus:border-emerald-400 transition-colors truncate"
+              className="w-full px-2.5 sm:px-3 py-2 text-sm font-medium text-white bg-white/10 border border-white/15 rounded-xl focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-[#22C55E]/40 transition-colors truncate"
             >
-              <option value="all">Todas las categorías</option>
+              <option value="all" className="bg-[#0B1F3A] text-white">Todas las categorías</option>
               {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
+                <option key={cat.id} value={cat.id} className="bg-[#0B1F3A] text-white">
                   {cat.name} ({cat.type === 'ingreso' ? 'Ingreso' : 'Gasto'})
                 </option>
               ))}
             </select>
           </div>
         </div>
-
-        {/* Summary Metadata Line (Zero-Pill discipline) */}
-        <div className="flex flex-wrap items-center gap-x-2 sm:gap-x-3 gap-y-0.5 pt-2 border-t border-emerald-950/[0.08] dark:border-emerald-400/12 text-[13px] sm:text-xs font-bold sm:font-medium text-slate-700 sm:text-slate-600 dark:text-slate-300 leading-tight">
-          <span>
-            {filtered.length} mov. · {formatMonthLabel(selectedMonth)}
-          </span>
-          <span aria-hidden="true" className="text-emerald-900/25 dark:text-emerald-400/30">
-            ·
-          </span>
-          <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-            +{formatCurrency(totals.income, currency)}
-          </span>
-          <span aria-hidden="true" className="text-emerald-900/25 dark:text-emerald-400/30">
-            ·
-          </span>
-          <span className="font-mono tabular-nums text-rose-700 dark:text-rose-400">
-            −{formatCurrency(totals.expense, currency)}
-          </span>
-          <span aria-hidden="true" className="text-emerald-900/25 dark:text-emerald-400/30">
-            ·
-          </span>
-          <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100">
-            Neto {totals.net >= 0 ? '+' : '−'}
-            {formatCurrency(Math.abs(totals.net), currency)}
-          </span>
-        </div>
       </div>
 
       {feedback && (
-        <div className="px-3.5 py-2 text-[13px] sm:text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-400/25 rounded-xl shadow-xs flex items-center justify-between">
+        <div className="px-3.5 py-2 text-[13px] sm:text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-[#13253D] border border-emerald-200/80 dark:border-white/15 rounded-2xl shadow-xs flex items-center justify-between">
           <span>{feedback}</span>
           <button
             type="button"
@@ -363,14 +337,36 @@ export function TransactionsView({
         </div>
       )}
 
-      {/* High-Density Ledger (Ultra-Compact Mobile List + Dense Desktop Table) */}
+      {/* High-Density Ledger with Month Header Bar (Mockup Screen 2) */}
       <section className="mf-card overflow-hidden">
+        <div className="px-4 sm:px-5 py-3 border-b border-slate-100 dark:border-white/8 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-sm sm:text-base font-bold text-[#0B1F3A] dark:text-white leading-tight">
+              {formatMonthLabel(selectedMonth)}
+              {selectedQuincena !== 'all' ? ` · ${selectedQuincena}ª Q` : ''}
+            </p>
+            <p className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
+              {filtered.length} {filtered.length === 1 ? 'movimiento' : 'movimientos'} · Ingresos{' '}
+              <span className="font-mono font-semibold text-[#16B357]">+{formatCurrency(totals.income, currency)}</span>
+              {' · '}Neto{' '}
+              <span className="font-mono font-semibold text-[#0B1F3A] dark:text-slate-200">
+                {totals.net >= 0 ? '+' : '−'}{formatCurrency(Math.abs(totals.net), currency)}
+              </span>
+            </p>
+          </div>
+          <span className="text-base sm:text-lg font-mono font-bold tabular-nums text-[#0B1F3A] dark:text-white">
+            {formatCurrency(
+              typeFilter === 'ingreso' ? totals.income : totals.expense,
+              currency
+            )}
+          </span>
+        </div>
         {loadingData ? (
-          <div className="divide-y divide-slate-100 dark:divide-emerald-400/10">
+          <div className="divide-y divide-slate-100 dark:divide-white/8">
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <div key={n} className="px-3 sm:px-4 py-2 flex items-center justify-between">
-                <div className="h-3.5 w-48 bg-emerald-950/[0.06] dark:bg-emerald-950/60 rounded animate-pulse" />
-                <div className="h-3.5 w-20 bg-emerald-950/[0.06] dark:bg-emerald-950/60 rounded animate-pulse" />
+                <div className="h-3.5 w-48 bg-emerald-950/[0.06] dark:bg-[#13253D] rounded animate-pulse" />
+                <div className="h-3.5 w-20 bg-emerald-950/[0.06] dark:bg-[#13253D] rounded animate-pulse" />
               </div>
             ))}
           </div>
@@ -385,7 +381,7 @@ export function TransactionsView({
             <button
               type="button"
               onClick={onOpenNewTransaction}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm sm:text-xs font-bold text-white bg-gradient-to-b from-[#167A4B] to-[#0E5534] hover:from-[#12663F] hover:to-[#0A4127] shadow-xs shadow-emerald-950/20 rounded-xl transition-all whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm sm:text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#12994A] hover:from-[#16B357] hover:to-[#0F803E] shadow-xs shadow-emerald-950/20 rounded-xl transition-all whitespace-nowrap"
             >
               <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               Nuevo movimiento
@@ -394,7 +390,7 @@ export function TransactionsView({
         ) : (
           <>
             {/* Mobile Ultra-Compact Bold Ledger List */}
-            <ul className="sm:hidden divide-y divide-emerald-950/[0.06] dark:divide-emerald-400/10">
+            <ul className="sm:hidden divide-y divide-slate-100 dark:divide-white/8">
               {filtered.map((tx) => {
                 const isConfirming = confirmDeleteId === tx.id;
                 const isExpanded = expandedActionId === tx.id || isConfirming;
@@ -435,7 +431,7 @@ export function TransactionsView({
                             className={`text-[14.5px] font-mono font-bold tabular-nums whitespace-nowrap shrink-0 leading-tight ${
                               tx.type === 'ingreso'
                                 ? 'text-[#16B357] dark:text-emerald-400'
-                                : 'text-[#0B1F3A] dark:text-slate-100'
+                                : 'text-rose-600 dark:text-rose-400'
                             }`}
                           >
                             {tx.type === 'ingreso' ? '+' : '−'}
@@ -474,7 +470,7 @@ export function TransactionsView({
                         aria-label={`Acciones para ${tx.description}`}
                         className={`shrink-0 flex items-center justify-center w-8 h-9 -mr-1 rounded-lg transition-colors ${
                           isExpanded
-                            ? 'text-[#0B3B24] dark:text-emerald-200 bg-emerald-900/10 dark:bg-emerald-500/20'
+                            ? 'text-[#0B1F3A] dark:text-emerald-200 bg-emerald-900/10 dark:bg-emerald-500/20'
                             : 'text-slate-500 dark:text-slate-400 active:text-slate-900 dark:active:text-white active:bg-slate-100 dark:active:bg-emerald-400/10'
                         }`}
                       >
@@ -484,7 +480,7 @@ export function TransactionsView({
 
                     {/* Expandable inline action bar */}
                     {isExpanded && (
-                      <div className="mt-1.5 pt-1.5 border-t border-emerald-950/10 dark:border-emerald-400/15 flex items-center justify-between gap-1.5">
+                      <div className="mt-1.5 pt-1.5 border-t border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-1.5">
                         {isConfirming ? (
                           <>
                             <span className="text-[13px] font-bold text-rose-800 dark:text-rose-300 truncate">
@@ -502,7 +498,7 @@ export function TransactionsView({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="px-2 py-1 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#0D2118] border border-slate-200 dark:border-emerald-400/20 rounded-lg whitespace-nowrap"
+                                className="px-2 py-1 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-lg whitespace-nowrap"
                               >
                                 Cancelar
                               </button>
@@ -517,7 +513,7 @@ export function TransactionsView({
                                   setExpandedActionId(null);
                                   onEditTransaction(tx);
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-[#0D2118] border border-slate-200/90 dark:border-emerald-400/20 active:bg-slate-100 dark:active:bg-emerald-400/15 rounded-lg whitespace-nowrap"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-[#13253D] border border-slate-200/90 dark:border-white/12 active:bg-slate-100 dark:active:bg-emerald-400/15 rounded-lg whitespace-nowrap"
                               >
                                 <Pencil className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                                 Editar
@@ -526,9 +522,9 @@ export function TransactionsView({
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => handleDuplicateOtherQuincena(tx)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#0B3B24] dark:text-emerald-200 bg-white dark:bg-[#0D2118] border border-emerald-900/15 dark:border-emerald-400/20 active:bg-emerald-50 dark:active:bg-emerald-500/15 disabled:opacity-60 rounded-lg whitespace-nowrap"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#0B1F3A] dark:text-emerald-200 bg-white dark:bg-[#13253D] border border-slate-200 dark:border-white/12 active:bg-emerald-50 dark:active:bg-emerald-500/15 disabled:opacity-60 rounded-lg whitespace-nowrap"
                               >
-                                <Copy className="w-3.5 h-3.5 text-[#12663F] dark:text-emerald-400" />
+                                <Copy className="w-3.5 h-3.5 text-[#16B357] dark:text-emerald-400" />
                                 {isBusy ? 'Copiando...' : `Duplicar ${tx.quincena === 1 ? '2ª' : '1ª'} Q`}
                               </button>
                             </div>
@@ -553,7 +549,7 @@ export function TransactionsView({
             <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-emerald-950/[0.08] dark:border-emerald-400/15 bg-[#F4F8F5] dark:bg-[#0F261B] text-xs font-semibold text-emerald-950/70 dark:text-emerald-200/80">
+                  <tr className="border-b border-slate-200/80 dark:border-white/10 bg-[#F6F8FC] dark:bg-[#13253D] text-xs font-semibold text-emerald-950/70 dark:text-emerald-200/80">
                     <th className="py-2 pl-5 pr-2">Fecha</th>
                     <th className="py-2 px-2">Concepto</th>
                     <th className="py-2 px-2">Categoría</th>
@@ -562,7 +558,7 @@ export function TransactionsView({
                     <th className="py-2 pl-2 pr-5 text-right">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-emerald-950/[0.06] dark:divide-emerald-400/10 text-sm">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/8 text-sm">
                   {filtered.map((tx) => {
                     const isConfirming = confirmDeleteId === tx.id;
                     const isBusy = busyId === tx.id;
@@ -609,7 +605,7 @@ export function TransactionsView({
                           className={`py-2.5 px-2 text-right font-mono font-bold tabular-nums whitespace-nowrap ${
                             tx.type === 'ingreso'
                               ? 'text-[#16B357] dark:text-emerald-400'
-                              : 'text-[#0B1F3A] dark:text-slate-100'
+                              : 'text-rose-600 dark:text-rose-400'
                           }`}
                         >
                           {tx.type === 'ingreso' ? '+' : '−'}

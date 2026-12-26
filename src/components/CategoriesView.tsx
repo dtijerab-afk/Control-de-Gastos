@@ -2,17 +2,21 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
+  CheckCircle2,
   Download,
   Globe,
   HardDriveDownload,
+  Moon,
   Pencil,
   Plus,
+  Sun,
   Tags,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
+import { useTheme } from '../context/ThemeContext';
 import {
   buildQuincenaBackup,
   downloadQuincenaBackup,
@@ -62,6 +66,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
     updateQuincenaBudgets,
     updateSavingsPlan,
   } = useFinance();
+  const { theme, setTheme } = useTheme();
   const [activeType, setActiveType] = useState<TransactionType>('gasto');
   const [formOpen, setFormOpen] = useState(false);
   const [editingCat, setEditingCat] = useState<Category | null>(null);
@@ -279,16 +284,85 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
 
   return (
     <div className="space-y-3.5 sm:space-y-5">
+      {/* Apariencia (Modo claro / Modo oscuro) Bento Card */}
+      <section aria-label="Apariencia de la aplicación" className="mf-card p-4 sm:p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-[#0B1F3A] dark:text-white leading-tight">
+              Apariencia
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Elige cómo prefieres ver MoneyFlow en este dispositivo.
+            </p>
+          </div>
+          <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-[#16B357] dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-400/25 shrink-0">
+            {theme === 'dark' ? 'Modo oscuro' : 'Modo claro'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => setTheme('light')}
+            className={`mf-tile p-3.5 text-left flex items-center justify-between gap-3 transition-all ${
+              theme === 'light'
+                ? 'ring-2 ring-[#16B357] bg-white dark:bg-[#162B47]'
+                : 'hover:bg-slate-100/80 dark:hover:bg-[#162B47]'
+            }`}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                <Sun className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#0B1F3A] dark:text-white">Modo claro</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  Blanco limpio y azul noche
+                </p>
+              </div>
+            </div>
+            {theme === 'light' && (
+              <CheckCircle2 className="w-5 h-5 text-[#16B357] shrink-0" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTheme('dark')}
+            className={`mf-tile p-3.5 text-left flex items-center justify-between gap-3 transition-all ${
+              theme === 'dark'
+                ? 'ring-2 ring-[#16B357] bg-[#162B47]'
+                : 'hover:bg-slate-100/80 dark:hover:bg-[#162B47]'
+            }`}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-full bg-[#0B1F3A] text-sky-300 flex items-center justify-center shrink-0">
+                <Moon className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#0B1F3A] dark:text-white">Modo oscuro</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  Azul noche profundo
+                </p>
+              </div>
+            </div>
+            {theme === 'dark' && (
+              <CheckCircle2 className="w-5 h-5 text-[#22C55E] shrink-0" />
+            )}
+          </button>
+        </div>
+      </section>
+
       {/* Header & Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
-        <div className="inline-flex items-center gap-1 p-1 bg-white/80 dark:bg-[#0D2118] border border-emerald-950/10 dark:border-emerald-400/15 shadow-xs rounded-xl w-full sm:w-fit">
+        <div className="inline-flex items-center gap-1 p-1 bg-white/80 dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 shadow-xs rounded-xl w-full sm:w-fit">
           <button
             type="button"
             onClick={() => setActiveType('gasto')}
             className={`flex-1 sm:flex-none px-3.5 py-1.5 text-[13px] sm:text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 ${
               activeType === 'gasto'
-                ? 'bg-[#0B3B24] dark:bg-[#166E43] text-white shadow-xs'
-                : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B3B24] dark:hover:text-emerald-200 hover:bg-emerald-950/[0.04] dark:hover:bg-emerald-400/10'
+                ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
+                : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-emerald-200 hover:bg-emerald-950/[0.04] dark:hover:bg-emerald-400/10'
             }`}
           >
             Gastos ({categories.filter((c) => c.type === 'gasto').length})
@@ -298,8 +372,8 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
             onClick={() => setActiveType('ingreso')}
             className={`flex-1 sm:flex-none px-3.5 py-1.5 text-[13px] sm:text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 ${
               activeType === 'ingreso'
-                ? 'bg-[#0B3B24] dark:bg-[#166E43] text-white shadow-xs'
-                : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B3B24] dark:hover:text-emerald-200 hover:bg-emerald-950/[0.04] dark:hover:bg-emerald-400/10'
+                ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
+                : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-emerald-200 hover:bg-emerald-950/[0.04] dark:hover:bg-emerald-400/10'
             }`}
           >
             Ingresos ({categories.filter((c) => c.type === 'ingreso').length})
@@ -309,7 +383,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
         <button
           type="button"
           onClick={openCreateForm}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm sm:text-xs font-bold text-white bg-gradient-to-b from-[#167A4B] to-[#0E5534] hover:from-[#12663F] hover:to-[#0A4127] shadow-xs shadow-emerald-950/20 rounded-xl transition-all whitespace-nowrap shrink-0 w-full sm:w-fit"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm sm:text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#12994A] hover:from-[#16B357] hover:to-[#0F803E] shadow-xs shadow-emerald-950/20 rounded-xl transition-all whitespace-nowrap shrink-0 w-full sm:w-fit"
         >
           <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
           Nueva categoría
@@ -347,7 +421,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
                   placeholder="Ej. Educación, Gimnasio, Bonos"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3.5 py-2 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#0D2118] border border-slate-300 dark:border-emerald-400/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F5132]/25 focus:border-[#0F5132] dark:focus:border-emerald-400"
+                  className="w-full px-3.5 py-2 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#16B357]/25 focus:border-[#16B357] dark:focus:border-emerald-400"
                 />
               </div>
 
@@ -359,7 +433,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
                   id="cat-type"
                   value={type}
                   onChange={(e) => setType(e.target.value as TransactionType)}
-                  className="w-full px-3.5 py-2 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 bg-white dark:bg-[#0D2118] border border-slate-300 dark:border-emerald-400/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F5132]/25 focus:border-[#0F5132] dark:focus:border-emerald-400"
+                  className="w-full px-3.5 py-2 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#16B357]/25 focus:border-[#16B357] dark:focus:border-emerald-400"
                 >
                   <option value="gasto">Gasto</option>
                   <option value="ingreso">Ingreso</option>
@@ -384,7 +458,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
                     placeholder="Sin límite"
                     value={monthlyBudget}
                     onChange={(e) => setMonthlyBudget(e.target.value)}
-                    className="w-full px-3.5 py-2 text-base sm:text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#0D2118] border border-slate-300 dark:border-emerald-400/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F5132]/25 focus:border-[#0F5132] dark:focus:border-emerald-400"
+                    className="w-full px-3.5 py-2 text-base sm:text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#13253D] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#16B357]/25 focus:border-[#16B357] dark:focus:border-emerald-400"
                   />
                 </div>
               )}
@@ -404,7 +478,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
                     aria-label={`Color ${swatch.name}`}
                     className={`w-7 h-7 rounded-md transition-transform ${
                       color.toUpperCase() === swatch.hex.toUpperCase()
-                        ? 'ring-2 ring-offset-2 dark:ring-offset-[#0B1D15] ring-slate-900 dark:ring-emerald-300 scale-105'
+                        ? 'ring-2 ring-offset-2 dark:ring-offset-[#0E1B2E] ring-slate-900 dark:ring-emerald-300 scale-105'
                         : 'hover:scale-105'
                     }`}
                     style={{ backgroundColor: swatch.hex }}
@@ -422,7 +496,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-emerald-400/12">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-white/10">
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
@@ -433,7 +507,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
               <button
                 type="submit"
                 disabled={saving}
-                className="px-4 py-2 text-sm sm:text-xs font-bold text-white bg-[#12663F] hover:bg-[#0D4F30] disabled:opacity-60 rounded-lg whitespace-nowrap"
+                className="px-4 py-2 text-sm sm:text-xs font-bold text-white bg-[#16B357] hover:bg-[#12994A] disabled:opacity-60 rounded-lg whitespace-nowrap"
               >
                 {saving ? 'Guardando...' : editingCat ? 'Guardar cambios' : 'Crear categoría'}
               </button>
@@ -444,9 +518,9 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
 
       {/* Categories List (Ultra-compact single-row alignment on mobile & desktop) */}
       <section className="mf-card overflow-hidden">
-        <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-emerald-950/[0.08] dark:border-emerald-400/15 bg-gradient-to-r from-[#F6FAF7] to-white dark:from-[#0E241A] dark:to-[#0B1D15] flex items-center justify-between">
+        <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200/80 dark:border-white/10 bg-gradient-to-r from-[#F6F8FC] to-white dark:from-[#0E241A] dark:to-[#0E1B2E] flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-white dark:bg-emerald-500/15 border border-emerald-900/12 dark:border-emerald-400/20 shadow-2xs text-[#0F5A36] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-white dark:bg-emerald-500/15 border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <Tags className="w-4 h-4" />
             </span>
             <div className="min-w-0">
@@ -471,14 +545,14 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
             <button
               type="button"
               onClick={openCreateForm}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm sm:text-xs font-bold text-white bg-gradient-to-b from-[#167A4B] to-[#0E5534] hover:from-[#12663F] hover:to-[#0A4127] shadow-xs shadow-emerald-950/20 rounded-xl"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm sm:text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#12994A] hover:from-[#16B357] hover:to-[#0F803E] shadow-xs shadow-emerald-950/20 rounded-xl"
             >
               <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               Nueva categoría
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-emerald-950/[0.06] dark:divide-emerald-400/10">
+          <div className="divide-y divide-slate-100 dark:divide-white/8">
             {visibleCategories.map((cat) => {
               const stats = statsByCategory.get(cat.id) ?? { monthTotal: 0, totalCount: 0 };
               const isConfirming = confirmDeleteId === cat.id;
@@ -495,7 +569,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className="w-3.5 h-3.5 rounded-full ring-2 ring-white dark:ring-[#0B1D15] shadow-xs shrink-0"
+                      className="w-3.5 h-3.5 rounded-full ring-2 ring-white dark:ring-[#0E1B2E] shadow-xs shrink-0"
                       style={{ backgroundColor: cat.color }}
                       aria-hidden="true"
                     />
@@ -597,7 +671,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
       {/* Workspace Currency Preferences */}
       <section className="mf-card p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-8 h-8 rounded-xl bg-[#EEF6F1] dark:bg-emerald-500/15 border border-emerald-900/10 dark:border-emerald-400/20 text-[#0F5A36] dark:text-emerald-300 flex items-center justify-center shrink-0">
+          <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
             <Globe className="w-4 h-4" />
           </span>
           <div className="min-w-0">
@@ -614,7 +688,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
           value={currency}
           disabled={savingCurrency}
           onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
-          className="px-3.5 py-2 text-base sm:text-sm font-semibold sm:font-medium text-slate-900 dark:text-slate-100 bg-[#F5F9F6] dark:bg-[#0D2118] border border-emerald-950/15 dark:border-emerald-400/20 rounded-xl focus:bg-white dark:focus:bg-[#10291E] focus:outline-none focus:ring-2 focus:ring-[#0F5132]/25 focus:border-[#0F5132] dark:focus:border-emerald-400 w-full sm:w-64 transition-colors"
+          className="px-3.5 py-2 text-base sm:text-sm font-semibold sm:font-medium text-slate-900 dark:text-slate-100 bg-[#F5F9F6] dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-xl focus:bg-white dark:focus:bg-[#162B47] focus:outline-none focus:ring-2 focus:ring-[#16B357]/25 focus:border-[#16B357] dark:focus:border-emerald-400 w-full sm:w-64 transition-colors"
         >
           {CURRENCIES.map((c) => (
             <option key={c.code} value={c.code}>
@@ -631,7 +705,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-[#EEF6F1] dark:bg-emerald-500/15 border border-emerald-900/10 dark:border-emerald-400/20 text-[#0F5A36] dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+            <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
               <HardDriveDownload className="w-4 h-4" />
             </span>
             <div className="min-w-0">
@@ -657,7 +731,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
             <button
               type="button"
               onClick={handleExportBackup}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-sm sm:text-xs font-bold text-white bg-gradient-to-b from-[#167A4B] to-[#0E5534] hover:from-[#12663F] hover:to-[#0A4127] shadow-xs shadow-emerald-950/20 rounded-xl transition-all whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-sm sm:text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#12994A] hover:from-[#16B357] hover:to-[#0F803E] shadow-xs shadow-emerald-950/20 rounded-xl transition-all whitespace-nowrap"
             >
               <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               Exportar respaldo JSON
@@ -674,16 +748,16 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
               type="button"
               disabled={importing}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-sm sm:text-xs font-bold sm:font-semibold text-[#0B3B24] dark:text-emerald-200 bg-[#F3F8F5] dark:bg-[#10291E] border border-emerald-900/15 dark:border-emerald-400/20 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 hover:border-emerald-800/30 disabled:opacity-60 rounded-xl transition-all whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-sm sm:text-xs font-bold sm:font-semibold text-[#0B1F3A] dark:text-emerald-200 bg-[#F6F8FC] dark:bg-[#162B47] border border-slate-200 dark:border-white/12 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 hover:border-emerald-800/30 disabled:opacity-60 rounded-xl transition-all whitespace-nowrap"
             >
-              <Upload className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#12663F] dark:text-emerald-400" />
+              <Upload className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#16B357] dark:text-emerald-400" />
               Importar respaldo JSON
             </button>
           </div>
         </div>
 
         {exportSummary && (
-          <div className="px-3.5 py-2.5 text-[13px] sm:text-xs font-semibold sm:font-normal text-emerald-950 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-400/25 rounded-lg flex items-start justify-between gap-3">
+          <div className="px-3.5 py-2.5 text-[13px] sm:text-xs font-semibold sm:font-normal text-emerald-950 dark:text-emerald-200 bg-emerald-50 dark:bg-[#13253D] border border-emerald-200 dark:border-white/15 rounded-lg flex items-start justify-between gap-3">
             <span>{exportSummary}</span>
             <button
               type="button"
@@ -712,7 +786,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
         )}
 
         {pendingImport && (
-          <div className="p-3.5 bg-[#F4F8F5] dark:bg-[#0F261B] border border-emerald-950/15 dark:border-emerald-400/20 rounded-lg space-y-2.5">
+          <div className="p-3.5 bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-lg space-y-2.5">
             <div>
               <p className="text-sm sm:text-xs font-bold text-slate-900 dark:text-slate-100">
                 Vista previa del respaldo: {pendingImport.fileName}
@@ -738,7 +812,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
                 type="button"
                 disabled={importing}
                 onClick={handleConfirmImport}
-                className="px-4 py-2 text-sm sm:text-xs font-bold text-white bg-[#12663F] hover:bg-[#0D4F30] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap"
+                className="px-4 py-2 text-sm sm:text-xs font-bold text-white bg-[#16B357] hover:bg-[#12994A] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap"
               >
                 {importing ? 'Importando respaldo...' : 'Confirmar importación'}
               </button>
@@ -755,7 +829,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
         )}
 
         {importReport && (
-          <div className="px-3.5 py-2.5 text-[13px] sm:text-xs text-emerald-950 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-400/25 rounded-lg space-y-1">
+          <div className="px-3.5 py-2.5 text-[13px] sm:text-xs text-emerald-950 dark:text-emerald-200 bg-emerald-50 dark:bg-[#13253D] border border-emerald-200 dark:border-white/15 rounded-lg space-y-1">
             <div className="flex items-center justify-between gap-3">
               <p className="font-bold">Importación completada correctamente</p>
               <button

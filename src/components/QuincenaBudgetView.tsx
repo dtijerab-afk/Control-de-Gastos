@@ -675,7 +675,7 @@ export function QuincenaBudgetView({
                   </div>
 
                   {isEditing && (
-                    <div className="mt-3 ml-0 sm:ml-13 p-3 rounded-2xl bg-[#F2F6FA] dark:bg-[#08172B] border border-slate-200 dark:border-white/10 space-y-2.5">
+                    <div className="mt-3 ml-0 sm:ml-13 p-3 rounded-2xl bg-[#F5F7FB] dark:bg-[#08172B] border border-slate-200 dark:border-white/10 space-y-2.5">
                       <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
                         <input
                           type="checkbox"

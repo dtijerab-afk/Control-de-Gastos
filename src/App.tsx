@@ -175,7 +175,7 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#F2F6FA] dark:bg-[#061120] flex items-center justify-center">
+      <div className="min-h-screen bg-[#F5F7FB] dark:bg-[#060E1A] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <BrandLogo size="md" tone={isDark ? 'light' : 'dark'} />
           <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
@@ -365,7 +365,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F2F6FA] dark:bg-[#061120]">
+    <div className="min-h-screen flex bg-[#F5F7FB] dark:bg-[#060E1A]">
       {/* Desktop Fixed Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {sidebarContent}
@@ -550,13 +550,13 @@ export default function App() {
                 )}
               </div>
 
-              {/* Theme Toggle (desktop & tablet; mobile users also have it in drawer) */}
+              {/* Theme Toggle — always visible on mobile and desktop */}
               <button
                 type="button"
                 onClick={toggleTheme}
                 aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                title={isDark ? 'Modo claro' : 'Modo oscuro'}
-                className="hidden sm:flex w-9 h-9 items-center justify-center rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100/90 dark:bg-[#0D2342] text-[#0B1F3A] dark:text-amber-300 hover:bg-slate-200/70 transition-all shrink-0"
+                title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                className="w-9 h-9 flex items-center justify-center rounded-xl border border-white/15 sm:border-slate-200 sm:dark:border-white/15 bg-white/10 sm:bg-slate-100/90 sm:dark:bg-[#13253D] text-amber-300 sm:text-[#0B1F3A] sm:dark:text-amber-300 hover:bg-white/20 sm:hover:bg-slate-200/70 transition-all shrink-0"
               >
                 {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
@@ -564,11 +564,10 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleOpenNew}
-                className="inline-flex items-center justify-center gap-1 sm:gap-2 px-2.5 sm:px-4 h-9 sm:h-auto sm:py-2 text-[13px] sm:text-sm font-bold sm:font-semibold text-white bg-gradient-to-b from-[#22C55E] to-[#16A34A] hover:from-[#1EB354] hover:to-[#138F41] active:scale-[0.98] rounded-xl shadow-[0_2px_8px_rgba(22,179,87,0.3)] transition-all whitespace-nowrap shrink-0"
+                className="hidden sm:inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-gradient-to-b from-[#22C55E] to-[#16A34A] hover:from-[#1EB354] hover:to-[#138F41] active:scale-[0.98] rounded-xl shadow-[0_2px_8px_rgba(22,179,87,0.3)] transition-all whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4 shrink-0" />
-                <span className="hidden sm:inline">Nuevo movimiento</span>
-                <span className="sm:hidden">Nuevo</span>
+                <span>Nuevo movimiento</span>
               </button>
             </div>
           </div>
@@ -735,7 +734,7 @@ export default function App() {
               type="button"
               onClick={handleOpenNew}
               aria-label="Registrar nuevo movimiento"
-              className="-mt-6 w-14 h-14 rounded-full bg-gradient-to-b from-[#22C55E] to-[#16A34A] text-white shadow-[0_6px_20px_rgba(22,179,87,0.45)] border-4 border-[#F2F6FA] dark:border-[#061120] flex items-center justify-center active:scale-95 transition-transform"
+              className="-mt-6 w-14 h-14 rounded-full bg-gradient-to-b from-[#22C55E] to-[#16A34A] text-white shadow-[0_6px_20px_rgba(22,179,87,0.45)] border-4 border-[#F5F7FB] dark:border-[#060E1A] flex items-center justify-center active:scale-95 transition-transform"
             >
               <Plus className="w-7 h-7 stroke-[2.5]" />
             </button>

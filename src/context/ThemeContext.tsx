@@ -35,7 +35,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (theme === 'dark') {
       root.classList.add('dark');
       root.style.colorScheme = 'dark';
-      metaThemeColor?.setAttribute('content', '#061120');
+      metaThemeColor?.setAttribute('content', '#060E1A');
     } else {
       root.classList.remove('dark');
       root.style.colorScheme = 'light';

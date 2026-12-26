@@ -2,11 +2,15 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
+  BarChart2,
   BarChart3,
   CalendarClock,
   CalendarRange,
   CheckCircle2,
+  ChevronRight,
   Copy,
   CreditCard,
   Landmark,
@@ -366,7 +370,7 @@ export function OverviewView({
       {/* HERO MIDNIGHT NAVY DECISION CARD (5-second answer) */}
       <section
         aria-label="Pantalla de decisión financiera"
-        className="rounded-3xl bg-gradient-to-br from-[#09182D] via-[#0D2342] to-[#0B1F3A] text-white p-4 sm:p-6 shadow-[0_14px_40px_rgba(9,24,45,0.22)] space-y-4 sm:space-y-5"
+        className="rounded-3xl bg-gradient-to-br from-[#08172C] via-[#0B1F3A] to-[#0D2545] text-white p-4 sm:p-6 shadow-[0_14px_40px_rgba(9,24,45,0.24)] space-y-4 sm:space-y-5"
       >
         {/* Greeting + Period Switcher */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -379,18 +383,20 @@ export function OverviewView({
               Hola, {firstName}
             </h2>
             <p className="text-xs text-slate-300 mt-0.5">
-              En 5 segundos: tu disponible real, qué vence pronto y si puedes gastar hoy.
+              {selectedQuincena === 'all'
+                ? 'Tu salud financiera este mes'
+                : `Tu salud financiera · ${selectedQuincena}ª Quincena`}
             </p>
           </div>
 
-          <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 bg-white/10 border border-white/10 rounded-xl w-full sm:w-fit shrink-0">
+          <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 bg-white/10 border border-white/10 rounded-full w-full sm:w-fit shrink-0">
             <button
               type="button"
               onClick={() => {
                 onChangeQuincena(1);
                 setConfirmingCopy(false);
               }}
-              className={`px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
+              className={`px-2.5 sm:px-3.5 py-1.5 text-xs font-bold rounded-full transition-all whitespace-nowrap ${
                 selectedQuincena === 1
                   ? 'bg-[#16B357] text-white shadow-xs'
                   : 'text-slate-300 hover:text-white'
@@ -404,7 +410,7 @@ export function OverviewView({
                 onChangeQuincena(2);
                 setConfirmingCopy(false);
               }}
-              className={`px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
+              className={`px-2.5 sm:px-3.5 py-1.5 text-xs font-bold rounded-full transition-all whitespace-nowrap ${
                 selectedQuincena === 2
                   ? 'bg-[#16B357] text-white shadow-xs'
                   : 'text-slate-300 hover:text-white'
@@ -418,7 +424,7 @@ export function OverviewView({
                 onChangeQuincena('all');
                 setConfirmingCopy(false);
               }}
-              className={`px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
+              className={`px-2.5 sm:px-3.5 py-1.5 text-xs font-bold rounded-full transition-all whitespace-nowrap ${
                 selectedQuincena === 'all'
                   ? 'bg-[#16B357] text-white shadow-xs'
                   : 'text-slate-300 hover:text-white'
@@ -431,7 +437,7 @@ export function OverviewView({
 
         {/* Gauge + 3 KPIs | Interactive "¿Puedo hacer este gasto?" */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-center">
-          {/* Left: Gauge + Floating KPIs */}
+          {/* Left: Gauge + Screen-1 Vertical Floating KPI Tiles */}
           <div className="lg:col-span-7 flex flex-col gap-3.5">
             <div className="pt-1">
               <BudgetGaugeArc
@@ -447,47 +453,50 @@ export function OverviewView({
             </div>
 
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <div className="rounded-2xl bg-white/[0.96] dark:bg-[#0C1C31] px-2.5 sm:px-3.5 py-2.5 text-[#0B1F3A] dark:text-white shadow-md">
+              <div className="bg-white dark:bg-[#11243E] rounded-2xl py-3 px-2 sm:px-3.5 text-center shadow-lg border border-white/80 dark:border-white/10 flex flex-col items-center gap-0.5">
+                <ArrowDown className="w-4 h-4 text-[#16B357]" aria-hidden="true" />
                 <p className="text-[10.5px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
                   Ingresos
                 </p>
                 {loadingData ? (
-                  <div className="h-5 w-16 bg-slate-200 dark:bg-white/10 rounded animate-pulse mt-1" />
+                  <div className="h-5 w-14 bg-slate-200 dark:bg-white/10 rounded animate-pulse mt-0.5" />
                 ) : (
-                  <p className="text-[12.5px] min-[400px]:text-sm sm:text-base font-mono font-bold text-[#16B357] dark:text-emerald-400 tabular-nums truncate mt-0.5">
-                    +{formatCompactCurrency(kpis.income, currency)}
+                  <p className="text-[12.5px] min-[400px]:text-sm sm:text-base font-mono font-bold text-[#0B1F3A] dark:text-white tabular-nums truncate w-full">
+                    {formatCompactCurrency(kpis.income, currency)}
                   </p>
                 )}
               </div>
 
-              <div className="rounded-2xl bg-white/[0.96] dark:bg-[#0C1C31] px-2.5 sm:px-3.5 py-2.5 text-[#0B1F3A] dark:text-white shadow-md">
+              <div className="bg-white dark:bg-[#11243E] rounded-2xl py-3 px-2 sm:px-3.5 text-center shadow-lg border border-white/80 dark:border-white/10 flex flex-col items-center gap-0.5">
+                <ArrowUp className="w-4 h-4 text-rose-500" aria-hidden="true" />
                 <p className="text-[10.5px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
                   Gastos
                 </p>
                 {loadingData ? (
-                  <div className="h-5 w-16 bg-slate-200 dark:bg-white/10 rounded animate-pulse mt-1" />
+                  <div className="h-5 w-14 bg-slate-200 dark:bg-white/10 rounded animate-pulse mt-0.5" />
                 ) : (
-                  <p className="text-[12.5px] min-[400px]:text-sm sm:text-base font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums truncate mt-0.5">
-                    −{formatCompactCurrency(kpis.expense, currency)}
+                  <p className="text-[12.5px] min-[400px]:text-sm sm:text-base font-mono font-bold text-[#0B1F3A] dark:text-white tabular-nums truncate w-full">
+                    {formatCompactCurrency(kpis.expense, currency)}
                   </p>
                 )}
               </div>
 
-              <div className="rounded-2xl bg-white/[0.96] dark:bg-[#0C1C31] px-2.5 sm:px-3.5 py-2.5 text-[#0B1F3A] dark:text-white shadow-md">
-                <p className="text-[10.5px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+              <div className="bg-white dark:bg-[#11243E] rounded-2xl py-3 px-2 sm:px-3.5 text-center shadow-lg border border-white/80 dark:border-white/10 flex flex-col items-center gap-0.5">
+                <BarChart2 className="w-4 h-4 text-blue-600 dark:text-sky-400" aria-hidden="true" />
+                <p className="text-[10.5px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate w-full">
                   {selectedQuincena === 'all' ? 'Disponible' : 'Libre en Q'}
                 </p>
                 {loadingData ? (
-                  <div className="h-5 w-16 bg-slate-200 dark:bg-white/10 rounded animate-pulse mt-1" />
+                  <div className="h-5 w-14 bg-slate-200 dark:bg-white/10 rounded animate-pulse mt-0.5" />
                 ) : (
                   <p
-                    className={`text-[12.5px] min-[400px]:text-sm sm:text-base font-mono font-bold tabular-nums truncate mt-0.5 ${
+                    className={`text-[12.5px] min-[400px]:text-sm sm:text-base font-mono font-bold tabular-nums truncate w-full ${
                       heroAvailable < 0
                         ? 'text-rose-600 dark:text-rose-400'
                         : 'text-[#0B1F3A] dark:text-white'
                     }`}
                   >
-                    {heroAvailable >= 0 ? '+' : '−'}
+                    {heroAvailable < 0 ? '−' : ''}
                     {formatCompactCurrency(Math.abs(heroAvailable), currency)}
                   </p>
                 )}
@@ -521,7 +530,7 @@ export function OverviewView({
                 onChange={(e) => setCheckAmountInput(e.target.value)}
                 placeholder="Ej. 85000"
                 aria-label="Monto a evaluar antes de gastar"
-                className="w-full pl-12 pr-3 py-2.5 text-sm font-mono font-bold tabular-nums bg-[#061120]/70 border border-white/15 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#22C55E]/50"
+                className="w-full pl-12 pr-3 py-2.5 text-sm font-mono font-bold tabular-nums bg-[#060E1A]/75 border border-white/15 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#22C55E]/50"
               />
             </div>
 
@@ -842,13 +851,18 @@ export function OverviewView({
                         ? 'bg-amber-500'
                         : 'bg-[#16B357]';
                   return (
-                    <div key={row.categoryId} className="flex items-center gap-3">
+                    <button
+                      key={row.categoryId}
+                      type="button"
+                      onClick={() => onNavigate('presupuesto')}
+                      className="w-full flex items-center gap-3 text-left rounded-2xl p-1.5 -mx-1.5 hover:bg-[#F5F7FB] dark:hover:bg-[#13253D]/70 transition-colors group"
+                    >
                       <span
                         className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${visual.bgLight} ${visual.bgDark} ${visual.iconColor}`}
                       >
                         <Icon className="w-4 h-4" />
                       </span>
-                      <div className="flex-1 min-w-0 space-y-1">
+                      <div className="flex-1 min-w-0 space-y-1.5">
                         <div className="flex items-baseline justify-between gap-2 text-xs">
                           <span className="font-bold text-[#0B1F3A] dark:text-slate-100 truncate">
                             {row.name}
@@ -868,14 +882,15 @@ export function OverviewView({
                               : ' sin tope'}
                           </span>
                         </div>
-                        <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                        <div className="h-2.5 w-full rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${barColor}`}
                             style={{ width: `${row.planned > 0 ? Math.min(100, row.pct) : 0}%` }}
                           />
                         </div>
                       </div>
-                    </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#0B1F3A] dark:group-hover:text-slate-200 transition-colors shrink-0" />
+                    </button>
                   );
                 })}
               </div>
@@ -919,13 +934,13 @@ export function OverviewView({
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3 pt-2 border-t border-slate-200/70 dark:border-white/10">
-          <div>
+          <div className="mf-tile p-3">
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Ingresos</p>
             <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-[#16B357] dark:text-emerald-400 mt-0.5 truncate">
               +{formatCurrency(zeroCashFlow.monthlyIncome, currency)}
             </p>
           </div>
-          <div>
+          <div className="mf-tile p-3">
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Gastos fijos</p>
             <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-[#0B1F3A] dark:text-slate-100 mt-0.5 truncate">
               −{formatCurrency(zeroCashFlow.fixedTotal, currency)}
@@ -936,7 +951,7 @@ export function OverviewView({
               </p>
             )}
           </div>
-          <div>
+          <div className="mf-tile p-3">
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Cuotas deudas</p>
             <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-rose-600 dark:text-rose-400 mt-0.5 truncate">
               −{formatCurrency(zeroCashFlow.debtMonthlyPayments, currency)}
@@ -947,7 +962,7 @@ export function OverviewView({
               </p>
             )}
           </div>
-          <div>
+          <div className="mf-tile p-3">
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Por quincena libre</p>
             <p className="text-xs font-mono font-semibold tabular-nums text-slate-700 dark:text-slate-300 mt-0.5">
               1ª Q: {formatCurrency(zeroCashFlow.q1Free, currency)}
@@ -956,7 +971,13 @@ export function OverviewView({
               2ª Q: {formatCurrency(zeroCashFlow.q2Free, currency)}
             </p>
           </div>
-          <div className="col-span-2 lg:col-span-1 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-200/70 dark:border-white/10">
+          <div
+            className={`col-span-2 lg:col-span-1 mf-tile p-3 ${
+              zeroCashFlow.freeCashFlow < 0
+                ? 'bg-rose-50/90 dark:bg-rose-500/12 border-rose-200/80 dark:border-rose-500/30'
+                : 'bg-emerald-50/80 dark:bg-emerald-500/12 border-emerald-200/80 dark:border-emerald-500/30'
+            }`}
+          >
             <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Libre real</p>
             <p
               className={`text-base sm:text-lg font-mono font-bold tabular-nums mt-0.5 truncate ${

@@ -280,7 +280,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
     <div className="space-y-4 sm:space-y-5">
       {/* Real Data Context Strip */}
       <section className="mf-card grid grid-cols-2 lg:grid-cols-4 overflow-hidden">
-        <div className="p-3 sm:p-4 border-b border-r border-emerald-950/[0.08] dark:border-emerald-400/12 lg:border-b-0">
+        <div className="p-3 sm:p-4 border-b border-r border-slate-200/80 dark:border-white/10 lg:border-b-0">
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             Libre real ({formatMonthLabel(selectedMonth)})
           </p>
@@ -299,7 +299,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
           </p>
         </div>
 
-        <div className="p-3 sm:p-4 border-b lg:border-b-0 lg:border-r border-emerald-950/[0.08] dark:border-emerald-400/12">
+        <div className="p-3 sm:p-4 border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/10">
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             Quema mensual en intereses
           </p>
@@ -311,7 +311,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
           </p>
         </div>
 
-        <div className="p-3 sm:p-4 border-r border-emerald-950/[0.08] dark:border-emerald-400/12">
+        <div className="p-3 sm:p-4 border-r border-slate-200/80 dark:border-white/10">
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             Potencial recorte rápido
           </p>
@@ -338,7 +338,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
 
       {/* BLOCK 1: Instant Local Radiografía de Fugas y Presión Financiera */}
       <section className="mf-card overflow-hidden">
-        <div className="px-4 sm:px-5 py-3.5 border-b border-emerald-950/[0.08] dark:border-emerald-400/12 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200/80 dark:border-amber-400/25 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
               <Flame className="w-4 h-4" />
@@ -381,7 +381,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
 
         <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-3.5">
           {/* Gastos Hormiga */}
-          <div className="p-3.5 rounded-xl bg-[#FAFCFA] dark:bg-[#0D2118] border border-emerald-950/[0.08] dark:border-emerald-400/15 space-y-2">
+          <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                 <Scissors className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
@@ -412,7 +412,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
           </div>
 
           {/* Comercios repetidos (90 días) */}
-          <div className="p-3.5 rounded-xl bg-[#FAFCFA] dark:bg-[#0D2118] border border-emerald-950/[0.08] dark:border-emerald-400/15 space-y-2">
+          <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 space-y-2">
             <p className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
               <ShieldAlert className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
               Comercios / cargos repetidos (3 meses)
@@ -438,7 +438,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
           </div>
 
           {/* Alzas vs promedio 3 meses */}
-          <div className="p-3.5 rounded-xl bg-[#FAFCFA] dark:bg-[#0D2118] border border-emerald-950/[0.08] dark:border-emerald-400/15 space-y-2">
+          <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 space-y-2">
             <p className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
               Categorías disparadas (+15% vs promedio)
@@ -467,9 +467,9 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
 
       {/* BLOCK 2: Plan de Choque 30/90 Días (Gemini + Persisted Checklist) */}
       <section className="mf-card overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-emerald-950/[0.08] dark:border-emerald-400/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 border border-emerald-300/60 dark:border-emerald-400/30 text-[#0B3B24] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 border border-emerald-300/60 dark:border-emerald-400/30 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <Sparkles className="w-5 h-5" />
             </span>
             <div className="min-w-0">
@@ -486,7 +486,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
 
         <form
           onSubmit={handleGenerateShockPlan}
-          className="px-4 sm:px-5 py-3.5 bg-[#F6FAF7] dark:bg-[#0A1A13] border-b border-emerald-950/[0.08] dark:border-emerald-400/12 flex flex-col lg:flex-row lg:items-end gap-3"
+          className="px-4 sm:px-5 py-3.5 bg-[#F6F8FC] dark:bg-[#0B1729] border-b border-slate-200/80 dark:border-white/10 flex flex-col lg:flex-row lg:items-end gap-3"
         >
           <div className="flex-1 min-w-0">
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -495,7 +495,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
             <select
               value={goalType}
               onChange={(e) => setGoalType(e.target.value as ShockPlanGoalType)}
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D2118] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl text-slate-900 dark:text-slate-100"
+              className="w-full px-3 py-2 text-sm bg-white dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
             >
               <option value="debt_freedom">Salir de deudas lo más rápido posible</option>
               <option value="reduce_fast">Bajar gastos variables al máximo en 30 días</option>
@@ -515,7 +515,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
               placeholder="Ej. 500000"
               value={targetCutInput}
               onChange={(e) => setTargetCutInput(e.target.value)}
-              className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0D2118] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl text-slate-900 dark:text-slate-100"
+              className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
             />
           </div>
 
@@ -530,7 +530,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                 placeholder="Ej. Liberar $600.000 para pagar tarjeta Nu"
                 value={customGoalInput}
                 onChange={(e) => setCustomGoalInput(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D2118] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl text-slate-900 dark:text-slate-100"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
               />
             </div>
           )}
@@ -538,7 +538,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
           <button
             type="submit"
             disabled={loadingPlan}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold text-white bg-gradient-to-b from-[#157548] to-[#0F5A36] hover:from-[#12663F] hover:to-[#0B472A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#041A10] disabled:opacity-60 rounded-xl shadow-xs whitespace-nowrap shrink-0 h-[38px]"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] hover:from-[#16B357] hover:to-[#12994A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] disabled:opacity-60 rounded-xl shadow-xs whitespace-nowrap shrink-0 h-[38px]"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingPlan ? 'animate-spin' : ''}`} />
             {loadingPlan
@@ -557,7 +557,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
             </div>
           )}
           {planFeedback && (
-            <div className="px-3.5 py-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-400/25 rounded-xl flex items-center justify-between gap-2">
+            <div className="px-3.5 py-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-white/15 rounded-xl flex items-center justify-between gap-2">
               <span>{planFeedback}</span>
               <button
                 type="button"
@@ -578,9 +578,9 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
 
           {shockPlan && !loadingPlan && (
             <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-[#F4F9F5] dark:bg-[#0D2118] border border-emerald-900/12 dark:border-emerald-400/20 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="p-4 rounded-xl bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/12 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="space-y-1 min-w-0">
-                  <p className="text-sm sm:text-base font-bold text-[#0B3B24] dark:text-emerald-200 font-display">
+                  <p className="text-sm sm:text-base font-bold text-[#0B1F3A] dark:text-emerald-200 font-display">
                     {shockPlan.title}
                   </p>
                   <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
@@ -588,14 +588,14 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3 shrink-0">
-                  <div className="px-3 py-2 rounded-xl bg-white dark:bg-[#0B1D15] border border-emerald-950/10 dark:border-emerald-400/20">
+                  <div className="px-3 py-2 rounded-xl bg-white dark:bg-[#0E1B2E] border border-slate-200/80 dark:border-white/12">
                     <p className="text-[11px] font-semibold text-slate-500">Libera al mes</p>
                     <p className="text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400">
                       +{formatCurrency(shockPlan.estimatedMonthlyFreedom || 0, currency)}
                     </p>
                   </div>
                   {shockPlan.weeklyVariableCap > 0 && (
-                    <div className="px-3 py-2 rounded-xl bg-white dark:bg-[#0B1D15] border border-emerald-950/10 dark:border-emerald-400/20">
+                    <div className="px-3 py-2 rounded-xl bg-white dark:bg-[#0E1B2E] border border-slate-200/80 dark:border-white/12">
                       <p className="text-[11px] font-semibold text-slate-500">Tope semanal variable</p>
                       <p className="text-sm font-mono font-bold text-slate-900 dark:text-slate-100">
                         {formatCurrency(shockPlan.weeklyVariableCap, currency)}
@@ -603,7 +603,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                     </div>
                   )}
                   {shockPlan.projectedMonthsSaved > 0 && (
-                    <div className="px-3 py-2 rounded-xl bg-white dark:bg-[#0B1D15] border border-emerald-950/10 dark:border-emerald-400/20">
+                    <div className="px-3 py-2 rounded-xl bg-white dark:bg-[#0E1B2E] border border-slate-200/80 dark:border-white/12">
                       <p className="text-[11px] font-semibold text-slate-500">Deuda más rápida</p>
                       <p className="text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400">
                         −{shockPlan.projectedMonthsSaved} meses
@@ -624,7 +624,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                       return (
                         <div
                           key={key}
-                          className="p-3.5 rounded-xl bg-white dark:bg-[#0D2118] border border-emerald-950/[0.08] dark:border-emerald-400/15 space-y-2"
+                          className="p-3.5 rounded-xl bg-white dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 space-y-2"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
@@ -636,7 +636,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                                 {formatCurrency(cut.targetMonthly, currency)} /mes
                               </p>
                             </div>
-                            <span className="px-2 py-0.5 text-[11px] font-mono font-bold rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-400/25 shrink-0">
+                            <span className="px-2 py-0.5 text-[11px] font-mono font-bold rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-white/15 shrink-0">
                               −{formatCurrency(cut.monthlySavings, currency)}
                             </span>
                           </div>
@@ -654,7 +654,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                                   cut.targetMonthly
                                 )
                               }
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-[#0B3B24] dark:text-emerald-200 bg-[#F2F7F4] dark:bg-[#122D20] hover:bg-emerald-100/80 dark:hover:bg-[#1A3F2D] border border-emerald-900/15 dark:border-emerald-400/20 rounded-lg"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-[#0B1F3A] dark:text-emerald-200 bg-[#F6F8FC] dark:bg-[#122D20] hover:bg-emerald-100/80 dark:hover:bg-[#1A3F2D] border border-slate-200 dark:border-white/12 rounded-lg"
                             >
                               {applyingBudgetKey === key
                                 ? 'Aplicando...'
@@ -677,7 +677,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                     {shockPlan.debtAttackSteps.map((step) => (
                       <div
                         key={`${step.rank}-${step.debtName}`}
-                        className="p-3 rounded-xl bg-white dark:bg-[#0D2118] border border-emerald-950/[0.08] dark:border-emerald-400/15 space-y-1"
+                        className="p-3 rounded-xl bg-white dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 space-y-1"
                       >
                         <p className="text-xs font-bold text-rose-700 dark:text-rose-400">
                           #{step.rank} · {step.debtName}
@@ -702,7 +702,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                     Checklist de ejecución (30 días) —{' '}
                     {completedSteps.length}/{shockPlan.thirtyDayChecklist.length} completados
                   </h3>
-                  <div className="divide-y divide-emerald-950/[0.06] dark:divide-emerald-400/10 border border-emerald-950/[0.08] dark:border-emerald-400/15 rounded-xl overflow-hidden">
+                  <div className="divide-y divide-slate-100 dark:divide-white/8 border border-slate-200/80 dark:border-white/10 rounded-xl overflow-hidden">
                     {shockPlan.thirtyDayChecklist.map((task, idx) => {
                       const taskId = task.id || `step_${idx}`;
                       const done = completedSteps.includes(taskId);
@@ -712,14 +712,14 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                           className={`p-3 flex items-start gap-3 cursor-pointer transition-colors ${
                             done
                               ? 'bg-emerald-50/50 dark:bg-emerald-950/25'
-                              : 'bg-white dark:bg-[#0B1D15] hover:bg-[#F6FAF7] dark:hover:bg-[#0F261B]'
+                              : 'bg-white dark:bg-[#0E1B2E] hover:bg-[#F6F8FC] dark:hover:bg-[#13253D]'
                           }`}
                         >
                           <input
                             type="checkbox"
                             checked={done}
                             onChange={() => handleToggleChecklistStep(taskId)}
-                            className="mt-1 rounded border-emerald-900/30 text-[#0F5A36] focus:ring-emerald-600/40 shrink-0"
+                            className="mt-1 rounded border-emerald-900/30 text-[#0B1F3A] focus:ring-emerald-600/40 shrink-0"
                           />
                           <div className="flex-1 min-w-0">
                             <p
@@ -753,9 +753,9 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
 
       {/* BLOCK 3: Diagnóstico Inteligente del Mes (Persisted) */}
       <section className="mf-card overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-emerald-950/[0.08] dark:border-emerald-400/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-[#EEF6F1] dark:bg-emerald-500/15 border border-emerald-900/10 dark:border-emerald-400/20 text-[#0F5A36] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <BrainCircuit className="w-5 h-5" />
             </span>
             <div className="min-w-0">
@@ -774,7 +774,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
             type="button"
             disabled={loadingInsights}
             onClick={handleGenerateInsights}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold text-white bg-gradient-to-b from-[#157548] to-[#0F5A36] hover:from-[#12663F] hover:to-[#0B472A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#041A10] disabled:opacity-60 rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] hover:from-[#16B357] hover:to-[#12994A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] disabled:opacity-60 rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingInsights ? 'animate-spin' : ''}`} />
             {loadingInsights
@@ -814,8 +814,8 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
 
           {insights && !loadingInsights && (
             <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-[#F4F9F5] dark:bg-[#0D2118] border border-emerald-900/10 dark:border-emerald-400/15 space-y-1.5">
-                <p className="text-sm sm:text-base font-bold text-[#0B3B24] dark:text-emerald-200 font-display">
+              <div className="p-4 rounded-xl bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/75 dark:border-white/10 space-y-1.5">
+                <p className="text-sm sm:text-base font-bold text-[#0B1F3A] dark:text-emerald-200 font-display">
                   {insights.headline}
                 </p>
                 <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
@@ -853,10 +853,10 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                     return (
                       <div
                         key={`${act.title}-${idx}`}
-                        className="p-3.5 rounded-xl bg-white dark:bg-[#0D2118] border border-emerald-950/[0.08] dark:border-emerald-400/15 space-y-1.5"
+                        className="p-3.5 rounded-xl bg-white dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 space-y-1.5"
                       >
                         <div className="flex items-start gap-2.5">
-                          <span className="w-7 h-7 rounded-lg bg-[#EEF6F1] dark:bg-emerald-500/15 text-[#0F5A36] dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+                          <span className="w-7 h-7 rounded-lg bg-[#EEF2F7] dark:bg-emerald-500/15 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
                             <Icon className="w-3.5 h-3.5" />
                           </span>
                           <div className="min-w-0">
@@ -864,7 +864,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                               {act.title}
                             </p>
                             {act.impactLabel && (
-                              <p className="text-[11px] font-bold text-[#12663F] dark:text-emerald-400 mt-0.5">
+                              <p className="text-[11px] font-bold text-[#16B357] dark:text-emerald-400 mt-0.5">
                                 {act.impactLabel}
                               </p>
                             )}
@@ -881,7 +881,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {insights.debtStrategy && (
-                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#0D2118] border border-emerald-950/[0.08] dark:border-emerald-400/15 space-y-1">
+                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 space-y-1">
                     <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
                       <TrendingUp className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                       <span>Estrategia de deudas</span>
@@ -893,7 +893,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                 )}
 
                 {insights.quincenaTip && (
-                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#0D2118] border border-emerald-950/[0.08] dark:border-emerald-400/15 space-y-1">
+                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 space-y-1">
                     <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
                       <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                       <span>Balance entre quincenas (15–16 y 30–1)</span>
@@ -912,7 +912,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
       {/* Shortcut to Statements Reader */}
       <section className="mf-card px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="w-9 h-9 rounded-xl bg-[#EEF6F1] dark:bg-emerald-500/15 border border-emerald-900/10 dark:border-emerald-400/20 text-[#0F5A36] dark:text-emerald-300 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#0B1F3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
             <FileText className="w-4 h-4" />
           </span>
           <div className="min-w-0">
@@ -927,7 +927,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
         <button
           type="button"
           onClick={() => onNavigate('deudas')}
-          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0B3B24] dark:text-emerald-200 bg-[#F2F7F4] dark:bg-[#0F261B] hover:bg-emerald-100/80 dark:hover:bg-emerald-500/15 border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0B1F3A] dark:text-emerald-200 bg-[#F6F8FC] dark:bg-[#13253D] hover:bg-emerald-100/80 dark:hover:bg-emerald-500/15 border border-slate-200 dark:border-white/12 rounded-xl transition-colors whitespace-nowrap shrink-0"
         >
           <span>Ir a extractos</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -936,7 +936,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
 
       {/* BLOCK 4: Contextual Financial Q&A with Persistent Memory */}
       <section className="mf-card overflow-hidden">
-        <div className="px-4 sm:px-5 py-3.5 border-b border-emerald-950/[0.08] dark:border-emerald-400/12 flex items-center justify-between gap-2">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 font-display">
               Asesor personal (con memoria)
@@ -966,7 +966,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                   type="button"
                   disabled={asking}
                   onClick={() => void handleAsk(q)}
-                  className="text-left px-3 py-2 text-xs font-semibold text-[#0B3B24] dark:text-emerald-200 bg-[#F4F8F5] dark:bg-[#0D2118] hover:bg-emerald-100/70 dark:hover:bg-emerald-500/15 border border-emerald-900/12 dark:border-emerald-400/20 rounded-xl transition-colors"
+                  className="text-left px-3 py-2 text-xs font-semibold text-[#0B1F3A] dark:text-emerald-200 bg-[#F6F8FC] dark:bg-[#13253D] hover:bg-emerald-100/70 dark:hover:bg-emerald-500/15 border border-slate-200/80 dark:border-white/12 rounded-xl transition-colors"
                 >
                   {q}
                 </button>
@@ -984,8 +984,8 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                   <div
                     className={`max-w-[90%] sm:max-w-[80%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
                       m.role === 'user'
-                        ? 'bg-[#0B3B24] dark:bg-[#166E43] text-white'
-                        : 'bg-[#F4F8F5] dark:bg-[#0D2118] border border-emerald-950/[0.08] dark:border-emerald-400/15 text-slate-800 dark:text-slate-200'
+                        ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white'
+                        : 'bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-slate-200'
                     }`}
                   >
                     {m.text}
@@ -994,7 +994,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
               ))}
               {asking && (
                 <div className="flex justify-start">
-                  <div className="rounded-2xl px-3.5 py-2.5 text-xs text-slate-500 dark:text-slate-400 bg-[#F4F9F5] dark:bg-[#0D2118] border border-emerald-950/[0.08] dark:border-emerald-400/15">
+                  <div className="rounded-2xl px-3.5 py-2.5 text-xs text-slate-500 dark:text-slate-400 bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200/80 dark:border-white/10">
                     Analizando tus datos y haciendo cuentas...
                   </div>
                 </div>
@@ -1022,12 +1022,12 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
               value={questionInput}
               onChange={(e) => setQuestionInput(e.target.value)}
               placeholder="Ej. Si recibo $400.000 extra hoy, ¿a qué deuda se los abono?"
-              className="flex-1 px-3.5 py-2.5 text-sm bg-[#F6FAF7] dark:bg-[#0D2118] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+              className="flex-1 px-3.5 py-2.5 text-sm bg-[#F6F8FC] dark:bg-[#13253D] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
             />
             <button
               type="submit"
               disabled={asking || !questionInput.trim()}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-b from-[#157548] to-[#0F5A36] hover:from-[#12663F] hover:to-[#0B472A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#041A10] disabled:opacity-50 rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-b from-[#16B357] to-[#0B1F3A] hover:from-[#16B357] hover:to-[#12994A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#052012] disabled:opacity-50 rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0"
             >
               <Send className="w-4 h-4" />
               <span className="hidden sm:inline">Consultar</span>
