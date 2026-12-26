@@ -5,13 +5,16 @@ import {
   type DebtPlanConfig,
   type DebtStrategyMode,
 } from './debtStrategy';
-import { getRecentMonthKeys } from './financeUtils';
+import { getRecentMonthKeys, getTodayDateStr } from './financeUtils';
 import {
   computeFixedExpensesSummary,
   getMonthlyEquivalent,
   getQuincenaAllocation,
   type FixedExpenseItem,
 } from './fixedExpensesStore';
+import { computePaymentCalendar } from './paymentCalendar';
+import { computeQuincenaBudgetSummary, type QuincenaBudgetMap } from './quincenaBudget';
+import { computeEmergencyFundStatus, computeExpensePareto } from './reportsAnalytics';
 import { computeMonthlySavingsSummary, type SavingsPlanState } from './savingsPlan';
 import type { Category, CurrencyCode, Transaction } from '../types/finance';
 
@@ -143,6 +146,19 @@ export interface RichFinancialSnapshot {
     goalsCount: number;
     totalGoalRemaining: number;
   };
+  paretoSummary?: {
+    vitalCount: number;
+    vitalSharePct: number;
+    topCategories: { name: string; amount: number; sharePct: number; cumulativePct: number }[];
+  };
+  calendarLoad?: {
+    q1Total: number;
+    q2Total: number;
+    overloadSide: 'balanced' | 'q1' | 'q2';
+    upcoming7DaysCount: number;
+  };
+  emergencyFundMonthsCovered?: number;
+  quincenaOverruns?: { name: string; spent: number; cap: number; pct: number }[];
 }
 
 function normalizeMerchantKey(raw: string): string {
@@ -445,6 +461,7 @@ export function buildRichFinancialSnapshot(params: {
   debts: DebtItem[];
   fixedExpenses: FixedExpenseItem[];
   debtPlanConfig?: DebtPlanConfig;
+  quincenaBudgets?: QuincenaBudgetMap;
   savingsPlan: SavingsPlanState;
 }): RichFinancialSnapshot {
   const {
@@ -456,6 +473,7 @@ export function buildRichFinancialSnapshot(params: {
     debts,
     fixedExpenses,
     debtPlanConfig = DEFAULT_DEBT_PLAN_CONFIG,
+    quincenaBudgets = {},
     savingsPlan,
   } = params;
 
@@ -551,6 +569,36 @@ export function buildRichFinancialSnapshot(params: {
     0
   );
 
+  const pareto = computeExpensePareto({
+    transactions,
+    categories,
+    selectedMonth,
+    quincena: 'all',
+  });
+
+  const calendarSummary = computePaymentCalendar({
+    selectedMonth,
+    todayStr: getTodayDateStr(),
+    fixedExpenses,
+    debts,
+  });
+
+  const emergencyStatus = computeEmergencyFundStatus({
+    savingsPlan,
+    fixedExpenses,
+    transactions,
+    selectedMonth,
+  });
+
+  const qBudgetSummary = computeQuincenaBudgetSummary({
+    selectedMonth,
+    quincena: 'all',
+    categories,
+    transactions,
+    overrides: quincenaBudgets,
+    alertThresholdPct: 80,
+  });
+
   return {
     selectedMonth,
     currency,
@@ -618,6 +666,29 @@ export function buildRichFinancialSnapshot(params: {
       goalsCount: savingsPlan.goals.length,
       totalGoalRemaining: Math.round(totalGoalRemaining * 100) / 100,
     },
+    paretoSummary: {
+      vitalCount: pareto.vitalCount,
+      vitalSharePct: pareto.vitalSharePct,
+      topCategories: pareto.items.slice(0, 5).map((item) => ({
+        name: item.name,
+        amount: item.amount,
+        sharePct: item.sharePct,
+        cumulativePct: item.cumulativePct,
+      })),
+    },
+    calendarLoad: {
+      q1Total: calendarSummary.q1Total,
+      q2Total: calendarSummary.q2Total,
+      overloadSide: calendarSummary.overloadSide,
+      upcoming7DaysCount: calendarSummary.upcoming7Days.length,
+    },
+    emergencyFundMonthsCovered: emergencyStatus.monthsCovered,
+    quincenaOverruns: qBudgetSummary.overrunCategories.slice(0, 6).map((r) => ({
+      name: r.name,
+      spent: r.spent,
+      cap: r.planned,
+      pct: Math.round(r.pct),
+    })),
   };
 }
 

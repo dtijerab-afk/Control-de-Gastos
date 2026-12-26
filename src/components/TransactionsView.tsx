@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowDownRight,
-  ArrowUpRight,
   Copy,
   Download,
+  FileUp,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -11,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
+import { getCategoryVisual } from '../lib/categoryIcons';
 import {
   exportTransactionsToCsv,
   formatCurrency,
@@ -22,7 +22,13 @@ import {
 } from '../lib/financeUtils';
 import { createTransaction, deleteTransaction } from '../services/financeService';
 import type { BudgetAlertItem } from '../lib/budgetAlerts';
-import type { QuincenaFilter, QuincenaNumber, Transaction, TransactionType } from '../types/finance';
+import type {
+  NavSection,
+  QuincenaFilter,
+  QuincenaNumber,
+  Transaction,
+  TransactionType,
+} from '../types/finance';
 import { QuickEntryBar } from './QuickEntryBar';
 
 interface TransactionsViewProps {
@@ -33,6 +39,10 @@ interface TransactionsViewProps {
   onOpenNewTransaction: () => void;
   onEditTransaction: (tx: Transaction) => void;
   onBudgetAlertTriggered?: (alerts: BudgetAlertItem[]) => void;
+  onNavigate?: (
+    section: NavSection,
+    options?: { debtsTab?: 'debts' | 'simulator' | 'statements' }
+  ) => void;
 }
 
 export function TransactionsView({
@@ -43,6 +53,7 @@ export function TransactionsView({
   onOpenNewTransaction,
   onEditTransaction,
   onBudgetAlertTriggered,
+  onNavigate,
 }: TransactionsViewProps) {
   const { user, transactions, categories, currency, loadingData } = useFinance();
   const [search, setSearch] = useState('');
@@ -52,6 +63,44 @@ export function TransactionsView({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  const quickPresets = useMemo(() => {
+    const counts = new Map<string, { label: string; amount: number; method: string; count: number }>();
+    for (const tx of transactions) {
+      if (tx.type !== 'gasto') continue;
+      if (/^(gasto fijo:|pago deuda:)/i.test((tx.description || '').trim())) continue;
+      const key = tx.description.trim().toLowerCase();
+      if (!key || key.length > 26) continue;
+      const prev = counts.get(key);
+      if (prev) {
+        prev.count += 1;
+        prev.amount = tx.amount;
+      } else {
+        counts.set(key, {
+          label: tx.description.trim(),
+          amount: tx.amount,
+          method: tx.paymentMethod === 'credito' ? 'tc' : tx.paymentMethod === 'efectivo' ? 'efectivo' : 'debito',
+          count: 1,
+        });
+      }
+    }
+    const top = Array.from(counts.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5)
+      .map((item) => ({
+        label: `${item.label} ${Math.round(item.amount).toLocaleString('es-CO')}`,
+        text: `${item.label} ${Math.round(item.amount)} ${item.method}`,
+      }));
+
+    if (top.length > 0) return top;
+    return [
+      { label: 'Almuerzo 22k', text: 'Almuerzo 22000 nequi' },
+      { label: 'Uber 18k', text: 'Uber 18000 tc' },
+      { label: 'Café 8k', text: 'Café 8000 efectivo' },
+      { label: 'Mercado D1 85k', text: 'Mercado D1 85000 debito' },
+      { label: 'Gasolina 60k', text: 'Gasolina 60000 tc' },
+    ];
+  }, [transactions]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -139,11 +188,12 @@ export function TransactionsView({
   };
 
   return (
-    <div className="space-y-2.5 sm:space-y-3.5">
+    <div className="space-y-3 sm:space-y-4">
       <QuickEntryBar
         selectedMonth={selectedMonth}
         alertThresholdPct={alertThresholdPct}
         onBudgetAlertTriggered={onBudgetAlertTriggered}
+        quickPresets={quickPresets}
         compact
       />
 
@@ -151,14 +201,14 @@ export function TransactionsView({
       <div className="mf-card p-2.5 sm:p-4 space-y-2 sm:space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
           {/* Quincena Segmented Filter */}
-          <div className="grid grid-cols-3 sm:inline-flex items-center gap-0.5 sm:gap-1 p-1 bg-[#EFF5F1] dark:bg-[#0D2118] border border-emerald-950/[0.08] dark:border-emerald-400/15 rounded-xl w-full sm:w-fit">
+          <div className="grid grid-cols-3 sm:inline-flex items-center gap-0.5 sm:gap-1 p-1 bg-slate-100/90 dark:bg-[#0D1E35] border border-slate-200/80 dark:border-white/10 rounded-xl w-full sm:w-fit">
             <button
               type="button"
               onClick={() => onChangeQuincena('all')}
               className={`px-1.5 sm:px-3 py-1.5 text-[12px] sm:text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap text-center ${
                 selectedQuincena === 'all'
-                  ? 'bg-[#0B3B24] dark:bg-[#166E43] text-white shadow-xs'
-                  : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B3B24] dark:hover:text-emerald-200 hover:bg-white/60 dark:hover:bg-emerald-400/10'
+                  ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
+                  : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/10'
               }`}
             >
               Todo el mes
@@ -168,8 +218,8 @@ export function TransactionsView({
               onClick={() => onChangeQuincena(1)}
               className={`px-1.5 sm:px-3 py-1.5 text-[12px] sm:text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap text-center ${
                 selectedQuincena === 1
-                  ? 'bg-[#0B3B24] dark:bg-[#166E43] text-white shadow-xs'
-                  : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B3B24] dark:hover:text-emerald-200 hover:bg-white/60 dark:hover:bg-emerald-400/10'
+                  ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
+                  : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/10'
               }`}
             >
               <span className="sm:hidden">1ª Q (15–16)</span>
@@ -182,8 +232,8 @@ export function TransactionsView({
               onClick={() => onChangeQuincena(2)}
               className={`px-1.5 sm:px-3 py-1.5 text-[12px] sm:text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap text-center ${
                 selectedQuincena === 2
-                  ? 'bg-[#0B3B24] dark:bg-[#166E43] text-white shadow-xs'
-                  : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B3B24] dark:hover:text-emerald-200 hover:bg-white/60 dark:hover:bg-emerald-400/10'
+                  ? 'bg-[#0B1F3A] dark:bg-[#16B357] text-white shadow-xs'
+                  : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/10'
               }`}
             >
               <span className="sm:hidden">2ª Q (30–1)</span>
@@ -193,14 +243,14 @@ export function TransactionsView({
             </button>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2">
-            {/* Type Filter */}
-            <div className="inline-flex items-center gap-0.5 sm:gap-1 p-1 bg-[#EFF5F1] dark:bg-[#0D2118] border border-emerald-950/[0.08] dark:border-emerald-400/15 rounded-xl">
+          <div className="flex flex-wrap items-center justify-between sm:justify-start gap-1.5 sm:gap-2">
+            {/* Type Filter — vibrant emerald pills */}
+            <div className="inline-flex items-center gap-0.5 sm:gap-1 p-1 bg-slate-100/90 dark:bg-[#0D1E35] border border-slate-200/80 dark:border-white/10 rounded-xl">
               {(
                 [
                   { id: 'all', label: 'Todos' },
-                  { id: 'ingreso', label: 'Ingresos' },
                   { id: 'gasto', label: 'Gastos' },
+                  { id: 'ingreso', label: 'Ingresos' },
                 ] as const
               ).map((tab) => (
                 <button
@@ -209,8 +259,8 @@ export function TransactionsView({
                   onClick={() => setTypeFilter(tab.id)}
                   className={`px-2.5 py-1 sm:py-1.5 text-[13px] sm:text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 ${
                     typeFilter === tab.id
-                      ? 'bg-white dark:bg-[#143324] text-[#0B3B24] dark:text-emerald-200 shadow-xs ring-1 ring-emerald-950/10 dark:ring-emerald-400/20'
-                      : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B3B24] dark:hover:text-emerald-200'
+                      ? 'bg-[#16B357] text-white shadow-xs'
+                      : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -218,15 +268,29 @@ export function TransactionsView({
               ))}
             </div>
 
-            <button
-              type="button"
-              disabled={filtered.length === 0}
-              onClick={handleExport}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] sm:text-xs font-bold sm:font-semibold text-[#0B3B24] dark:text-emerald-200 bg-[#F3F8F5] dark:bg-[#10291E] border border-emerald-900/15 dark:border-emerald-400/20 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 hover:border-emerald-800/30 disabled:opacity-40 rounded-xl transition-all whitespace-nowrap shrink-0"
-            >
-              <Download className="w-3.5 h-3.5 text-[#12663F] dark:text-emerald-400" />
-              CSV
-            </button>
+            <div className="inline-flex items-center gap-1.5">
+              {onNavigate && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('deudas', { debtsTab: 'statements' })}
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-[12.5px] sm:text-xs font-bold sm:font-semibold text-[#0B1F3A] dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/90 dark:border-emerald-400/25 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 rounded-xl transition-all whitespace-nowrap shrink-0"
+                >
+                  <FileUp className="w-3.5 h-3.5 text-[#16B357] dark:text-emerald-400" />
+                  <span className="hidden xs:inline">Importar extracto</span>
+                  <span className="xs:hidden">Extracto</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                disabled={filtered.length === 0}
+                onClick={handleExport}
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-[12.5px] sm:text-xs font-bold sm:font-semibold text-[#0B1F3A] dark:text-slate-200 bg-slate-50 dark:bg-[#0D1E35] border border-slate-200 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-40 rounded-xl transition-all whitespace-nowrap shrink-0"
+              >
+                <Download className="w-3.5 h-3.5 text-[#0B1F3A] dark:text-emerald-400" />
+                CSV
+              </button>
+            </div>
           </div>
         </div>
 
@@ -336,58 +400,52 @@ export function TransactionsView({
                 const isExpanded = expandedActionId === tx.id || isConfirming;
                 const isBusy = busyId === tx.id;
                 const catColor = categoryColorMap.get(tx.categoryId);
+                const visual = getCategoryVisual(tx.categoryName, tx.type);
+                const Icon = visual.icon;
 
                 return (
                   <li
                     key={tx.id}
-                    className={`px-2.5 py-1.5 transition-colors ${
+                    className={`px-2.5 py-2 transition-colors ${
                       isExpanded
-                        ? 'bg-[#F4F9F6] dark:bg-[#0F261B]'
-                        : 'active:bg-emerald-50/40 dark:active:bg-emerald-500/10'
+                        ? 'bg-slate-50 dark:bg-[#0D1E35]'
+                        : 'active:bg-emerald-50/40 dark:active:bg-white/5'
                     }`}
                   >
-                    <div className="flex items-center gap-2">
-                      {/* Compact directional marker */}
+                    <div className="flex items-center gap-2.5">
+                      {/* Circular category icon badge */}
                       <span
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
-                          tx.type === 'ingreso'
-                            ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200/70 dark:border-emerald-400/25 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-rose-50 dark:bg-rose-500/15 border-rose-200/70 dark:border-rose-400/25 text-rose-700 dark:text-rose-300'
-                        }`}
+                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${visual.bgLight} ${visual.bgDark} ${visual.iconColor}`}
                         aria-hidden="true"
                       >
-                        {tx.type === 'ingreso' ? (
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                        ) : (
-                          <ArrowDownRight className="w-3.5 h-3.5" />
-                        )}
+                        <Icon className="w-4 h-4" />
                       </span>
 
                       {/* Primary tappable row body (opens edit) */}
                       <button
                         type="button"
                         onClick={() => onEditTransaction(tx)}
-                        className="flex-1 min-w-0 text-left py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 rounded"
+                        className="flex-1 min-w-0 text-left py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16B357]/30 rounded"
                       >
                         <div className="flex items-baseline justify-between gap-2">
-                          <p className="text-[15px] font-bold text-slate-900 dark:text-slate-100 truncate leading-tight">
+                          <p className="text-[14.5px] font-bold text-[#0B1F3A] dark:text-slate-100 truncate leading-tight">
                             {tx.description}
                           </p>
                           <span
-                            className={`text-[15px] font-mono font-bold tabular-nums whitespace-nowrap shrink-0 leading-tight ${
+                            className={`text-[14.5px] font-mono font-bold tabular-nums whitespace-nowrap shrink-0 leading-tight ${
                               tx.type === 'ingreso'
-                                ? 'text-emerald-700 dark:text-emerald-400'
-                                : 'text-rose-700 dark:text-rose-400'
+                                ? 'text-[#16B357] dark:text-emerald-400'
+                                : 'text-[#0B1F3A] dark:text-slate-100'
                             }`}
                           >
                             {tx.type === 'ingreso' ? '+' : '−'}
                             {formatCurrency(tx.amount, currency)}
                           </span>
                         </div>
-                        <p className="text-[12.5px] font-semibold text-slate-600 dark:text-slate-400 truncate leading-tight mt-0.5 flex items-center gap-1.5">
+                        <p className="text-[12px] font-medium text-slate-500 dark:text-slate-400 truncate leading-tight mt-0.5 flex items-center gap-1.5">
                           {catColor && (
                             <span
-                              className="w-2 h-2 rounded-full shrink-0"
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
                               style={{ backgroundColor: catColor }}
                               aria-hidden="true"
                             />
@@ -509,30 +567,24 @@ export function TransactionsView({
                     const isConfirming = confirmDeleteId === tx.id;
                     const isBusy = busyId === tx.id;
                     const catColor = categoryColorMap.get(tx.categoryId);
+                    const visual = getCategoryVisual(tx.categoryName, tx.type);
+                    const Icon = visual.icon;
 
                     return (
-                      <tr key={tx.id} className="hover:bg-[#F5FAF7] dark:hover:bg-emerald-400/[0.06] transition-colors">
-                        <td className="py-2 pl-5 pr-2 text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                      <tr key={tx.id} className="hover:bg-slate-50/90 dark:hover:bg-white/[0.04] transition-colors">
+                        <td className="py-2.5 pl-5 pr-2 text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
                           {formatShortDate(tx.date)}
                         </td>
-                        <td className="py-2 px-2">
+                        <td className="py-2.5 px-2">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span
-                              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
-                                tx.type === 'ingreso'
-                                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200/70 dark:border-emerald-400/25 text-emerald-700 dark:text-emerald-300'
-                                  : 'bg-rose-50 dark:bg-rose-500/15 border-rose-200/70 dark:border-rose-400/25 text-rose-700 dark:text-rose-300'
-                              }`}
+                              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${visual.bgLight} ${visual.bgDark} ${visual.iconColor}`}
                               aria-hidden="true"
                             >
-                              {tx.type === 'ingreso' ? (
-                                <ArrowUpRight className="w-3.5 h-3.5" />
-                              ) : (
-                                <ArrowDownRight className="w-3.5 h-3.5" />
-                              )}
+                              <Icon className="w-4 h-4" />
                             </span>
                             <div className="min-w-0">
-                              <p className="font-semibold text-slate-900 dark:text-slate-100 leading-tight">{tx.description}</p>
+                              <p className="font-semibold text-[#0B1F3A] dark:text-slate-100 leading-tight">{tx.description}</p>
                               <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
                                 {getPaymentMethodLabel(tx.paymentMethod)}
                                 {tx.notes ? ` · ${tx.notes}` : ''}
@@ -540,7 +592,7 @@ export function TransactionsView({
                             </div>
                           </div>
                         </td>
-                        <td className="py-2 px-2 text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                        <td className="py-2.5 px-2 text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
                           <span className="inline-flex items-center gap-1.5">
                             <span
                               className="w-2.5 h-2.5 rounded-full ring-1 ring-black/10 dark:ring-white/20 shrink-0"
@@ -550,14 +602,14 @@ export function TransactionsView({
                             {tx.categoryName}
                           </span>
                         </td>
-                        <td className="py-2 px-2 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        <td className="py-2.5 px-2 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
                           {tx.quincena === 1 ? '1ª Quincena' : '2ª Quincena'}
                         </td>
                         <td
-                          className={`py-2 px-2 text-right font-mono font-semibold tabular-nums whitespace-nowrap ${
+                          className={`py-2.5 px-2 text-right font-mono font-bold tabular-nums whitespace-nowrap ${
                             tx.type === 'ingreso'
-                              ? 'text-emerald-700 dark:text-emerald-400'
-                              : 'text-rose-700 dark:text-rose-400'
+                              ? 'text-[#16B357] dark:text-emerald-400'
+                              : 'text-[#0B1F3A] dark:text-slate-100'
                           }`}
                         >
                           {tx.type === 'ingreso' ? '+' : '−'}

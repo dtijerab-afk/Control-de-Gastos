@@ -170,6 +170,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
   const [remainingAmount, setRemainingAmount] = useState('');
   const [monthlyPayment, setMonthlyPayment] = useState('');
   const [interestRate, setInterestRate] = useState('');
+  const [remainingInstallments, setRemainingInstallments] = useState('');
   const [cutoffDay, setCutoffDay] = useState('');
   const [dueDay, setDueDay] = useState('16');
   const [nextDueDate, setNextDueDate] = useState(() => suggestNextDueDate(16));
@@ -498,6 +499,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
     setRemainingAmount('');
     setMonthlyPayment('');
     setInterestRate('');
+    setRemainingInstallments('');
     setCutoffDay(template?.cutoffDay ? String(template.cutoffDay) : '');
     const initialDue = template?.dueDay ?? 16;
     setDueDay(String(initialDue));
@@ -518,6 +520,11 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
     setRemainingAmount(String(debt.remainingAmount));
     setMonthlyPayment(debt.monthlyPayment > 0 ? String(debt.monthlyPayment) : '');
     setInterestRate(debt.interestRate > 0 ? String(debt.interestRate) : '');
+    setRemainingInstallments(
+      debt.remainingInstallments && debt.remainingInstallments > 0
+        ? String(debt.remainingInstallments)
+        : ''
+    );
     setCutoffDay(debt.cutoffDay > 0 ? String(debt.cutoffDay) : '');
     setDueDay(String(debt.dueDay));
     setNextDueDate(debt.nextDueDate || buildDueDateForMonth(selectedMonth, debt.dueDay));
@@ -586,6 +593,16 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
       return;
     }
 
+    const parsedInstallments =
+      remainingInstallments.trim() === '' ? undefined : Math.round(Number(remainingInstallments));
+    if (
+      parsedInstallments !== undefined &&
+      (!Number.isFinite(parsedInstallments) || parsedInstallments < 0 || parsedInstallments > 480)
+    ) {
+      setFormError('El plazo en cuotas restantes debe estar entre 0 y 480.');
+      return;
+    }
+
     const parsedDueDay = Number(dueDay);
     if (!Number.isFinite(parsedDueDay) || parsedDueDay < 1 || parsedDueDay > 31) {
       setFormError('El día de pago debe estar entre 1 y 31.');
@@ -617,6 +634,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                 remainingAmount: Math.round(parsedRemaining * 100) / 100,
                 monthlyPayment: Math.round(parsedMonthly * 100) / 100,
                 interestRate: Math.round(parsedRate * 100) / 100,
+                remainingInstallments: parsedInstallments,
                 cutoffDay: Math.round(parsedCutoff),
                 dueDay: Math.round(parsedDueDay),
                 nextDueDate: validNextDue,
@@ -639,6 +657,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
         remainingAmount: Math.round(parsedRemaining * 100) / 100,
         monthlyPayment: Math.round(parsedMonthly * 100) / 100,
         interestRate: Math.round(parsedRate * 100) / 100,
+        ...(parsedInstallments !== undefined ? { remainingInstallments: parsedInstallments } : {}),
         cutoffDay: Math.round(parsedCutoff),
         dueDay: Math.round(parsedDueDay),
         nextDueDate: validNextDue,
@@ -767,6 +786,9 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
           return {
             ...d,
             remainingAmount: nextRemaining,
+            ...(d.remainingInstallments !== undefined && d.remainingInstallments > 0
+              ? { remainingInstallments: nextRemaining === 0 ? 0 : Math.max(0, d.remainingInstallments - 1) }
+              : {}),
             nextDueDate: nextRemaining > 0 ? advancedDue : d.nextDueDate,
             paidMonths: Array.from(paidMonthsSet),
             payments: [newPayment, ...d.payments].slice(0, 200),
@@ -1526,6 +1548,21 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                     className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0B1D15] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                   />
                 </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Plazo (cuotas restantes)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    max="480"
+                    value={remainingInstallments}
+                    onChange={(e) => setRemainingInstallments(e.target.value)}
+                    placeholder="Opcional"
+                    className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0B1D15] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                  />
+                </div>
               </div>
             </div>
 
@@ -1770,6 +1807,15 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                             <>
                               <span aria-hidden="true">·</span>
                               <span className="font-mono tabular-nums">{debt.interestRate}% E.A.</span>
+                            </>
+                          )}
+                          {debt.remainingInstallments !== undefined && debt.remainingInstallments > 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono tabular-nums font-semibold text-[#0B1F3A] dark:text-sky-300">
+                                {debt.remainingInstallments}{' '}
+                                {debt.remainingInstallments === 1 ? 'cuota restante' : 'cuotas restantes'}
+                              </span>
                             </>
                           )}
                           {schedule.monthlyInterestCost > 0 && (

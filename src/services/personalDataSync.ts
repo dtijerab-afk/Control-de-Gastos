@@ -18,6 +18,12 @@ import {
   saveFixedExpensesLocal,
   type FixedExpenseItem,
 } from '../lib/fixedExpensesStore';
+import {
+  loadQuincenaBudgetsLocal,
+  sanitizeQuincenaBudgets,
+  saveQuincenaBudgetsLocal,
+  type QuincenaBudgetMap,
+} from '../lib/quincenaBudget';
 import { db } from '../lib/firebase';
 import {
   DEFAULT_SAVINGS_PLAN_STATE,
@@ -58,6 +64,7 @@ export interface DebtsCloudDocument {
   debts: DebtItem[];
   fixedExpenses: FixedExpenseItem[];
   debtPlanConfig: DebtPlanConfig;
+  quincenaBudgets?: QuincenaBudgetMap;
   updatedAt: string;
 }
 
@@ -170,6 +177,7 @@ export function parseDebtsCloudPayload(raw: unknown): DebtsCloudDocument {
       debts: [],
       fixedExpenses: [],
       debtPlanConfig: { ...DEFAULT_DEBT_PLAN_CONFIG },
+      quincenaBudgets: {},
       updatedAt: '',
     };
   }
@@ -179,10 +187,12 @@ export function parseDebtsCloudPayload(raw: unknown): DebtsCloudDocument {
     : [];
   const fixedExpenses = sanitizeFixedExpensesList(obj.fixedExpenses);
   const debtPlanConfig = sanitizeDebtPlanConfig(obj.debtPlanConfig);
+  const quincenaBudgets = sanitizeQuincenaBudgets(obj.quincenaBudgets);
   return {
     debts,
     fixedExpenses,
     debtPlanConfig,
+    quincenaBudgets,
     updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : '',
   };
 }
@@ -208,6 +218,7 @@ export async function migratePersonalDataToCloud(uid: string): Promise<PersonalD
 
   const debtsLocal = loadDebtsState(uid);
   const fixedLocal = debtsLocal.fixedExpenses ?? loadFixedExpensesLocal(uid);
+  const qBudgetsLocal = loadQuincenaBudgetsLocal(uid);
   const savingsLocal = loadSavingsPlan(uid);
   const advisorLocal = loadAdvisorMemoryLocal(uid);
 
@@ -215,6 +226,7 @@ export async function migratePersonalDataToCloud(uid: string): Promise<PersonalD
     debts: debtsLocal.debts,
     fixedExpenses: fixedLocal,
     debtPlanConfig: debtsLocal.debtPlanConfig ?? { ...DEFAULT_DEBT_PLAN_CONFIG },
+    quincenaBudgets: qBudgetsLocal,
     updatedAt: new Date().toISOString(),
   };
 
@@ -223,7 +235,10 @@ export async function migratePersonalDataToCloud(uid: string): Promise<PersonalD
     advisorMemory: advisorLocal,
   };
 
-  const hasDebtsData = debtsLocal.debts.length > 0 || fixedLocal.length > 0;
+  const hasDebtsData =
+    debtsLocal.debts.length > 0 ||
+    fixedLocal.length > 0 ||
+    Object.keys(qBudgetsLocal).length > 0;
   const hasSavingsData =
     savingsLocal.goals.length > 0 ||
     savingsLocal.monthlyRule.mode !== DEFAULT_SAVINGS_PLAN_STATE.monthlyRule.mode ||
@@ -270,6 +285,7 @@ export async function loadDebtsCloudDoc(uid: string): Promise<DebtsCloudDocument
       debts: local.debts,
       fixedExpenses: local.fixedExpenses ?? loadFixedExpensesLocal(uid),
       debtPlanConfig: local.debtPlanConfig ?? { ...DEFAULT_DEBT_PLAN_CONFIG },
+      quincenaBudgets: loadQuincenaBudgetsLocal(uid),
       updatedAt: local.updatedAt,
     };
   }
@@ -280,6 +296,7 @@ export async function loadDebtsCloudDoc(uid: string): Promise<DebtsCloudDocument
   const parsed = parseDebtsCloudPayload(data.payload);
   saveDebtsState(uid, parsed);
   saveFixedExpensesLocal(uid, parsed.fixedExpenses);
+  saveQuincenaBudgetsLocal(uid, parsed.quincenaBudgets ?? {});
   return parsed;
 }
 
@@ -289,10 +306,12 @@ export async function saveDebtsCloudDoc(uid: string, payload: DebtsCloudDocument
     debts: payload.debts,
     fixedExpenses: payload.fixedExpenses,
     debtPlanConfig: sanitizeDebtPlanConfig(payload.debtPlanConfig),
+    quincenaBudgets: sanitizeQuincenaBudgets(payload.quincenaBudgets),
     updatedAt: new Date().toISOString(),
   });
   saveDebtsState(uid, clean);
   saveFixedExpensesLocal(uid, clean.fixedExpenses);
+  saveQuincenaBudgetsLocal(uid, clean.quincenaBudgets ?? {});
   await setDoc(doc(db, 'users', uid, 'privateData', 'debts'), {
     ownerId: uid,
     payload: clean,
@@ -356,10 +375,12 @@ export async function loadDebtsFromCloud(uid: string): Promise<DebtsState> {
 export async function saveDebtsToCloud(uid: string, state: DebtsState): Promise<void> {
   const existingFixed = state.fixedExpenses ?? loadFixedExpensesLocal(uid);
   const existingConfig = state.debtPlanConfig ?? { ...DEFAULT_DEBT_PLAN_CONFIG };
+  const existingQBudgets = loadQuincenaBudgetsLocal(uid);
   await saveDebtsCloudDoc(uid, {
     debts: state.debts,
     fixedExpenses: existingFixed,
     debtPlanConfig: existingConfig,
+    quincenaBudgets: existingQBudgets,
     updatedAt: state.updatedAt || new Date().toISOString(),
   });
 }

@@ -8,6 +8,7 @@ export type PaymentMethod = 'transferencia' | 'debito' | 'credito' | 'efectivo' 
 export type NavSection =
   | 'resumen'
   | 'movimientos'
+  | 'presupuesto'
   | 'fijos'
   | 'deudas'
   | 'ahorro'

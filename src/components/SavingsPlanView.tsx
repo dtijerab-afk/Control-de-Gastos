@@ -7,6 +7,7 @@ import {
   Pencil,
   PiggyBank,
   Plus,
+  ShieldCheck,
   SlidersHorizontal,
   Target,
   Trash2,
@@ -33,6 +34,7 @@ import {
   getQuincenaRangeLabel,
   getTodayDateStr,
 } from '../lib/financeUtils';
+import { computeEmergencyFundStatus } from '../lib/reportsAnalytics';
 import {
   addMonthsToDateStr,
   buildSavingsProjection,
@@ -69,6 +71,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
     user,
     transactions,
     categories,
+    fixedExpenses,
     currency,
     loadingData,
     savingsPlan: plan,
@@ -129,6 +132,17 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
         monthlyRule: plan.monthlyRule,
       }),
     [selectedMonth, transactions, categories, plan.monthlyRule]
+  );
+
+  const emergencyStatus = useMemo(
+    () =>
+      computeEmergencyFundStatus({
+        savingsPlan: plan,
+        fixedExpenses,
+        transactions,
+        selectedMonth,
+      }),
+    [plan, fixedExpenses, transactions, selectedMonth]
   );
 
   const todayStr = getTodayDateStr();
@@ -549,6 +563,127 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
               : 'Sin metas activas'}
           </p>
         </div>
+      </section>
+
+      {/* Fondo de emergencia (Meta #1) */}
+      <section
+        aria-label="Fondo de emergencia Meta número 1"
+        className="mf-card p-4 sm:p-5 bg-gradient-to-br from-[#09182D] via-[#0D2342] to-[#0B1F3A] text-white border-[#1E3A5F]/60 space-y-3.5"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-[#16B357]/20 border border-[#22C55E]/35 text-[#4ADE80] flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-[#22C55E]/20 text-[#86EFAC] border border-[#22C55E]/30">
+                  Meta #1 recomendada
+                </span>
+                {emergencyStatus.monthsCovered > 0 && (
+                  <span className="text-xs font-mono font-bold text-emerald-300">
+                    {emergencyStatus.monthsCovered.toFixed(1)} meses cubiertos
+                  </span>
+                )}
+              </div>
+              <h2 className="text-base sm:text-lg font-bold font-display leading-tight mt-1">
+                Fondo de emergencia (3 a 6 meses esenciales)
+              </h2>
+              <p className="text-xs text-slate-300 mt-0.5">
+                {emergencyStatus.baseSource === 'sin_base'
+                  ? 'Registra gastos fijos esenciales o movimientos para calcular tu colchón ideal automáticamente.'
+                  : `Base mensual estimada: ${formatCurrency(emergencyStatus.monthlyEssentialBase, currency)} (${
+                      emergencyStatus.baseSource === 'esenciales'
+                        ? 'gastos fijos esenciales'
+                        : emergencyStatus.baseSource === 'fijos'
+                          ? 'gastos fijos'
+                          : 'promedio últimos 3 meses'
+                    }).`}
+              </p>
+            </div>
+          </div>
+
+          {!emergencyStatus.existingGoal && (
+            <button
+              type="button"
+              onClick={() => {
+                const target =
+                  emergencyStatus.target3Months > 0 ? Math.round(emergencyStatus.target3Months) : 6000000;
+                const newGoal: SavingsGoal = {
+                  id: `goal_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                  name: 'Fondo de emergencia (3 meses)',
+                  targetAmount: target,
+                  savedAmount: 0,
+                  targetDate: addMonthsToDateStr(todayStr, 12),
+                  priority: 'alta',
+                  color: '#16B357',
+                  notes: 'Meta #1 creada automáticamente con 3 meses de gastos esenciales.',
+                  createdAt: new Date().toISOString(),
+                };
+                updatePlan((prev) => ({ ...prev, goals: [newGoal, ...prev.goals] }));
+                setFeedback(
+                  `Fondo de emergencia creado (${formatCurrency(target, currency)}). Aparta cada quincena para blindarte.`
+                );
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#16B357] hover:bg-[#12994A] rounded-xl shadow-sm transition-colors whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              Crear Fondo de Emergencia (3 meses)
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-white/10">
+          <div>
+            <p className="text-[11px] font-semibold text-slate-400">Meta inicial (3 meses)</p>
+            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-white mt-0.5 truncate">
+              {emergencyStatus.target3Months > 0
+                ? formatCurrency(emergencyStatus.target3Months, currency)
+                : 'Por calcular'}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] font-semibold text-slate-400">Meta ideal (6 meses)</p>
+            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-slate-200 mt-0.5 truncate">
+              {emergencyStatus.target6Months > 0
+                ? formatCurrency(emergencyStatus.target6Months, currency)
+                : 'Por calcular'}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] font-semibold text-slate-400">Ahorrado hoy</p>
+            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-[#4ADE80] mt-0.5 truncate">
+              {formatCurrency(emergencyStatus.savedAmount, currency)}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] font-semibold text-slate-400">Apartar / quincena (12m)</p>
+            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-amber-300 mt-0.5 truncate">
+              {emergencyStatus.suggestedBiweeklyFor3m > 0
+                ? formatCurrency(emergencyStatus.suggestedBiweeklyFor3m, currency)
+                : emergencyStatus.pctOf3m >= 100
+                  ? '¡Listo!'
+                  : '—'}
+            </p>
+          </div>
+        </div>
+
+        {emergencyStatus.target3Months > 0 && (
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-300">
+              <span>Avance hacia los 3 meses</span>
+              <span className="font-mono font-bold text-[#4ADE80]">
+                {Math.round(emergencyStatus.pctOf3m)}%
+              </span>
+            </div>
+            <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#16B357] to-[#4ADE80] transition-all duration-300"
+                style={{ width: `${Math.min(100, emergencyStatus.pctOf3m)}%` }}
+              />
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Monthly & Biweekly Plan Configuration Card */}

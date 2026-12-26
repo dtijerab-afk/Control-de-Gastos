@@ -56,6 +56,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
     fixedExpenses,
     debtPlanConfig,
     savingsPlan,
+    quincenaBudgets,
     advisorMemory,
     currency,
     updateAdvisorMemory,
@@ -88,6 +89,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
         fixedExpenses,
         debtPlanConfig,
         savingsPlan,
+        quincenaBudgets,
       }),
     [
       selectedMonth,
@@ -99,6 +101,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
       fixedExpenses,
       debtPlanConfig,
       savingsPlan,
+      quincenaBudgets,
     ]
   );
 
@@ -349,19 +352,27 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => onNavigate('presupuesto')}
+              className="font-bold text-[#16B357] dark:text-emerald-400 hover:underline whitespace-nowrap"
+            >
+              Presupuesto quincenal
+            </button>
+            <span className="text-slate-300 dark:text-slate-700">·</span>
             <button
               type="button"
               onClick={() => onNavigate('fijos')}
-              className="font-bold text-[#12663F] dark:text-emerald-400 hover:underline whitespace-nowrap"
+              className="font-bold text-[#0B1F3A] dark:text-emerald-300 hover:underline whitespace-nowrap"
             >
-              Revisar fijos
+              Calendario de pagos
             </button>
-            <span className="text-slate-300 dark:text-emerald-800">·</span>
+            <span className="text-slate-300 dark:text-slate-700">·</span>
             <button
               type="button"
               onClick={() => onNavigate('deudas', { debtsTab: 'simulator' })}
-              className="font-bold text-[#12663F] dark:text-emerald-400 hover:underline whitespace-nowrap"
+              className="font-bold text-[#0B1F3A] dark:text-emerald-300 hover:underline whitespace-nowrap"
             >
               Simulador deudas
             </button>

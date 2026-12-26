@@ -72,6 +72,7 @@ interface QuickEntryBarProps {
   alertThresholdPct: number;
   onBudgetAlertTriggered?: (alerts: BudgetAlertItem[]) => void;
   compact?: boolean;
+  quickPresets?: { label: string; text: string }[];
 }
 
 export function QuickEntryBar({
@@ -79,6 +80,7 @@ export function QuickEntryBar({
   alertThresholdPct,
   onBudgetAlertTriggered,
   compact = false,
+  quickPresets,
 }: QuickEntryBarProps) {
   const { user, profile, categories, transactions, currency } = useFinance();
 
@@ -324,15 +326,15 @@ export function QuickEntryBar({
       />
 
       <form onSubmit={handleSubmitText} className="flex flex-col sm:flex-row sm:items-center gap-2">
-        <div className="flex items-center gap-2 flex-1 min-w-0 bg-[#F4F9F5] dark:bg-[#0D2118] border border-emerald-900/15 dark:border-emerald-400/20 rounded-xl px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-emerald-600/30">
-          <Zap className="w-4 h-4 text-[#12663F] dark:text-emerald-400 shrink-0" />
+        <div className="flex items-center gap-2 flex-1 min-w-0 bg-[#F2F6FA] dark:bg-[#09182D] border border-slate-200 dark:border-white/15 rounded-xl px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-[#16B357]/30">
+          <Zap className="w-4 h-4 text-[#16B357] dark:text-[#22C55E] shrink-0" />
           <input
             type="text"
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
             placeholder="Registro rápido: Ej. Almuerzo 22000 nequi · Uber 18k · D1 85 mil"
             aria-label="Escribir gasto o ingreso en lenguaje natural"
-            className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500/85 dark:placeholder:text-slate-400/75 focus:outline-none min-w-0"
+            className="w-full bg-transparent text-sm text-[#0B1F3A] dark:text-slate-100 placeholder:text-slate-500/85 dark:placeholder:text-slate-400/75 focus:outline-none min-w-0"
           />
           {rawInput && (
             <button
@@ -360,7 +362,7 @@ export function QuickEntryBar({
               className={`h-9 w-9 rounded-xl border flex items-center justify-center transition-all shrink-0 ${
                 listening
                   ? 'bg-rose-600 border-rose-600 text-white animate-pulse'
-                  : 'bg-white dark:bg-[#0D2118] border-emerald-900/15 dark:border-emerald-400/20 text-[#0B3B24] dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-500/10'
+                  : 'bg-white dark:bg-[#09182D] border-slate-200 dark:border-white/15 text-[#0B1F3A] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10'
               }`}
             >
               {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -373,7 +375,7 @@ export function QuickEntryBar({
             disabled={parsingAi}
             title="Escanear foto de tirilla o factura"
             aria-label="Subir foto de factura o tirilla"
-            className="h-9 w-9 rounded-xl border border-emerald-900/15 dark:border-emerald-400/20 bg-white dark:bg-[#0D2118] text-[#0B3B24] dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 flex items-center justify-center disabled:opacity-60 transition-colors shrink-0"
+            className="h-9 w-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#09182D] text-[#0B1F3A] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 flex items-center justify-center disabled:opacity-60 transition-colors shrink-0"
           >
             <Camera className="w-4 h-4" />
           </button>
@@ -381,7 +383,7 @@ export function QuickEntryBar({
           <button
             type="submit"
             disabled={parsingAi || !rawInput.trim()}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-bold text-white bg-gradient-to-b from-[#157548] to-[#0F5A36] hover:from-[#12663F] hover:to-[#0B472A] dark:from-emerald-500 dark:to-emerald-600 dark:text-[#041A10] disabled:opacity-50 rounded-xl shadow-xs whitespace-nowrap shrink-0"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-bold text-white bg-gradient-to-b from-[#1CC460] to-[#139E4C] hover:from-[#16B357] hover:to-[#0F8A41] dark:from-[#22C55E] dark:to-[#16A34A] dark:text-[#052E16] disabled:opacity-50 rounded-xl shadow-xs whitespace-nowrap shrink-0"
           >
             {parsingAi ? (
               <>
@@ -394,6 +396,27 @@ export function QuickEntryBar({
           </button>
         </div>
       </form>
+
+      {quickPresets && quickPresets.length > 0 && !draft && (
+        <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <span className="text-[11px] font-semibold text-slate-400 shrink-0 mr-0.5">
+            Rápidos:
+          </span>
+          {quickPresets.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => {
+                setRawInput(preset.text);
+                void parseText(preset.text, false);
+              }}
+              className="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-[#F2F6FA] dark:bg-[#09182D] text-[#0B1F3A] dark:text-slate-200 border border-slate-200 dark:border-white/15 hover:border-[#16B357] hover:text-[#16B357] dark:hover:text-[#22C55E] whitespace-nowrap shrink-0 transition-colors"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {listening && (
         <p className="mt-2 text-xs font-semibold text-rose-700 dark:text-rose-300">

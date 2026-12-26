@@ -47,6 +47,8 @@ export interface BackupTransactionEntry {
   notes: string;
 }
 
+import { sanitizeQuincenaBudgets, type QuincenaBudgetMap } from './quincenaBudget';
+
 export interface QuincenaBackupFile {
   app: 'quincena';
   schemaVersion: typeof BACKUP_SCHEMA_VERSION;
@@ -67,6 +69,7 @@ export interface QuincenaBackupFile {
   debts?: DebtItem[];
   fixedExpenses?: FixedExpenseItem[];
   debtPlanConfig?: DebtPlanConfig;
+  quincenaBudgets?: QuincenaBudgetMap;
 }
 
 export interface BackupImportReport {
@@ -118,6 +121,7 @@ export function buildQuincenaBackup(params: {
   debts?: DebtItem[];
   fixedExpenses?: FixedExpenseItem[];
   debtPlanConfig?: DebtPlanConfig;
+  quincenaBudgets?: QuincenaBudgetMap;
 }): QuincenaBackupFile {
   const {
     profile,
@@ -130,6 +134,7 @@ export function buildQuincenaBackup(params: {
     debts,
     fixedExpenses,
     debtPlanConfig,
+    quincenaBudgets,
   } = params;
 
   const cleanCategories: BackupCategoryEntry[] = categories.map((cat) => ({
@@ -200,6 +205,7 @@ export function buildQuincenaBackup(params: {
     ...(cleanDebts ? { debts: cleanDebts } : {}),
     ...(cleanFixed ? { fixedExpenses: cleanFixed } : {}),
     ...(debtPlanConfig ? { debtPlanConfig: sanitizeDebtPlanConfig(debtPlanConfig) } : {}),
+    ...(quincenaBudgets ? { quincenaBudgets: sanitizeQuincenaBudgets(quincenaBudgets) } : {}),
   };
 }
 
@@ -408,6 +414,9 @@ export function parseAndValidateQuincenaBackup(
   const parsedDebtConfig = root.debtPlanConfig
     ? sanitizeDebtPlanConfig(root.debtPlanConfig)
     : undefined;
+  const parsedQBudgets = root.quincenaBudgets
+    ? sanitizeQuincenaBudgets(root.quincenaBudgets)
+    : undefined;
 
   return {
     ok: true,
@@ -435,6 +444,7 @@ export function parseAndValidateQuincenaBackup(
       ...(parsedDebts ? { debts: parsedDebts } : {}),
       ...(parsedFixed ? { fixedExpenses: parsedFixed } : {}),
       ...(parsedDebtConfig ? { debtPlanConfig: parsedDebtConfig } : {}),
+      ...(parsedQBudgets ? { quincenaBudgets: parsedQBudgets } : {}),
     },
   };
 }

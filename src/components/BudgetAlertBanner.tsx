@@ -131,7 +131,7 @@ export function BudgetAlertBanner({
 
           <button
             type="button"
-            onClick={() => onNavigate(primary.scope === 'global' ? 'resumen' : 'graficas')}
+            onClick={() => onNavigate(primary.scope === 'global' ? 'resumen' : 'presupuesto')}
             className={`font-bold hover:underline whitespace-nowrap ${actionTone}`}
           >
             Ver presupuesto

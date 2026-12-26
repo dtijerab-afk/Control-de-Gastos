@@ -21,13 +21,13 @@ export function BrandLogo({
       : size === 'xs'
         ? 'text-base font-bold tracking-tight font-display whitespace-nowrap shrink-0'
         : 'text-lg font-bold tracking-tight font-display whitespace-nowrap shrink-0';
-  const colorClass = tone === 'light' ? 'text-white' : 'text-[#0B3B24]';
+  const colorClass = tone === 'light' ? 'text-white' : 'text-[#0B1F3A]';
 
   return (
     <span className="inline-flex items-center gap-2.5 shrink-0">
       <span
-        className={`${iconDims} overflow-hidden bg-[#0B3B24] ring-1 ${
-          tone === 'light' ? 'ring-white/15' : 'ring-emerald-950/10'
+        className={`${iconDims} overflow-hidden bg-[#0B1F3A] ring-1 ${
+          tone === 'light' ? 'ring-white/15' : 'ring-[#0B1F3A]/10'
         } inline-flex items-center justify-center shrink-0`}
       >
         <svg
@@ -37,7 +37,7 @@ export function BrandLogo({
           role="img"
           aria-label="Logo de MoneyFlow"
         >
-          <rect width="64" height="64" rx="16" fill="#0B3B24" />
+          <rect width="64" height="64" rx="16" fill="#0B1F3A" />
           <path
             d="M14 39C20 39 22 25 30 25C38 25 39 39 47 39C49.5 39 51 37.5 52.5 35.5"
             stroke="#FFFFFF"
@@ -46,11 +46,11 @@ export function BrandLogo({
           />
           <path
             d="M14 27C20 27 23 19 31 19C39 19 41 31 50 31"
-            stroke="#34D399"
+            stroke="#22C55E"
             strokeWidth="4.5"
             strokeLinecap="round"
           />
-          <circle cx="50" cy="31" r="3.5" fill="#34D399" />
+          <circle cx="50" cy="31" r="3.5" fill="#22C55E" />
         </svg>
       </span>
       {showWordmark && <span className={`${textClass} ${colorClass}`}>MoneyFlow</span>}

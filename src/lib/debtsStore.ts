@@ -37,6 +37,7 @@ export interface DebtItem {
   totalAmount: number;
   remainingAmount: number;
   monthlyPayment: number;
+  remainingInstallments?: number; // optional plazo (cuotas restantes)
   interestRate: number; // annual % optional (0 if unset)
   cutoffDay: number; // 0 = unset, 1..31
   dueDay: number; // 1..31
@@ -367,6 +368,17 @@ export function sanitizeDebtItem(raw: unknown): DebtItem | null {
   const notes = typeof d.notes === 'string' ? d.notes.trim().slice(0, 300) : '';
   const nowIso = new Date().toISOString();
 
+  const rawInstallments = Number(d.remainingInstallments);
+  const remainingInstallments =
+    d.remainingInstallments !== undefined &&
+    d.remainingInstallments !== null &&
+    d.remainingInstallments !== '' &&
+    Number.isFinite(rawInstallments) &&
+    rawInstallments >= 0 &&
+    rawInstallments <= 480
+      ? Math.round(rawInstallments)
+      : undefined;
+
   return {
     id:
       typeof d.id === 'string' && d.id.trim()
@@ -378,6 +390,7 @@ export function sanitizeDebtItem(raw: unknown): DebtItem | null {
     totalAmount,
     remainingAmount,
     monthlyPayment,
+    ...(remainingInstallments !== undefined ? { remainingInstallments } : {}),
     interestRate,
     cutoffDay,
     dueDay,

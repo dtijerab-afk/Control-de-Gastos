@@ -11,6 +11,7 @@ import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { DEFAULT_DEBT_PLAN_CONFIG, type DebtPlanConfig } from '../lib/debtStrategy';
 import { loadDebtsState, type DebtItem } from '../lib/debtsStore';
 import { loadFixedExpensesLocal, type FixedExpenseItem } from '../lib/fixedExpensesStore';
+import type { QuincenaBudgetMap } from '../lib/quincenaBudget';
 import {
   auth,
   db,
@@ -48,6 +49,7 @@ interface FinanceContextValue {
   debts: DebtItem[];
   fixedExpenses: FixedExpenseItem[];
   debtPlanConfig: DebtPlanConfig;
+  quincenaBudgets: QuincenaBudgetMap;
   savingsPlan: SavingsPlanState;
   advisorMemory: AdvisorPersistedState;
   syncNotice: string | null;
@@ -55,6 +57,7 @@ interface FinanceContextValue {
   updateDebts: (updater: (prev: DebtItem[]) => DebtItem[]) => void;
   updateFixedExpenses: (updater: (prev: FixedExpenseItem[]) => FixedExpenseItem[]) => void;
   updateDebtPlanConfig: (next: DebtPlanConfig) => void;
+  updateQuincenaBudgets: (updater: (prev: QuincenaBudgetMap) => QuincenaBudgetMap) => void;
   updateSavingsPlan: (updater: (prev: SavingsPlanState) => SavingsPlanState) => void;
   updateAdvisorMemory: (updater: (prev: AdvisorPersistedState) => AdvisorPersistedState) => void;
   loadingData: boolean;
@@ -116,6 +119,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const [debts, setDebts] = useState<DebtItem[]>([]);
   const [fixedExpenses, setFixedExpenses] = useState<FixedExpenseItem[]>([]);
   const [debtPlanConfig, setDebtPlanConfig] = useState<DebtPlanConfig>({ ...DEFAULT_DEBT_PLAN_CONFIG });
+  const [quincenaBudgets, setQuincenaBudgets] = useState<QuincenaBudgetMap>({});
   const [savingsPlan, setSavingsPlan] = useState<SavingsPlanState>({
     ...DEFAULT_SAVINGS_PLAN_STATE,
     monthlyRule: { ...DEFAULT_SAVINGS_PLAN_STATE.monthlyRule },
@@ -137,6 +141,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const debtsRef = useRef<DebtItem[]>([]);
   const fixedRef = useRef<FixedExpenseItem[]>([]);
   const debtConfigRef = useRef<DebtPlanConfig>({ ...DEFAULT_DEBT_PLAN_CONFIG });
+  const quincenaBudgetsRef = useRef<QuincenaBudgetMap>({});
   const savingsRef = useRef<SavingsPlanState>({
     ...DEFAULT_SAVINGS_PLAN_STATE,
     monthlyRule: { ...DEFAULT_SAVINGS_PLAN_STATE.monthlyRule },
@@ -157,6 +162,9 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     debtConfigRef.current = debtPlanConfig;
   }, [debtPlanConfig]);
+  useEffect(() => {
+    quincenaBudgetsRef.current = quincenaBudgets;
+  }, [quincenaBudgets]);
   useEffect(() => {
     savingsRef.current = savingsPlan;
   }, [savingsPlan]);
@@ -229,6 +237,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         setDebts([]);
         setFixedExpenses([]);
         setDebtPlanConfig({ ...DEFAULT_DEBT_PLAN_CONFIG });
+        setQuincenaBudgets({});
         setSavingsPlan({
           ...DEFAULT_SAVINGS_PLAN_STATE,
           monthlyRule: { ...DEFAULT_SAVINGS_PLAN_STATE.monthlyRule },
@@ -385,9 +394,11 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
             debtsRef.current = parsed.debts;
             fixedRef.current = parsed.fixedExpenses;
             debtConfigRef.current = parsed.debtPlanConfig;
+            quincenaBudgetsRef.current = parsed.quincenaBudgets ?? {};
             setDebts(parsed.debts);
             setFixedExpenses(parsed.fixedExpenses);
             setDebtPlanConfig(parsed.debtPlanConfig);
+            setQuincenaBudgets(parsed.quincenaBudgets ?? {});
           },
           (error) => {
             console.error('No se pudo escuchar deudas/gastos fijos:', error);
@@ -446,6 +457,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           debts: nextDebts,
           fixedExpenses: fixedRef.current,
           debtPlanConfig: debtConfigRef.current,
+          quincenaBudgets: quincenaBudgetsRef.current,
           updatedAt: new Date().toISOString(),
         }).catch((err) => {
           console.error('Error guardando deudas en Firestore:', err);
@@ -466,6 +478,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           debts: debtsRef.current,
           fixedExpenses: nextFixed,
           debtPlanConfig: debtConfigRef.current,
+          quincenaBudgets: quincenaBudgetsRef.current,
           updatedAt: new Date().toISOString(),
         }).catch((err) => {
           console.error('Error guardando gastos fijos en Firestore:', err);
@@ -485,9 +498,31 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           debts: debtsRef.current,
           fixedExpenses: fixedRef.current,
           debtPlanConfig: nextConfig,
+          quincenaBudgets: quincenaBudgetsRef.current,
           updatedAt: new Date().toISOString(),
         }).catch((err) => {
           console.error('Error guardando estrategia de deudas:', err);
+        });
+      }
+    },
+    [user]
+  );
+
+  const updateQuincenaBudgets = useCallback(
+    (updater: (prev: QuincenaBudgetMap) => QuincenaBudgetMap) => {
+      const nextMap = updater(quincenaBudgetsRef.current);
+      quincenaBudgetsRef.current = nextMap;
+      setQuincenaBudgets(nextMap);
+      if (user) {
+        void saveDebtsCloudDoc(user.uid, {
+          debts: debtsRef.current,
+          fixedExpenses: fixedRef.current,
+          debtPlanConfig: debtConfigRef.current,
+          quincenaBudgets: nextMap,
+          updatedAt: new Date().toISOString(),
+        }).catch((err) => {
+          console.error('Error guardando presupuesto quincenal:', err);
+          setSyncNotice('No se pudo sincronizar el presupuesto quincenal. La copia local se conservó.');
         });
       }
     },
@@ -651,6 +686,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         debts,
         fixedExpenses,
         debtPlanConfig,
+        quincenaBudgets,
         savingsPlan,
         advisorMemory,
         syncNotice,
@@ -658,6 +694,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         updateDebts,
         updateFixedExpenses,
         updateDebtPlanConfig,
+        updateQuincenaBudgets,
         updateSavingsPlan,
         updateAdvisorMemory,
         loadingData,

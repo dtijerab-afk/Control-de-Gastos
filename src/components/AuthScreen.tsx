@@ -20,12 +20,12 @@ export function AuthScreen() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="safe-top-pad border-b border-emerald-950/15 bg-gradient-to-r from-[#072B1A] via-[#0B3B24] to-[#082D1C] text-white">
+      <header className="safe-top-pad border-b border-white/10 bg-gradient-to-r from-[#09182D] via-[#0B1F3A] to-[#0D2647] text-white">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-4 sm:gap-8">
           <BrandLogo size="sm" tone="light" />
-          <div className="hidden md:flex items-center gap-6 text-sm text-emerald-100/85">
-            <span className="whitespace-nowrap shrink-0">Gastos fijos</span>
-            <span className="whitespace-nowrap shrink-0">Plan de deudas</span>
+          <div className="hidden md:flex items-center gap-6 text-sm text-slate-300">
+            <span className="whitespace-nowrap shrink-0">Presupuesto quincenal</span>
+            <span className="whitespace-nowrap shrink-0">Calendario de pagos</span>
             <span className="whitespace-nowrap shrink-0">Asesor IA</span>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
@@ -34,7 +34,7 @@ export function AuthScreen() {
               onClick={toggleTheme}
               aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
               title={isDark ? 'Modo claro' : 'Modo oscuro'}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-emerald-100 transition-colors"
+              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 transition-colors"
             >
               {isDark ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -42,7 +42,7 @@ export function AuthScreen() {
               type="button"
               onClick={signInWithGoogle}
               disabled={signingIn}
-              className="px-4 py-2 text-sm font-bold text-[#072B1A] bg-emerald-300 hover:bg-emerald-200 disabled:opacity-60 rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0"
+              className="px-4 py-2 text-sm font-bold text-[#052E16] bg-[#22C55E] hover:bg-[#16A34A] hover:text-white disabled:opacity-60 rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0"
             >
               {signingIn ? 'Conectando...' : 'Iniciar sesión'}
             </button>
@@ -53,16 +53,16 @@ export function AuthScreen() {
       <main className="flex-1 flex items-center">
         <div className="max-w-6xl w-full mx-auto px-6 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center">
-            <p className="text-sm font-semibold text-[#12663F] dark:text-emerald-400 mb-3">
+            <p className="text-sm font-semibold text-[#16B357] dark:text-[#22C55E] mb-3">
               Asesor personal de finanzas en pesos colombianos (COP)
             </p>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-tight [text-wrap:balance] mb-5">
-              Ordena tus ingresos, recorta gastos y sal de deudas
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#0B1F3A] dark:text-slate-50 leading-tight [text-wrap:balance] mb-5">
+              Ordena tus quincenas, controla tus pagos y sal de deudas
             </h1>
             <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl mb-8">
-              Registra tus quincenas (15–16 y 30–1), controla tus gastos fijos, importa extractos
-              bancarios en PDF, foto o CSV y obtén un plan matemático con IA para saber qué pagar
-              primero.
+              Decide en 5 segundos si puedes hacer un gasto, organiza tu presupuesto por quincena
+              (15–16 y 30–1), unifica tu calendario de pagos, importa extractos bancarios y recibe
+              guía con IA para saber qué pagar primero.
             </p>
 
             <div className="flex flex-col gap-3 mb-10">
@@ -71,7 +71,7 @@ export function AuthScreen() {
                   type="button"
                   onClick={signInWithGoogle}
                   disabled={signingIn}
-                  className="inline-flex items-center justify-center gap-3 px-6 py-3 text-sm font-bold text-white bg-gradient-to-b from-[#167A4B] to-[#0E5534] hover:from-[#12663F] hover:to-[#0A4127] shadow-md shadow-emerald-950/20 disabled:opacity-60 rounded-xl transition-all whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-3 px-6 py-3 text-sm font-bold text-white bg-gradient-to-b from-[#1CC460] to-[#139E4C] hover:from-[#16B357] hover:to-[#0F8A41] shadow-md shadow-emerald-950/20 disabled:opacity-60 rounded-xl transition-all whitespace-nowrap"
                 >
                   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -91,7 +91,7 @@ export function AuthScreen() {
                   type="button"
                   onClick={signInWithGoogleRedirect}
                   disabled={signingIn}
-                  className="hidden sm:inline-block self-start text-xs font-semibold text-[#12663F] dark:text-emerald-400 hover:underline disabled:opacity-60 text-left"
+                  className="hidden sm:inline-block self-start text-xs font-semibold text-[#0B1F3A] dark:text-[#22C55E] hover:underline disabled:opacity-60 text-left"
                 >
                   ¿Prefieres entrar en esta misma pestaña?
                 </button>
@@ -110,7 +110,7 @@ export function AuthScreen() {
                       type="button"
                       onClick={signInWithGoogle}
                       disabled={signingIn}
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-b from-[#167A4B] to-[#0E5534] hover:from-[#12663F] hover:to-[#0A4127] disabled:opacity-60 rounded-xl shadow-xs transition-all"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-b from-[#1CC460] to-[#139E4C] hover:from-[#16B357] hover:to-[#0F8A41] disabled:opacity-60 rounded-xl shadow-xs transition-all"
                     >
                       Reintentar con Google (ventana emergente)
                       <ArrowRight className="w-4 h-4 shrink-0" />

@@ -54,10 +54,12 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
     debts,
     fixedExpenses,
     debtPlanConfig,
+    quincenaBudgets,
     savingsPlan,
     updateDebts,
     updateFixedExpenses,
     updateDebtPlanConfig,
+    updateQuincenaBudgets,
     updateSavingsPlan,
   } = useFinance();
   const [activeType, setActiveType] = useState<TransactionType>('gasto');
@@ -200,6 +202,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
       debts,
       fixedExpenses,
       debtPlanConfig,
+      quincenaBudgets,
     });
     const filename = downloadQuincenaBackup(backup);
     setExportSummary(
@@ -259,6 +262,9 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
       }
       if (pendingImport.backup.debtPlanConfig) {
         updateDebtPlanConfig(pendingImport.backup.debtPlanConfig);
+      }
+      if (pendingImport.backup.quincenaBudgets) {
+        updateQuincenaBudgets(() => pendingImport.backup.quincenaBudgets!);
       }
       setImportReport(report);
       setPendingImport(null);

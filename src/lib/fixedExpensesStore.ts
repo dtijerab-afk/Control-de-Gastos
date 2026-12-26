@@ -9,10 +9,12 @@ import {
 export type FixedExpenseFrequency = 'mensual' | 'quincenal' | 'semanal' | 'bimestral' | 'anual';
 export type FixedExpenseEssentiality = 'esencial' | 'importante' | 'recortable';
 export type FixedExpensePayQuincena = 1 | 2 | 'both';
+export type FixedExpenseKind = 'fijo' | 'impuesto';
 
 export interface FixedExpenseItem {
   id: string;
   name: string;
+  kind?: FixedExpenseKind;
   categoryName: string;
   categoryId: string;
   amount: number; // monto por ocurrencia
@@ -78,6 +80,7 @@ export const FIXED_ESSENTIALITY_OPTIONS: {
 
 export const FIXED_EXPENSE_TEMPLATES: {
   name: string;
+  kind?: 'fijo' | 'impuesto';
   categoryName: string;
   frequency: FixedExpenseFrequency;
   essentiality: FixedExpenseEssentiality;
@@ -174,6 +177,42 @@ export const FIXED_EXPENSE_TEMPLATES: {
     paymentMethod: 'debito',
     suggestedAmount: 150000,
     notes: 'Medicina prepagada, póliza o seguro obligatorio.',
+  },
+  {
+    name: 'Impuesto predial',
+    kind: 'impuesto',
+    categoryName: 'Arriendo / Vivienda',
+    frequency: 'anual',
+    essentiality: 'esencial',
+    dueDay: 15,
+    payQuincena: 1,
+    paymentMethod: 'transferencia',
+    suggestedAmount: 1200000,
+    notes: 'Se provisiona como equivalente mensual para evitar golpe de caja.',
+  },
+  {
+    name: 'Impuesto vehicular / SOAT',
+    kind: 'impuesto',
+    categoryName: 'Transporte y movilidad',
+    frequency: 'anual',
+    essentiality: 'esencial',
+    dueDay: 20,
+    payQuincena: 1,
+    paymentMethod: 'transferencia',
+    suggestedAmount: 900000,
+    notes: 'Provisión anual de impuesto vehicular, SOAT y tecnomecánica.',
+  },
+  {
+    name: 'Declaración de renta / ICA',
+    kind: 'impuesto',
+    categoryName: 'Servicios públicos e internet',
+    frequency: 'anual',
+    essentiality: 'esencial',
+    dueDay: 10,
+    payQuincena: 2,
+    paymentMethod: 'transferencia',
+    suggestedAmount: 1500000,
+    notes: 'Apartado mensual para obligaciones tributarias ante la DIAN o municipio.',
   },
 ];
 
@@ -417,6 +456,7 @@ export function sanitizeFixedExpenseItem(raw: unknown): FixedExpenseItem | null 
         ? f.id.trim().slice(0, 64)
         : `fix_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     name,
+    kind: f.kind === 'impuesto' ? 'impuesto' : 'fijo',
     categoryName:
       typeof f.categoryName === 'string' ? f.categoryName.trim().slice(0, 60) : 'Servicios públicos e internet',
     categoryId: typeof f.categoryId === 'string' ? f.categoryId.trim().slice(0, 128) : '',
