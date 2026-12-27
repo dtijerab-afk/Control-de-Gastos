@@ -30,7 +30,11 @@ import {
   getTodayDateStr,
   mapDateToTargetQuincena,
 } from '../lib/financeUtils';
-import { computePaymentCalendar, type PaymentCalendarEvent } from '../lib/paymentCalendar';
+import {
+  computePaymentCalendar,
+  filterNextQuincenaOrOverdueEvents,
+  type PaymentCalendarEvent,
+} from '../lib/paymentCalendar';
 import { payDebtEvent, payFixedExpenseEvent } from '../lib/plannedPayments';
 import { createTransaction, deleteTransaction } from '../services/financeService';
 import {
@@ -92,6 +96,7 @@ export function TransactionsView({
 
   // 1-click payment tray state
   const [showAllPending, setShowAllPending] = useState(false);
+  const [showLaterMonth, setShowLaterMonth] = useState(false);
   const [payingEventId, setPayingEventId] = useState<string | null>(null);
   const [adjustingEventId, setAdjustingEventId] = useState<string | null>(null);
   const [adjustAmount, setAdjustAmount] = useState('');
@@ -118,12 +123,24 @@ export function TransactionsView({
     [calendar.events, selectedQuincena]
   );
 
-  const pendingEvents = useMemo(
-    () => periodPlannedEvents.filter((ev) => !ev.paid),
-    [periodPlannedEvents]
+  const pendingWindow = useMemo(
+    () =>
+      filterNextQuincenaOrOverdueEvents({
+        events: calendar.events,
+        selectedMonth,
+        selectedQuincena,
+        todayStr,
+      }),
+    [calendar.events, selectedMonth, selectedQuincena, todayStr]
   );
 
-  const paidPlannedCount = periodPlannedEvents.length - pendingEvents.length;
+  const pendingEvents = pendingWindow.upcomingEvents;
+  const laterPendingEvents = pendingWindow.laterEvents;
+
+  const paidPlannedCount = useMemo(
+    () => periodPlannedEvents.filter((ev) => ev.paid).length,
+    [periodPlannedEvents]
+  );
 
   const pendingTotal = useMemo(
     () => Math.round(pendingEvents.reduce((acc, ev) => acc + ev.amount, 0) * 100) / 100,
@@ -483,209 +500,301 @@ export function TransactionsView({
       </div>
 
       {/* Connected 1-Click Payment Tray (from Presupuesto de gastos + Deudas) */}
-      {periodPlannedEvents.length === 0 ? (
-        <div className="mf-card px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
-            <CalendarClock className="w-4 h-4 text-[#0071E3] dark:text-[#0A84FF] shrink-0" />
-            Carga energía, agua o tarjetas en <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">Presupuesto de gastos</strong> para pagarlos aquí en 1 clic.
-          </span>
-          {onNavigate && (
-            <button
-              type="button"
-              onClick={() => onNavigate('presupuesto')}
-              className="px-3.5 py-1.5 text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] bg-[#E8F2FF] dark:bg-[#0A84FF]/16 hover:bg-[#D6E8FF] rounded-full whitespace-nowrap transition-colors"
-            >
-              Ir a Presupuesto de gastos
-            </button>
-          )}
-        </div>
-      ) : pendingEvents.length === 0 ? (
-        <div className="px-4 py-3 rounded-2xl bg-[#E6F4EA] dark:bg-[#30D158]/15 border border-[#34C759]/25 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#137333] dark:text-[#30D158]">
-          <span className="inline-flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            Todos los pagos presupuestados del período están al día ({paidPlannedCount}/{periodPlannedEvents.length})
-          </span>
-          {onNavigate && (
-            <button
-              type="button"
-              onClick={() => onNavigate('presupuesto')}
-              className="hover:underline whitespace-nowrap"
-            >
-              Ver presupuesto ›
-            </button>
-          )}
-        </div>
-      ) : (
-        <section className="mf-card overflow-hidden">
-          <div className="px-4 sm:px-5 py-3 border-b border-black/[0.05] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <h3 className="text-sm sm:text-base font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-[-0.02em]">
-                Pendientes por pagar
-              </h3>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#E8F2FF] dark:bg-[#0A84FF]/18 text-[#0071E3] dark:text-[#64B5FF] text-[11px] font-semibold font-mono tabular-nums">
-                {pendingEvents.length} · {formatCurrency(pendingTotal, currency)}
+      {(() => {
+        const renderPendingRow = (ev: PaymentCalendarEvent) => {
+          const visual = getCategoryVisual(ev.categoryName, 'gasto');
+          const Icon = ev.sourceType === 'deuda' ? CreditCard : visual.icon;
+          const isPaying = payingEventId === ev.id;
+          const isAdjusting = adjustingEventId === ev.id;
+
+          return (
+            <li key={ev.id} className="px-4 sm:px-5 py-3">
+              <div className="flex items-center gap-3">
+                <span
+                  className={`w-9 h-9 rounded-full ${visual.bgLight} ${visual.bgDark} ${visual.iconColor} flex items-center justify-center shrink-0`}
+                >
+                  <Icon className="w-4 h-4" />
+                </span>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
+                      {ev.name}
+                    </span>
+                    {ev.status === 'overdue' && (
+                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[#FCE8E6] dark:bg-[#FF453A]/20 text-[#D93025] dark:text-[#FF453A]">
+                        Vencido
+                      </span>
+                    )}
+                    {ev.status === 'due_soon' && (
+                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[#FEF3C7] dark:bg-[#FF9F0A]/20 text-[#B45309] dark:text-[#FF9F0A]">
+                        Vence pronto
+                      </span>
+                    )}
+                    {ev.sourceType === 'deuda' && (
+                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[#E8F2FF] dark:bg-[#0A84FF]/18 text-[#0071E3] dark:text-[#64B5FF]">
+                        Cuota deuda
+                      </span>
+                    )}
+                    {ev.isAutomatic && ev.sourceType !== 'deuda' && (
+                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-slate-100 dark:bg-white/10 text-[#6E6E73] dark:text-[#D1D1D6]">
+                        Automático
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11.5px] text-[#6E6E73] dark:text-[#98989D] truncate mt-0.5">
+                    Vence día {ev.dueDay} · {ev.budgetGroup}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <span className="text-sm font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums hidden min-[390px]:inline">
+                    {formatCurrency(ev.amount, currency)}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isPaying}
+                    onClick={() => void handleQuickPayEvent(ev)}
+                    className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-60 rounded-full shadow-xs transition-all whitespace-nowrap"
+                  >
+                    {isPaying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Pagar'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenAdjust(ev)}
+                    title="Ajustar valor real o medio de pago"
+                    aria-label={`Ajustar valor real de ${ev.name}`}
+                    className={`p-1.5 rounded-full transition-colors ${
+                      isAdjusting
+                        ? 'bg-[#E8F2FF] dark:bg-[#0A84FF]/20 text-[#0071E3] dark:text-[#64B5FF]'
+                        : 'text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-[#F5F5F7] dark:hover:bg-[#2C2C2E]'
+                    }`}
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Mobile small-screen amount hint if hidden above */}
+              <p className="min-[390px]:hidden text-xs font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7] mt-1 pl-12">
+                Estimado: {formatCurrency(ev.amount, currency)}
+              </p>
+
+              {/* 1-row Inline Adjust Actual Amount & Method */}
+              {isAdjusting && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const parsed = Number(adjustAmount.replace(',', '.'));
+                    if (!Number.isFinite(parsed) || parsed <= 0) {
+                      setError('Ingresa un valor real mayor que cero.');
+                      return;
+                    }
+                    void handleQuickPayEvent(ev, parsed, adjustMethod);
+                  }}
+                  className="mt-2.5 ml-0 sm:ml-12 p-2.5 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] flex flex-wrap items-center gap-2"
+                >
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="any"
+                    value={adjustAmount}
+                    onChange={(e) => setAdjustAmount(e.target.value)}
+                    aria-label={`Valor real pagado de ${ev.name}`}
+                    className="w-36 flex-1 min-w-[120px] px-3 py-1.5 text-sm font-mono bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7]"
+                    placeholder="Valor real"
+                  />
+                  <select
+                    value={adjustMethod}
+                    onChange={(e) => setAdjustMethod(e.target.value as PaymentMethod)}
+                    aria-label="Medio de pago"
+                    className="px-2.5 py-1.5 text-xs font-medium bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7]"
+                  >
+                    {PAYMENT_METHODS.map((pm) => (
+                      <option key={pm.value} value={pm.value}>
+                        {pm.label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="submit"
+                    disabled={isPaying}
+                    className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#34C759] hover:bg-[#2DB84D] disabled:opacity-60 rounded-full whitespace-nowrap"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    Confirmar pago
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAdjustingEventId(null)}
+                    aria-label="Cancelar ajuste"
+                    className="p-1.5 text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white rounded-full"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+              )}
+            </li>
+          );
+        };
+
+        if (periodPlannedEvents.length === 0 && pendingEvents.length === 0 && laterPendingEvents.length === 0) {
+          return (
+            <div className="mf-card px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
+                <CalendarClock className="w-4 h-4 text-[#0071E3] dark:text-[#0A84FF] shrink-0" />
+                Carga energía, agua o tarjetas en{' '}
+                <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">Presupuesto de gastos</strong> para pagarlos aquí en 1 clic.
               </span>
+              {onNavigate && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('presupuesto')}
+                  className="px-3.5 py-1.5 text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] bg-[#E8F2FF] dark:bg-[#0A84FF]/16 hover:bg-[#D6E8FF] rounded-full whitespace-nowrap transition-colors"
+                >
+                  Ir a Presupuesto de gastos
+                </button>
+              )}
             </div>
-            {onNavigate && (
+          );
+        }
+
+        if (pendingEvents.length === 0 && laterPendingEvents.length === 0) {
+          return (
+            <div className="px-4 py-3 rounded-2xl bg-[#E6F4EA] dark:bg-[#30D158]/15 border border-[#34C759]/25 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#137333] dark:text-[#30D158]">
+              <span className="inline-flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                Todos los pagos presupuestados del período están al día ({paidPlannedCount}/
+                {periodPlannedEvents.length})
+              </span>
+              {onNavigate && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('presupuesto')}
+                  className="hover:underline whitespace-nowrap"
+                >
+                  Ver presupuesto ›
+                </button>
+              )}
+            </div>
+          );
+        }
+
+        if (pendingEvents.length === 0 && laterPendingEvents.length > 0) {
+          return (
+            <section className="space-y-2.5">
+              <div className="px-4 py-3 rounded-2xl bg-[#E6F4EA] dark:bg-[#30D158]/15 border border-[#34C759]/25 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#137333] dark:text-[#30D158]">
+                <span className="inline-flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  Sin pagos vencidos ni para la próxima quincena
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowLaterMonth((prev) => !prev)}
+                  className="inline-flex items-center gap-1 hover:underline whitespace-nowrap"
+                >
+                  {showLaterMonth
+                    ? 'Ocultar resto del mes'
+                    : `Ver ${laterPendingEvents.length} del resto del mes`}
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform ${showLaterMonth ? 'rotate-180' : ''}`}
+                  />
+                </button>
+              </div>
+              {showLaterMonth && (
+                <div className="mf-card overflow-hidden">
+                  <div className="px-4 sm:px-5 py-2.5 border-b border-black/[0.05] dark:border-white/[0.08] flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#6E6E73] dark:text-[#98989D]">
+                      Resto del mes ({laterPendingEvents.length})
+                    </span>
+                    {onNavigate && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('presupuesto')}
+                        className="text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] hover:underline whitespace-nowrap"
+                      >
+                        Editar presupuesto ›
+                      </button>
+                    )}
+                  </div>
+                  <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
+                    {laterPendingEvents.map(renderPendingRow)}
+                  </ul>
+                </div>
+              )}
+            </section>
+          );
+        }
+
+        return (
+          <section className="mf-card overflow-hidden">
+            <div className="px-4 sm:px-5 py-3 border-b border-black/[0.05] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm sm:text-base font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-[-0.02em]">
+                    Pendientes por pagar
+                  </h3>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#E8F2FF] dark:bg-[#0A84FF]/18 text-[#0071E3] dark:text-[#64B5FF] text-[11px] font-semibold font-mono tabular-nums">
+                    {pendingEvents.length} · {formatCurrency(pendingTotal, currency)}
+                  </span>
+                </div>
+                <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] mt-0.5">
+                  {pendingWindow.windowLabel}
+                </p>
+              </div>
+              {onNavigate && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('presupuesto')}
+                  className="text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] hover:underline whitespace-nowrap"
+                >
+                  Editar presupuesto ›
+                </button>
+              )}
+            </div>
+
+            <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
+              {visiblePendingEvents.map(renderPendingRow)}
+            </ul>
+
+            {pendingEvents.length > 6 && (
               <button
                 type="button"
-                onClick={() => onNavigate('presupuesto')}
-                className="text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] hover:underline whitespace-nowrap"
+                onClick={() => setShowAllPending((prev) => !prev)}
+                className="w-full py-2.5 border-t border-black/[0.05] dark:border-white/[0.07] text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] hover:bg-[#F5F5F7]/70 dark:hover:bg-white/[0.03] inline-flex items-center justify-center gap-1 transition-colors"
               >
-                Editar presupuesto ›
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${showAllPending ? 'rotate-180' : ''}`}
+                />
+                {showAllPending ? 'Mostrar menos' : `Ver todos (${pendingEvents.length})`}
               </button>
             )}
-          </div>
 
-          <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
-            {visiblePendingEvents.map((ev) => {
-              const visual = getCategoryVisual(ev.categoryName, 'gasto');
-              const Icon = ev.sourceType === 'deuda' ? CreditCard : visual.icon;
-              const isPaying = payingEventId === ev.id;
-              const isAdjusting = adjustingEventId === ev.id;
-
-              return (
-                <li key={ev.id} className="px-4 sm:px-5 py-3">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`w-9 h-9 rounded-full ${visual.bgLight} ${visual.bgDark} ${visual.iconColor} flex items-center justify-center shrink-0`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </span>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
-                          {ev.name}
-                        </span>
-                        {ev.status === 'overdue' && (
-                          <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[#FCE8E6] dark:bg-[#FF453A]/20 text-[#D93025] dark:text-[#FF453A]">
-                            Vencido
-                          </span>
-                        )}
-                        {ev.status === 'due_soon' && (
-                          <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[#FEF3C7] dark:bg-[#FF9F0A]/20 text-[#B45309] dark:text-[#FF9F0A]">
-                            Vence pronto
-                          </span>
-                        )}
-                        {ev.sourceType === 'deuda' && (
-                          <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[#E8F2FF] dark:bg-[#0A84FF]/18 text-[#0071E3] dark:text-[#64B5FF]">
-                            Cuota deuda
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11.5px] text-[#6E6E73] dark:text-[#98989D] truncate mt-0.5">
-                        Vence día {ev.dueDay} · {ev.quincena === 1 ? '1ª Q' : '2ª Q'} · {ev.categoryName}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                      <span className="text-sm font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums hidden min-[390px]:inline">
-                        {formatCurrency(ev.amount, currency)}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={isPaying}
-                        onClick={() => void handleQuickPayEvent(ev)}
-                        className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-60 rounded-full shadow-xs transition-all whitespace-nowrap"
-                      >
-                        {isPaying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Pagar'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenAdjust(ev)}
-                        title="Ajustar valor real o medio de pago"
-                        aria-label={`Ajustar valor real de ${ev.name}`}
-                        className={`p-1.5 rounded-full transition-colors ${
-                          isAdjusting
-                            ? 'bg-[#E8F2FF] dark:bg-[#0A84FF]/20 text-[#0071E3] dark:text-[#64B5FF]'
-                            : 'text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-[#F5F5F7] dark:hover:bg-[#2C2C2E]'
-                        }`}
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Mobile small-screen amount hint if hidden above */}
-                  <p className="min-[390px]:hidden text-xs font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7] mt-1 pl-12">
-                    Estimado: {formatCurrency(ev.amount, currency)}
-                  </p>
-
-                  {/* 1-row Inline Adjust Actual Amount & Method */}
-                  {isAdjusting && (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const parsed = Number(adjustAmount.replace(',', '.'));
-                        if (!Number.isFinite(parsed) || parsed <= 0) {
-                          setError('Ingresa un valor real mayor que cero.');
-                          return;
-                        }
-                        void handleQuickPayEvent(ev, parsed, adjustMethod);
-                      }}
-                      className="mt-2.5 ml-0 sm:ml-12 p-2.5 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] flex flex-wrap items-center gap-2"
-                    >
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        min="0"
-                        step="any"
-                        value={adjustAmount}
-                        onChange={(e) => setAdjustAmount(e.target.value)}
-                        aria-label={`Valor real pagado de ${ev.name}`}
-                        className="w-36 flex-1 min-w-[120px] px-3 py-1.5 text-sm font-mono bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7]"
-                        placeholder="Valor real"
-                      />
-                      <select
-                        value={adjustMethod}
-                        onChange={(e) => setAdjustMethod(e.target.value as PaymentMethod)}
-                        aria-label="Medio de pago"
-                        className="px-2.5 py-1.5 text-xs font-medium bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7]"
-                      >
-                        {PAYMENT_METHODS.map((pm) => (
-                          <option key={pm.value} value={pm.value}>
-                            {pm.label}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="submit"
-                        disabled={isPaying}
-                        className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#34C759] hover:bg-[#2DB84D] disabled:opacity-60 rounded-full whitespace-nowrap"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        Confirmar pago
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAdjustingEventId(null)}
-                        aria-label="Cancelar ajuste"
-                        className="p-1.5 text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white rounded-full"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </form>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-
-          {pendingEvents.length > 6 && (
-            <button
-              type="button"
-              onClick={() => setShowAllPending((prev) => !prev)}
-              className="w-full py-2.5 border-t border-black/[0.05] dark:border-white/[0.07] text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] hover:bg-[#F5F5F7]/70 dark:hover:bg-white/[0.03] inline-flex items-center justify-center gap-1 transition-colors"
-            >
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform ${showAllPending ? 'rotate-180' : ''}`}
-              />
-              {showAllPending ? 'Mostrar menos' : `Ver todos (${pendingEvents.length})`}
-            </button>
-          )}
-        </section>
-      )}
+            {laterPendingEvents.length > 0 && (
+              <div className="border-t border-black/[0.05] dark:border-white/[0.07]">
+                <button
+                  type="button"
+                  onClick={() => setShowLaterMonth((prev) => !prev)}
+                  className="w-full py-2.5 text-xs font-semibold text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-[#F5F5F7]/70 dark:hover:bg-white/[0.03] inline-flex items-center justify-center gap-1 transition-colors"
+                >
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform ${showLaterMonth ? 'rotate-180' : ''}`}
+                  />
+                  {showLaterMonth
+                    ? 'Ocultar resto del mes'
+                    : `Ver también ${laterPendingEvents.length} ${laterPendingEvents.length === 1 ? 'pago' : 'pagos'} del resto del mes`}
+                </button>
+                {showLaterMonth && (
+                  <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.07] border-t border-black/[0.05] dark:border-white/[0.07] bg-[#F5F5F7]/30 dark:bg-white/[0.015]">
+                    {laterPendingEvents.map(renderPendingRow)}
+                  </ul>
+                )}
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {error && (
         <div className="px-4 py-2.5 text-xs font-semibold text-[#D93025] dark:text-[#FF453A] bg-[#FCE8E6] dark:bg-[#FF453A]/15 border border-[#FF3B30]/20 rounded-2xl flex items-center justify-between gap-2">

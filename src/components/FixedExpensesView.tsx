@@ -30,6 +30,7 @@ import {
   buildFixedExpenseDate,
   buildFixedPeriodKey,
   computeFixedExpensesSummary,
+  DEFAULT_BUDGET_GROUPS,
   findCategoryForFixedExpense,
   FIXED_ESSENTIALITY_OPTIONS,
   FIXED_EXPENSE_TEMPLATES,
@@ -38,6 +39,8 @@ import {
   getFrequencyLabel,
   getMonthlyEquivalent,
   getQuincenaAllocation,
+  inferBudgetGroup,
+  isAutomaticPaymentItem,
   isFixedExpensePaidForPeriod,
   type FixedExpenseEssentiality,
   type FixedExpenseFrequency,
@@ -65,7 +68,7 @@ interface FixedExpensesViewProps {
   ) => void;
 }
 
-type FilterTab = 'all' | 'pending' | 'q1' | 'q2' | 'recortable' | 'paid';
+type FilterTab = 'all' | 'pending' | 'debts' | 'subscriptions' | 'paid';
 
 export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesViewProps) {
   const {
@@ -85,12 +88,13 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [budgetGroup, setBudgetGroup] = useState<string>('Suscripciones y apps');
   const [kind, setKind] = useState<FixedExpenseKind>('fijo');
   const [frequency, setFrequency] = useState<FixedExpenseFrequency>('mensual');
   const [essentiality, setEssentiality] = useState<FixedExpenseEssentiality>('esencial');
   const [dueDay, setDueDay] = useState('15');
   const [payQuincena, setPayQuincena] = useState<FixedExpensePayQuincena>(1);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('transferencia');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('credito');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -106,9 +110,22 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
     [categories]
   );
 
+  const automaticFixedExpenses = useMemo(
+    () => fixedExpenses.filter((item) => isAutomaticPaymentItem(item)),
+    [fixedExpenses]
+  );
+
+  const automaticTemplates = useMemo(
+    () =>
+      FIXED_EXPENSE_TEMPLATES.filter((tpl) =>
+        /suscrip|gimnasio|seguro|internet/i.test(tpl.name)
+      ),
+    []
+  );
+
   const summary = useMemo(
-    () => computeFixedExpensesSummary(fixedExpenses, selectedMonth),
-    [fixedExpenses, selectedMonth]
+    () => computeFixedExpensesSummary(automaticFixedExpenses, selectedMonth),
+    [automaticFixedExpenses, selectedMonth]
   );
 
   const calendar = useMemo(
@@ -116,26 +133,25 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
       computePaymentCalendar({
         selectedMonth,
         todayStr,
-        fixedExpenses,
+        fixedExpenses: automaticFixedExpenses,
         debts,
       }),
-    [selectedMonth, todayStr, fixedExpenses, debts]
+    [selectedMonth, todayStr, automaticFixedExpenses, debts]
   );
 
   const filteredEvents = useMemo<PaymentCalendarEvent[]>(() => {
     return calendar.events.filter((ev) => {
       if (filterTab === 'pending' && ev.paid) return false;
       if (filterTab === 'paid' && !ev.paid) return false;
-      if (filterTab === 'q1' && ev.quincena !== 1) return false;
-      if (filterTab === 'q2' && ev.quincena !== 2) return false;
-      if (filterTab === 'recortable' && ev.essentiality !== 'recortable') return false;
+      if (filterTab === 'debts' && ev.sourceType !== 'deuda') return false;
+      if (filterTab === 'subscriptions' && ev.sourceType === 'deuda') return false;
       return true;
     });
   }, [calendar.events, filterTab]);
 
   const pausedFixedItems = useMemo(
-    () => fixedExpenses.filter((item) => !item.active),
-    [fixedExpenses]
+    () => automaticFixedExpenses.filter((item) => !item.active),
+    [automaticFixedExpenses]
   );
 
   const pendingEventsCount = useMemo(
@@ -148,9 +164,19 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
     [calendar.events]
   );
 
+  const debtEventsCount = useMemo(
+    () => calendar.events.filter((ev) => ev.sourceType === 'deuda').length,
+    [calendar.events]
+  );
+
+  const subEventsCount = useMemo(
+    () => calendar.events.filter((ev) => ev.sourceType !== 'deuda').length,
+    [calendar.events]
+  );
+
   const pendingForQuincena = useMemo(() => {
     const buildList = (q: QuincenaNumber) =>
-      fixedExpenses.filter((item) => {
+      automaticFixedExpenses.filter((item) => {
         if (!item.active) return false;
         const alloc = getQuincenaAllocation(item);
         const share = q === 1 ? alloc.q1 : alloc.q2;
@@ -158,7 +184,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
         return !isFixedExpensePaidForPeriod(item, selectedMonth, q);
       });
     return { q1: buildList(1), q2: buildList(2) };
-  }, [fixedExpenses, selectedMonth]);
+  }, [automaticFixedExpenses, selectedMonth]);
 
   const openNewForm = (template?: (typeof FIXED_EXPENSE_TEMPLATES)[number]) => {
     setEditingId(null);
@@ -171,12 +197,17 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
         )
       : expenseCategories[0];
     setCategoryId(matchedCat?.id ?? '');
+    setBudgetGroup(
+      template
+        ? inferBudgetGroup({ name: template.name, categoryName: template.categoryName })
+        : 'Suscripciones y apps'
+    );
     setKind(template?.kind ?? 'fijo');
     setFrequency(template?.frequency ?? 'mensual');
-    setEssentiality(template?.essentiality ?? 'esencial');
+    setEssentiality(template?.essentiality ?? 'recortable');
     setDueDay(String(template?.dueDay ?? 15));
     setPayQuincena(template?.payQuincena ?? 1);
-    setPaymentMethod(template?.paymentMethod ?? 'transferencia');
+    setPaymentMethod(template?.paymentMethod ?? 'credito');
     setNotes(template?.notes ?? '');
     setFormError(null);
     setFormOpen(true);
@@ -188,6 +219,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
     setAmount(String(item.amount));
     const matchedCat = findCategoryForFixedExpense(item, categories);
     setCategoryId(item.categoryId || matchedCat?.id || '');
+    setBudgetGroup(inferBudgetGroup(item));
     setKind(item.kind ?? 'fijo');
     setFrequency(item.frequency);
     setEssentiality(item.essentiality);
@@ -205,7 +237,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
 
     const cleanName = name.trim().slice(0, 80);
     if (!cleanName) {
-      setFormError('Ingresa el nombre del gasto fijo.');
+      setFormError('Ingresa el nombre del cobro automático.');
       return;
     }
 
@@ -226,6 +258,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
     }
 
     const catObj = expenseCategories.find((c) => c.id === categoryId) ?? expenseCategories[0];
+    const resolvedGroup = budgetGroup.trim().slice(0, 40) || 'Suscripciones y apps';
     const nowIso = new Date().toISOString();
     const resolvedPayQ: FixedExpensePayQuincena =
       frequency === 'quincenal' || frequency === 'semanal' ? 'both' : payQuincena;
@@ -237,6 +270,8 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
             ? {
                 ...item,
                 name: cleanName,
+                budgetGroup: resolvedGroup,
+                isAutomatic: true,
                 amount: Math.round(parsedAmount * 100) / 100,
                 categoryId: catObj?.id ?? item.categoryId,
                 categoryName: catObj?.name ?? item.categoryName,
@@ -252,14 +287,16 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
             : item
         )
       );
-      setFeedback(`Se actualizó "${cleanName}" en tu calendario de pagos.`);
+      setFeedback(`Se actualizó "${cleanName}" en tu calendario de pagos automáticos.`);
     } else {
       const nextItem: FixedExpenseItem = {
         id: `fix_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         name: cleanName,
+        budgetGroup: resolvedGroup,
+        isAutomatic: true,
         amount: Math.round(parsedAmount * 100) / 100,
         categoryId: catObj?.id ?? '',
-        categoryName: catObj?.name ?? (kind === 'impuesto' ? 'Impuestos' : 'Servicios públicos e internet'),
+        categoryName: catObj?.name ?? (kind === 'impuesto' ? 'Impuestos' : 'Suscripciones y apps'),
         kind,
         frequency,
         essentiality,
@@ -273,7 +310,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
         updatedAt: nowIso,
       };
       updateFixedExpenses((prev) => [nextItem, ...prev]);
-      setFeedback(`Se agregó "${cleanName}" a tu calendario de pagos.`);
+      setFeedback(`Se agregó "${cleanName}" a tu calendario de pagos automáticos.`);
     }
 
     setFormOpen(false);
@@ -428,7 +465,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
         <div className="p-3.5 sm:p-4 lg:p-5 border-b sm:border-b-0 sm:border-r border-slate-200/80 dark:border-white/10">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[13px] sm:text-xs font-bold sm:font-semibold text-slate-700 sm:text-slate-500 dark:text-slate-300">
-              Compromisos del mes
+              Automáticos del mes
             </p>
             <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-[#F5F5F7] flex items-center justify-center shrink-0">
               <Repeat className="w-4 h-4" />
@@ -463,7 +500,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
         <div className="p-3.5 sm:p-4 lg:p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[13px] sm:text-xs font-bold sm:font-semibold text-slate-700 sm:text-slate-500 dark:text-slate-300">
-              Potencial recortable
+              Suscripciones recortables
             </p>
             <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-100/80 dark:bg-amber-500/15 border border-amber-200/70 dark:border-amber-400/25 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">
               <Scissors className="w-4 h-4" />
@@ -493,7 +530,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
               Balance de carga quincenal · 1ª Q vs. 2ª Q
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Unifica gastos fijos, impuestos y cuotas de deudas de {formatMonthLabel(selectedMonth)}.
+              Unifica tarjetas de crédito, suscripciones y débitos automáticos de {formatMonthLabel(selectedMonth)}.
             </p>
           </div>
           {calendar.overloadSide !== 'balanced' ? (
@@ -557,7 +594,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
         </div>
       </section>
 
-      {/* Main Card: Unified Payment Calendar & Editor */}
+      {/* Main Card: Automatic Payments Calendar & Editor */}
       <section className="mf-card overflow-hidden">
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -566,10 +603,10 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
             </span>
             <div className="min-w-0">
               <h2 className="text-base font-bold text-[#1D1D1F] dark:text-slate-100 font-display leading-tight">
-                Calendario de pagos ({formatMonthLabel(selectedMonth)})
+                Calendario de pagos automáticos ({formatMonthLabel(selectedMonth)})
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Gastos fijos, impuestos y cuotas de deudas ordenados por fecha para evitar moras.
+                Tarjetas de crédito, suscripciones y débitos automáticos (TDC, ChatGPT, Google, Apple, seguros) con fecha de corte y pago.
               </p>
             </div>
           </div>
@@ -602,14 +639,14 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
               onClick={() => {
                 const res = downloadPaymentRemindersIcs({
                   debts,
-                  fixedExpenses,
+                  fixedExpenses: automaticFixedExpenses,
                   selectedMonth,
                   currency,
                 });
                 setFeedback(
                   res.count > 0
                     ? `Calendario descargado (${res.count} recordatorios con alerta 2 días antes). Ábrelo para importarlo en tu celular.`
-                    : 'Agrega al menos un gasto fijo o deuda activa para generar recordatorios.'
+                    : 'Agrega al menos un cobro automático o tarjeta activa para generar recordatorios.'
                 );
               }}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1D1D1F] dark:text-slate-200 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 border border-slate-200 dark:border-white/15 rounded-xl whitespace-nowrap"
@@ -623,7 +660,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-xl shadow-xs whitespace-nowrap"
             >
               <Plus className="w-4 h-4 shrink-0" />
-              {formOpen && !editingId ? 'Ocultar' : 'Agregar pago / impuesto'}
+              {formOpen && !editingId ? 'Ocultar' : 'Cobro automático'}
             </button>
           </div>
         </div>
@@ -636,7 +673,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-slate-100">
-                {editingId ? 'Editar pago programado' : 'Nuevo gasto fijo, suscripción o impuesto'}
+                {editingId ? 'Editar cobro automático' : 'Nuevo cobro automático o suscripción'}
               </h3>
               <button
                 type="button"
@@ -670,7 +707,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                 }`}
               >
                 <Repeat className="w-3.5 h-3.5" />
-                Gasto fijo / servicio
+                Suscripción / débito
               </button>
               <button
                 type="button"
@@ -682,7 +719,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                 }`}
               >
                 <Landmark className="w-3.5 h-3.5" />
-                Impuesto
+                Impuesto automático
               </button>
             </div>
 
@@ -697,7 +734,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                   maxLength={80}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Ej. Arriendo, EPM, Netflix"
+                  placeholder="Ej. ChatGPT, Google AI, Apple, Seguro"
                   className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                 />
               </div>
@@ -714,9 +751,29 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                   step="any"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  placeholder="Ej. 1100000"
+                  placeholder="Ej. 31000"
                   className="w-full px-3 py-2 text-sm font-mono font-bold tabular-nums bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Bloque en Presupuesto
+                </label>
+                <select
+                  value={budgetGroup}
+                  onChange={(e) => setBudgetGroup(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
+                >
+                  {DEFAULT_BUDGET_GROUPS.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                  {!DEFAULT_BUDGET_GROUPS.some(
+                    (g) => g.toLowerCase() === budgetGroup.toLowerCase()
+                  ) && <option value={budgetGroup}>{budgetGroup}</option>}
+                </select>
               </div>
 
               <div>
@@ -826,7 +883,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                 </select>
               </div>
 
-              <div>
+              <div className="sm:col-span-2 lg:col-span-3">
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nota breve (opcional)
                 </label>
@@ -835,7 +892,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                   maxLength={240}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Ej. Contrato vence en junio"
+                  placeholder="Ej. Cargo recurrente a tarjeta o débito automático"
                   className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-xl text-slate-900 dark:text-slate-100"
                 />
               </div>
@@ -853,29 +910,25 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                 type="submit"
                 className="px-4 py-2 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-xl"
               >
-                {editingId ? 'Guardar cambios' : 'Guardar gasto fijo'}
+                {editingId ? 'Guardar cambios' : 'Guardar cobro automático'}
               </button>
             </div>
           </form>
         )}
 
-        {/* Quick Templates Row when list is empty or small */}
-        {fixedExpenses.length < 6 && (
+        {/* Quick Templates Row when automatic list is small */}
+        {automaticFixedExpenses.length < 3 && (
           <div className="px-4 sm:px-5 py-3 border-b border-slate-200/70 dark:border-white/10 bg-slate-50/60 dark:bg-[#1C1C1E]">
             <p className="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">
-              Plantillas rápidas (Colombia — incluye impuestos):
+              Plantillas rápidas de cobros automáticos:
             </p>
             <div className="flex flex-wrap gap-1.5">
-              {FIXED_EXPENSE_TEMPLATES.map((tpl) => (
+              {automaticTemplates.map((tpl) => (
                 <button
                   key={tpl.name}
                   type="button"
                   onClick={() => openNewForm(tpl)}
-                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-                    tpl.kind === 'impuesto'
-                      ? 'text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 border-amber-200 dark:border-amber-400/25'
-                      : 'text-[#1D1D1F] dark:text-emerald-200 bg-white dark:bg-[#2C2C2E] hover:bg-emerald-50 dark:hover:bg-white/10 border-slate-200 dark:border-white/15'
-                  }`}
+                  className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors text-[#1D1D1F] dark:text-emerald-200 bg-white dark:bg-[#2C2C2E] hover:bg-emerald-50 dark:hover:bg-white/10 border-slate-200 dark:border-white/15"
                 >
                   + {tpl.name}
                 </button>
@@ -890,9 +943,8 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
             [
               { id: 'all', label: `Todos (${calendar.events.length})` },
               { id: 'pending', label: `Pendientes (${pendingEventsCount})` },
-              { id: 'q1', label: `1ª Q (${calendar.q1Count})` },
-              { id: 'q2', label: `2ª Q (${calendar.q2Count})` },
-              { id: 'recortable', label: 'Recortables' },
+              { id: 'debts', label: `Tarjetas / Bancos (${debtEventsCount})` },
+              { id: 'subscriptions', label: `Suscripciones / Débitos (${subEventsCount})` },
               { id: 'paid', label: `Pagados (${paidEventsCount})` },
             ] as const
           ).map((tab) => (
@@ -916,12 +968,12 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
           <div className="px-4 py-10 text-center space-y-2">
             <p className="text-sm font-bold text-[#1D1D1F] dark:text-slate-100">
               {calendar.events.length === 0
-                ? 'Aún no tienes pagos programados en tu calendario'
-                : 'No hay compromisos con este filtro'}
+                ? 'Aún no tienes pagos automáticos ni tarjetas registradas'
+                : 'No hay cobros automáticos con este filtro'}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-              Registra arriendo, servicios, impuestos y deudas para ver qué vence primero y si una
-              quincena quedó más cargada que la otra.
+              Aquí solo aparecen tus tarjetas de crédito, suscripciones y débitos automáticos. Los
+              gastos manuales (agua, energía, alimentación, etc.) viven en Presupuesto de gastos.
             </p>
           </div>
         ) : (
@@ -1004,6 +1056,11 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                         {isDebt && (
                           <span className="px-2 py-0.5 text-[10.5px] font-bold rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-400/30">
                             Cuota deuda
+                          </span>
+                        )}
+                        {ev.cutoffDay !== undefined && ev.cutoffDay > 0 && (
+                          <span className="px-2 py-0.5 text-[10.5px] font-bold rounded-full bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/15">
+                            Corte día {ev.cutoffDay}
                           </span>
                         )}
                         {!isDebt && !isTax && item && (

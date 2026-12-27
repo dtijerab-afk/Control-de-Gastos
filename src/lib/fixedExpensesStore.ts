@@ -11,10 +11,21 @@ export type FixedExpenseEssentiality = 'esencial' | 'importante' | 'recortable';
 export type FixedExpensePayQuincena = 1 | 2 | 'both';
 export type FixedExpenseKind = 'fijo' | 'impuesto';
 
+export const DEFAULT_BUDGET_GROUPS = [
+  'Servicios públicos',
+  'Bancos y deudas',
+  'Hogar y familia',
+  'Vehículo',
+  'Suscripciones y apps',
+  'Personales',
+] as const;
+
 export interface FixedExpenseItem {
   id: string;
   name: string;
   kind?: FixedExpenseKind;
+  budgetGroup?: string;
+  isAutomatic?: boolean;
   categoryName: string;
   categoryId: string;
   amount: number; // monto por ocurrencia
@@ -420,6 +431,44 @@ export function computeFixedExpensesSummary(
   };
 }
 
+export function inferBudgetGroup(
+  item: Pick<FixedExpenseItem, 'budgetGroup' | 'categoryName' | 'name' | 'kind'>
+): string {
+  if (typeof item.budgetGroup === 'string' && item.budgetGroup.trim()) {
+    return item.budgetGroup.trim().slice(0, 40);
+  }
+  const haystack = `${item.categoryName} ${item.name}`;
+  if (/servicio|energ[ií]a|agua|luz|\bgas\b|internet|acueducto/i.test(haystack)) {
+    return 'Servicios públicos';
+  }
+  if (/deuda|tarjeta|banco|pr[eé]stamo|cr[eé]dito/i.test(haystack)) {
+    return 'Bancos y deudas';
+  }
+  if (/suscrip|smart\s*fit|chatgpt|google|apple|rappi|netflix|spotify|truecaller|whatsapp|gimnasio/i.test(haystack)) {
+    return 'Suscripciones y apps';
+  }
+  if (/veh[ií]culo|carro|gasolina|lavado|tr[aá]nsito|soat|transporte|movilidad/i.test(haystack)) {
+    return 'Vehículo';
+  }
+  if (/mercado|alimenta|despensa|mam[aá]|familiar|arriendo|vivienda|hogar/i.test(haystack)) {
+    return 'Hogar y familia';
+  }
+  return 'Personales';
+}
+
+export function isAutomaticPaymentItem(
+  item: Pick<FixedExpenseItem, 'isAutomatic' | 'paymentMethod' | 'categoryName' | 'name' | 'frequency'>
+): boolean {
+  if (typeof item.isAutomatic === 'boolean') return item.isAutomatic;
+  if (item.frequency === 'unico') return false;
+  return (
+    item.paymentMethod === 'credito' ||
+    /suscrip|smart\s*fit|chatgpt|google\s*ai|apple|rappi|netflix|spotify|truecaller|whatsapp|seguro/i.test(
+      `${item.categoryName} ${item.name}`
+    )
+  );
+}
+
 export function sanitizeFixedExpenseItem(raw: unknown): FixedExpenseItem | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const f = raw as Record<string, unknown>;
@@ -474,6 +523,14 @@ export function sanitizeFixedExpenseItem(raw: unknown): FixedExpenseItem | null 
       ? f.targetMonth.trim()
       : undefined;
 
+  const budgetGroup =
+    typeof f.budgetGroup === 'string' && f.budgetGroup.trim()
+      ? f.budgetGroup.trim().slice(0, 40)
+      : undefined;
+
+  const isAutomatic =
+    typeof f.isAutomatic === 'boolean' ? f.isAutomatic : undefined;
+
   const paidPeriods = Array.isArray(f.paidPeriods)
     ? f.paidPeriods
         .filter((p): p is string => typeof p === 'string' && /^[0-9]{4}-[0-9]{2}(-Q[12])?$/.test(p))
@@ -506,6 +563,8 @@ export function sanitizeFixedExpenseItem(raw: unknown): FixedExpenseItem | null 
         : `fix_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     name,
     kind: f.kind === 'impuesto' ? 'impuesto' : 'fijo',
+    ...(budgetGroup ? { budgetGroup } : {}),
+    ...(isAutomatic !== undefined ? { isAutomatic } : {}),
     categoryName:
       typeof f.categoryName === 'string' ? f.categoryName.trim().slice(0, 60) : 'Servicios públicos e internet',
     categoryId: typeof f.categoryId === 'string' ? f.categoryId.trim().slice(0, 128) : '',

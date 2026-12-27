@@ -3,6 +3,8 @@ import { getDaysInMonth } from './financeUtils';
 import {
   buildFixedPeriodKey,
   getMonthlyEquivalent,
+  inferBudgetGroup,
+  isAutomaticPaymentItem,
   isFixedExpenseApplicableToMonth,
   isFixedExpensePaidForPeriod,
   type FixedExpenseItem,
@@ -20,6 +22,9 @@ export interface PaymentCalendarEvent {
   name: string;
   subtitle: string;
   categoryName: string;
+  budgetGroup: string;
+  isAutomatic: boolean;
+  cutoffDay?: number;
   amount: number;
   paidActualAmount?: number;
   dueDay: number;
@@ -89,6 +94,8 @@ export function computePaymentCalendar(params: {
   for (const item of fixedExpenses) {
     if (!isFixedExpenseApplicableToMonth(item, selectedMonth)) continue;
     const sourceType: PaymentCalendarSourceType = item.kind === 'impuesto' ? 'impuesto' : 'fijo';
+    const budgetGroup = inferBudgetGroup(item);
+    const isAutomatic = isAutomaticPaymentItem(item);
     const isSplit =
       item.frequency === 'quincenal' || item.frequency === 'semanal' || item.payQuincena === 'both';
 
@@ -113,6 +120,8 @@ export function computePaymentCalendar(params: {
           name: item.name,
           subtitle: `${sourceType === 'impuesto' ? 'Impuesto' : 'Gasto fijo'} · ${q === 1 ? '1ª Q' : '2ª Q'}`,
           categoryName: item.categoryName,
+          budgetGroup,
+          isAutomatic,
           amount: q === 1 ? q1Amount : q2Amount,
           paidActualAmount,
           dueDay: safeDay,
@@ -148,6 +157,8 @@ export function computePaymentCalendar(params: {
         name: item.name,
         subtitle,
         categoryName: item.categoryName,
+        budgetGroup,
+        isAutomatic,
         amount: monthly,
         paidActualAmount,
         dueDay: safeDay,
@@ -169,6 +180,7 @@ export function computePaymentCalendar(params: {
     const matchingDebtPayment = paid
       ? debt.payments.find((p) => p.date.startsWith(selectedMonth))
       : undefined;
+    const cutoffMeta = debt.cutoffDay > 0 ? { cutoffDay: debt.cutoffDay } : {};
 
     if (debt.payQuincena === 'both') {
       const q1Amount = round2(debt.monthlyPayment / 2);
@@ -185,6 +197,9 @@ export function computePaymentCalendar(params: {
           name: debt.name,
           subtitle: debt.institution ? `Cuota · ${debt.institution}` : 'Cuota de deuda',
           categoryName: 'Pago de deudas y tarjetas',
+          budgetGroup: 'Bancos y deudas',
+          isAutomatic: true,
+          ...cutoffMeta,
           amount: q === 1 ? q1Amount : q2Amount,
           paidActualAmount: matchingDebtPayment?.amount,
           dueDay: safeDay,
@@ -212,6 +227,9 @@ export function computePaymentCalendar(params: {
         name: debt.name,
         subtitle: debt.institution ? `Cuota · ${debt.institution}` : 'Cuota de deuda',
         categoryName: 'Pago de deudas y tarjetas',
+        budgetGroup: 'Bancos y deudas',
+        isAutomatic: true,
+        ...cutoffMeta,
         amount: round2(debt.monthlyPayment),
         paidActualAmount: matchingDebtPayment?.amount,
         dueDay: safeDay,
@@ -295,4 +313,69 @@ export function computePaymentCalendar(params: {
     overloadSharePct,
     overloadDiff: round2(Math.abs(q1Total - q2Total)),
   };
+}
+
+export function filterNextQuincenaOrOverdueEvents(params: {
+  events: PaymentCalendarEvent[];
+  selectedMonth: string;
+  selectedQuincena: 'all' | 1 | 2;
+  todayStr: string;
+}): {
+  upcomingEvents: PaymentCalendarEvent[];
+  laterEvents: PaymentCalendarEvent[];
+  windowLabel: string;
+} {
+  const { events, selectedMonth, selectedQuincena, todayStr } = params;
+  const unpaid = events.filter((e) => !e.paid);
+
+  let windowLabel = 'Próxima quincena y vencidos';
+  let upcomingEvents: PaymentCalendarEvent[] = [];
+
+  if (selectedQuincena === 1) {
+    windowLabel = 'Vencidos y 1ª Q';
+    upcomingEvents = unpaid.filter((e) => e.status === 'overdue' || e.quincena === 1);
+  } else if (selectedQuincena === 2) {
+    windowLabel = 'Vencidos y 2ª Q';
+    upcomingEvents = unpaid.filter((e) => e.status === 'overdue' || e.quincena === 2);
+  } else {
+    const currentMonthKey = todayStr.slice(0, 7);
+    if (selectedMonth > currentMonthKey) {
+      windowLabel = 'Próxima quincena (días 1–14) y vencidos';
+      upcomingEvents = unpaid.filter((e) => e.status === 'overdue' || e.dueDay <= 14);
+    } else if (selectedMonth < currentMonthKey) {
+      windowLabel = 'Pendientes del mes';
+      upcomingEvents = [...unpaid];
+    } else {
+      const todayDay = Number(todayStr.slice(8, 10)) || 1;
+      let inWindow: (e: PaymentCalendarEvent) => boolean;
+      if (todayDay <= 14) {
+        windowLabel = 'Próxima quincena (días 1–14) y vencidos';
+        inWindow = (e) => e.dueDay <= 14 || (e.daysUntilDue >= 0 && e.daysUntilDue <= 3);
+      } else if (todayDay <= 29) {
+        windowLabel = 'Próxima quincena (días 15–29) y vencidos';
+        inWindow = (e) =>
+          (e.dueDay >= 15 && e.dueDay <= 29) || (e.daysUntilDue >= 0 && e.daysUntilDue <= 3);
+      } else {
+        windowLabel = 'Próxima quincena (cierre de mes) y vencidos';
+        inWindow = (e) => e.dueDay >= 30;
+      }
+      upcomingEvents = unpaid.filter((e) => e.status === 'overdue' || inWindow(e));
+    }
+  }
+
+  upcomingEvents.sort((a, b) => {
+    const aOver = a.status === 'overdue';
+    const bOver = b.status === 'overdue';
+    if (aOver !== bOver) return aOver ? -1 : 1;
+    if (aOver && bOver && a.daysUntilDue !== b.daysUntilDue) {
+      return a.daysUntilDue - b.daysUntilDue;
+    }
+    if (a.dueDay !== b.dueDay) return a.dueDay - b.dueDay;
+    return b.amount - a.amount;
+  });
+
+  const upcomingIds = new Set(upcomingEvents.map((e) => e.id));
+  const laterEvents = unpaid.filter((e) => !upcomingIds.has(e.id));
+
+  return { upcomingEvents, laterEvents, windowLabel };
 }
