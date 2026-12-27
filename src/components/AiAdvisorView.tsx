@@ -755,7 +755,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
       <section className="mf-card overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-xl bg-[#F5F5F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <BrainCircuit className="w-5 h-5" />
             </span>
             <div className="min-w-0">
@@ -856,7 +856,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
                         className="p-3.5 rounded-xl bg-white dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 space-y-1.5"
                       >
                         <div className="flex items-start gap-2.5">
-                          <span className="w-7 h-7 rounded-lg bg-[#EEF2F7] dark:bg-emerald-500/15 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+                          <span className="w-7 h-7 rounded-lg bg-[#F5F5F7] dark:bg-emerald-500/15 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
                             <Icon className="w-3.5 h-3.5" />
                           </span>
                           <div className="min-w-0">
@@ -912,7 +912,7 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
       {/* Shortcut to Statements Reader */}
       <section className="mf-card px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="w-9 h-9 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl bg-[#F5F5F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
             <FileText className="w-4 h-4" />
           </span>
           <div className="min-w-0">

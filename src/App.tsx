@@ -51,10 +51,7 @@ import {
   shiftMonthKey,
 } from './lib/financeUtils';
 import { computePaymentCalendar } from './lib/paymentCalendar';
-import { updateUserPreferences } from './services/financeService';
 import {
-  CURRENCIES,
-  type CurrencyCode,
   type NavSection,
   type QuincenaFilter,
   type Transaction,
@@ -303,52 +300,6 @@ export default function App() {
           >
             <Settings className="w-3.5 h-3.5 text-[#0071E3] dark:text-[#0A84FF] shrink-0" />
             <span>Ajustes y respaldo</span>
-          </button>
-
-          <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] rounded-xl">
-            <span className="text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] whitespace-nowrap">
-              Moneda
-            </span>
-            <select
-              aria-label="Cambiar moneda principal"
-              value={currency}
-              onChange={(e) => {
-                if (!user) return;
-                void updateUserPreferences(user.uid, {
-                  currency: e.target.value as CurrencyCode,
-                });
-              }}
-              className="bg-transparent text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none cursor-pointer"
-            >
-              {CURRENCIES.map((c) => (
-                <option key={c.code} value={c.code} className="bg-white dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  {c.code}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] bg-white dark:bg-[#1C1C1E] hover:bg-black/[0.03] dark:hover:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] rounded-xl transition-colors whitespace-nowrap"
-          >
-            <span className="inline-flex items-center gap-2">
-              {isDark ? (
-                <Sun className="w-3.5 h-3.5 text-[#FF9F0A] shrink-0" />
-              ) : (
-                <Moon className="w-3.5 h-3.5 text-[#0071E3] shrink-0" />
-              )}
-              <span>{isDark ? 'Modo claro' : 'Modo oscuro'}</span>
-            </span>
-            <span
-              aria-hidden="true"
-              className={`w-8 h-4.5 rounded-full p-0.5 transition-colors flex items-center ${
-                isDark ? 'bg-[#30D158] justify-end' : 'bg-[#D1D1D6] justify-start'
-              }`}
-            >
-              <span className="w-3.5 h-3.5 rounded-full bg-white shadow-xs" />
-            </span>
           </button>
 
           <button
@@ -633,11 +584,9 @@ export default function App() {
               selectedQuincena={selectedQuincena}
               alertThresholdPct={alertThresholdPct}
               onChangeQuincena={setSelectedQuincena}
-              onSelectMonth={setSelectedMonth}
               onNavigate={handleSelectNav}
               onOpenNewTransaction={handleOpenNew}
               onEditTransaction={handleEditTx}
-              onBudgetAlertTriggered={handleBudgetAlertTriggered}
             />
           )}
 

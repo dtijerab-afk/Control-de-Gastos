@@ -477,7 +477,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
             <p className="text-[13px] sm:text-xs font-bold sm:font-semibold text-slate-700 sm:text-slate-500 dark:text-slate-300">
               Meta mensual
             </p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#F5F5F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <Target className="w-4 h-4" />
             </span>
           </div>
@@ -690,7 +690,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
       <section className="mf-card p-3.5 sm:p-5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-[#F5F5F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <SlidersHorizontal className="w-4 h-4" />
             </span>
             <div className="min-w-0">
@@ -907,7 +907,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
 
       {/* Savings Goals Section */}
       <section className="mf-card overflow-hidden">
-        <div className="px-3.5 sm:px-5 py-3 border-b border-slate-200/80 dark:border-white/10 bg-gradient-to-r from-[#F5F5F7] to-white dark:from-[#0E241A] dark:to-[#1C1C1E] flex items-center justify-between gap-3">
+        <div className="px-3.5 sm:px-5 py-3 border-b border-slate-200/80 dark:border-white/10 bg-gradient-to-r from-[#F5F5F7] to-white dark:from-[#1C1C1E] dark:to-[#1C1C1E] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-8 h-8 rounded-xl bg-white dark:bg-emerald-500/15 border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <Target className="w-4 h-4" />
@@ -1394,7 +1394,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
         <section className="lg:col-span-7 mf-card p-3.5 sm:p-5 flex flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-xl bg-[#F5F5F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
                 <TrendingUp className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -1499,7 +1499,7 @@ export function SavingsPlanView({ selectedMonth }: SavingsPlanViewProps) {
         <section className="lg:col-span-5 mf-card p-3.5 sm:p-5 flex flex-col justify-between gap-4">
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-xl bg-[#F5F5F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
                 <Compass className="w-4 h-4" />
               </span>
               <div className="min-w-0">

@@ -383,7 +383,7 @@ export function QuickEntryBar({
           <button
             type="submit"
             disabled={parsingAi || !rawInput.trim()}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-bold text-white bg-gradient-to-b from-[#0071E3] to-[#0066CC] hover:from-[#0077ED] hover:to-[#0071E3] dark:from-[#22C55E] dark:to-[#16A34A] dark:text-[#FFFFFF] disabled:opacity-50 rounded-xl shadow-xs whitespace-nowrap shrink-0"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-bold text-white bg-gradient-to-b from-[#0071E3] to-[#0066CC] hover:from-[#0077ED] hover:to-[#0071E3] dark:from-[#0A84FF] dark:to-[#0071E3] dark:text-[#FFFFFF] disabled:opacity-50 rounded-xl shadow-xs whitespace-nowrap shrink-0"
           >
             {parsingAi ? (
               <>
@@ -449,7 +449,7 @@ export function QuickEntryBar({
 
       {/* Editable Instant Confirmation Strip */}
       {draft && (
-        <div className="mt-3 p-3 rounded-xl bg-[#F5F5F7] dark:bg-[#0C2017] border border-slate-200 dark:border-white/15 space-y-2.5">
+        <div className="mt-3 p-3 rounded-xl bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/15 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-[#1D1D1F] dark:text-emerald-200">
@@ -498,7 +498,7 @@ export function QuickEntryBar({
                 });
               }}
               aria-label="Tipo de movimiento"
-              className="px-2.5 py-1.5 text-xs font-bold bg-white dark:bg-[#091811] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
+              className="px-2.5 py-1.5 text-xs font-bold bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
             >
               <option value="gasto">Gasto</option>
               <option value="ingreso">Ingreso</option>
@@ -512,7 +512,7 @@ export function QuickEntryBar({
               value={draft.amount}
               onChange={(e) => setDraft({ ...draft, amount: Number(e.target.value) || 0 })}
               aria-label={`Monto en ${currency}`}
-              className="px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums bg-white dark:bg-[#091811] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
+              className="px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
             />
 
             <input
@@ -522,14 +522,14 @@ export function QuickEntryBar({
               onChange={(e) => setDraft({ ...draft, description: e.target.value })}
               aria-label="Descripción"
               placeholder="Descripción"
-              className="col-span-2 sm:col-span-2 px-2.5 py-1.5 text-xs font-semibold bg-white dark:bg-[#091811] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
+              className="col-span-2 sm:col-span-2 px-2.5 py-1.5 text-xs font-semibold bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
             />
 
             <select
               value={draft.categoryId}
               onChange={(e) => setDraft({ ...draft, categoryId: e.target.value })}
               aria-label="Categoría"
-              className="col-span-2 sm:col-span-2 px-2.5 py-1.5 text-xs bg-white dark:bg-[#091811] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
+              className="col-span-2 sm:col-span-2 px-2.5 py-1.5 text-xs bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
             >
               {draftCategories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -547,7 +547,7 @@ export function QuickEntryBar({
                   setDraft({ ...draft, paymentMethod: e.target.value as PaymentMethod })
                 }
                 aria-label="Método de pago"
-                className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#091811] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
+                className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
               >
                 {PAYMENT_METHODS.map((pm) => (
                   <option key={pm.value} value={pm.value}>
@@ -561,7 +561,7 @@ export function QuickEntryBar({
                 value={draft.date}
                 onChange={(e) => setDraft({ ...draft, date: e.target.value })}
                 aria-label="Fecha del movimiento"
-                className="px-2.5 py-1.5 text-xs font-mono tabular-nums bg-white dark:bg-[#091811] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
+                className="px-2.5 py-1.5 text-xs font-mono tabular-nums bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-lg text-slate-900 dark:text-slate-100"
               />
             </div>
 

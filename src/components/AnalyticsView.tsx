@@ -212,7 +212,7 @@ export function AnalyticsView({
       .sort((a, b) => b.pct - a.pct);
   }, [categories, transactions, selectedMonth]);
 
-  const gridStroke = isDark ? '#182C46' : '#E2E8F0';
+  const gridStroke = isDark ? '#2C2C2E' : '#E2E8F0';
   const tickFill = isDark ? '#94A3B8' : '#475569';
   const tooltipBg = isDark
     ? 'bg-[#1C1C1E] border-white/15'
@@ -690,7 +690,7 @@ export function AnalyticsView({
             </span>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-[#081525] border border-slate-200/70 dark:border-white/10">
+          <div className="grid grid-cols-3 gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200/70 dark:border-white/10">
             <div>
               <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Inicio periodo</p>
               <p className="text-sm sm:text-base font-mono font-bold text-[#1D1D1F] dark:text-white mt-0.5 truncate">

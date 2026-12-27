@@ -15,7 +15,6 @@ import {
   Repeat,
   Scissors,
   Trash2,
-  Wallet,
   X,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
@@ -46,7 +45,6 @@ import {
   type FixedExpenseKind,
   type FixedExpensePayQuincena,
 } from '../lib/fixedExpensesStore';
-import { computeZeroBasedCashFlow } from '../lib/expenseDiagnostics';
 import { computePaymentCalendar, type PaymentCalendarEvent } from '../lib/paymentCalendar';
 import { payFixedExpenseEvent } from '../lib/plannedPayments';
 import { createTransactionsBatch } from '../services/financeService';
@@ -67,22 +65,12 @@ interface FixedExpensesViewProps {
   ) => void;
 }
 
-type FilterTab =
-  | 'all'
-  | 'pending'
-  | 'q1'
-  | 'q2'
-  | 'fijo'
-  | 'impuesto'
-  | 'deuda'
-  | 'recortable'
-  | 'paid';
+type FilterTab = 'all' | 'pending' | 'q1' | 'q2' | 'recortable' | 'paid';
 
 export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesViewProps) {
   const {
     user,
     categories,
-    transactions,
     debts,
     fixedExpenses,
     currency,
@@ -134,26 +122,12 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
     [selectedMonth, todayStr, fixedExpenses, debts]
   );
 
-  const cashFlow = useMemo(
-    () =>
-      computeZeroBasedCashFlow({
-        selectedMonth,
-        transactions,
-        fixedExpenses,
-        debts,
-      }),
-    [selectedMonth, transactions, fixedExpenses, debts]
-  );
-
   const filteredEvents = useMemo<PaymentCalendarEvent[]>(() => {
     return calendar.events.filter((ev) => {
       if (filterTab === 'pending' && ev.paid) return false;
       if (filterTab === 'paid' && !ev.paid) return false;
       if (filterTab === 'q1' && ev.quincena !== 1) return false;
       if (filterTab === 'q2' && ev.quincena !== 2) return false;
-      if (filterTab === 'fijo' && ev.sourceType !== 'fijo') return false;
-      if (filterTab === 'impuesto' && ev.sourceType !== 'impuesto') return false;
-      if (filterTab === 'deuda' && ev.sourceType !== 'deuda') return false;
       if (filterTab === 'recortable' && ev.essentiality !== 'recortable') return false;
       return true;
     });
@@ -162,16 +136,6 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
   const pausedFixedItems = useMemo(
     () => fixedExpenses.filter((item) => !item.active),
     [fixedExpenses]
-  );
-
-  const taxCount = useMemo(
-    () => calendar.events.filter((ev) => ev.sourceType === 'impuesto').length,
-    [calendar.events]
-  );
-
-  const debtEventsCount = useMemo(
-    () => calendar.events.filter((ev) => ev.sourceType === 'deuda').length,
-    [calendar.events]
   );
 
   const pendingEventsCount = useMemo(
@@ -459,27 +423,44 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
         </div>
       )}
 
-      {/* 4-Column KPI Strip */}
-      <section className="mf-card grid grid-cols-2 lg:grid-cols-4 overflow-hidden">
-        <div className="p-3 sm:p-4 lg:p-5 border-b border-r border-slate-200/80 dark:border-white/10 lg:border-b-0 bg-gradient-to-b from-slate-50/70 dark:from-emerald-500/[0.05] to-transparent">
+      {/* 3-Column KPI Strip */}
+      <section className="mf-card grid grid-cols-1 sm:grid-cols-3 overflow-hidden">
+        <div className="p-3.5 sm:p-4 lg:p-5 border-b sm:border-b-0 sm:border-r border-slate-200/80 dark:border-white/10">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[13px] sm:text-xs font-bold sm:font-semibold text-slate-700 sm:text-slate-500 dark:text-slate-300">
-              Total fijo mensual
+              Compromisos del mes
             </p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-[#F5F5F7] flex items-center justify-center shrink-0">
               <Repeat className="w-4 h-4" />
             </span>
           </div>
-          <p className="text-[15px] min-[400px]:text-base sm:text-2xl font-mono font-bold sm:font-semibold text-slate-900 dark:text-slate-100 tabular-nums mt-1 sm:mt-1.5 truncate">
-            {formatCurrency(summary.monthlyTotal, currency)}
+          <p className="text-lg sm:text-2xl font-mono font-bold sm:font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums mt-1 sm:mt-1.5 truncate">
+            {formatCurrency(calendar.monthTotal, currency)}
           </p>
           <p className="text-xs font-semibold sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 truncate">
-            1ª Q {formatCurrency(summary.q1Total, currency)} · 2ª Q{' '}
-            {formatCurrency(summary.q2Total, currency)}
+            1ª Q {formatCurrency(calendar.q1Total, currency)} · 2ª Q{' '}
+            {formatCurrency(calendar.q2Total, currency)}
           </p>
         </div>
 
-        <div className="p-3 sm:p-4 lg:p-5 border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/10 bg-gradient-to-b from-amber-50/40 dark:from-amber-500/[0.07] to-transparent">
+        <div className="p-3.5 sm:p-4 lg:p-5 border-b sm:border-b-0 sm:border-r border-slate-200/80 dark:border-white/10">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] sm:text-xs font-bold sm:font-semibold text-slate-700 sm:text-slate-500 dark:text-slate-300">
+              Pendiente por pagar
+            </p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200/70 dark:border-rose-400/25 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
+              <CalendarClock className="w-4 h-4" />
+            </span>
+          </div>
+          <p className="text-lg sm:text-2xl font-mono font-bold sm:font-semibold text-rose-700 dark:text-rose-400 tabular-nums mt-1 sm:mt-1.5 truncate">
+            {formatCurrency(calendar.monthPending, currency)}
+          </p>
+          <p className="text-xs font-semibold sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 truncate">
+            {pendingEventsCount} pend. · {paidEventsCount} pag.
+          </p>
+        </div>
+
+        <div className="p-3.5 sm:p-4 lg:p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[13px] sm:text-xs font-bold sm:font-semibold text-slate-700 sm:text-slate-500 dark:text-slate-300">
               Potencial recortable
@@ -488,52 +469,11 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
               <Scissors className="w-4 h-4" />
             </span>
           </div>
-          <p className="text-[15px] min-[400px]:text-base sm:text-2xl font-mono font-bold sm:font-semibold text-amber-800 dark:text-amber-300 tabular-nums mt-1 sm:mt-1.5 truncate">
+          <p className="text-lg sm:text-2xl font-mono font-bold sm:font-semibold text-amber-800 dark:text-amber-300 tabular-nums mt-1 sm:mt-1.5 truncate">
             {formatCurrency(summary.recortableTotal, currency)}
           </p>
           <p className="text-xs font-semibold sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 truncate">
             Esenciales {formatCurrency(summary.esencialTotal, currency)}
-          </p>
-        </div>
-
-        <div className="p-3 sm:p-4 lg:p-5 border-r border-slate-200/80 dark:border-white/10">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[13px] sm:text-xs font-bold sm:font-semibold text-slate-700 sm:text-slate-500 dark:text-slate-300">
-              Pendiente del mes
-            </p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200/70 dark:border-rose-400/25 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
-              <CalendarClock className="w-4 h-4" />
-            </span>
-          </div>
-          <p className="text-[15px] min-[400px]:text-base sm:text-2xl font-mono font-bold sm:font-semibold text-rose-700 dark:text-rose-400 tabular-nums mt-1 sm:mt-1.5 truncate">
-            {formatCurrency(summary.pendingAmountMonth, currency)}
-          </p>
-          <p className="text-xs font-semibold sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 truncate">
-            {summary.pendingCount} pend. · {summary.paidCount} pag.
-          </p>
-        </div>
-
-        <div className="p-3 sm:p-4 lg:p-5 bg-gradient-to-b from-emerald-50/40 dark:from-emerald-500/[0.07] to-transparent">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[13px] sm:text-xs font-bold sm:font-semibold text-slate-700 sm:text-slate-500 dark:text-slate-300">
-              Libre tras fijos y deudas
-            </p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-100/80 dark:bg-emerald-500/15 border border-emerald-200/70 dark:border-white/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
-              <Wallet className="w-4 h-4" />
-            </span>
-          </div>
-          <p
-            className={`text-[15px] min-[400px]:text-base sm:text-2xl font-mono font-bold sm:font-semibold tabular-nums mt-1 sm:mt-1.5 truncate ${
-              cashFlow.freeCashFlow < 0
-                ? 'text-rose-700 dark:text-rose-400'
-                : 'text-emerald-700 dark:text-emerald-400'
-            }`}
-          >
-            {cashFlow.freeCashFlow >= 0 ? '+' : '−'}
-            {formatCurrency(Math.abs(cashFlow.freeCashFlow), currency)}
-          </p>
-          <p className="text-xs font-semibold sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 truncate">
-            Ingresos {formatCurrency(cashFlow.monthlyIncome, currency)}
           </p>
         </div>
       </section>
@@ -692,7 +632,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
         {formOpen && (
           <form
             onSubmit={handleSave}
-            className="px-4 sm:px-5 py-4 bg-slate-50/90 dark:bg-[#0A192C] border-b border-slate-200/80 dark:border-white/10 space-y-4"
+            className="px-4 sm:px-5 py-4 bg-slate-50/90 dark:bg-[#1C1C1E] border-b border-slate-200/80 dark:border-white/10 space-y-4"
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-slate-100">
@@ -921,7 +861,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
 
         {/* Quick Templates Row when list is empty or small */}
         {fixedExpenses.length < 6 && (
-          <div className="px-4 sm:px-5 py-3 border-b border-slate-200/70 dark:border-white/10 bg-slate-50/60 dark:bg-[#081525]">
+          <div className="px-4 sm:px-5 py-3 border-b border-slate-200/70 dark:border-white/10 bg-slate-50/60 dark:bg-[#1C1C1E]">
             <p className="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">
               Plantillas rápidas (Colombia — incluye impuestos):
             </p>
@@ -952,9 +892,6 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
               { id: 'pending', label: `Pendientes (${pendingEventsCount})` },
               { id: 'q1', label: `1ª Q (${calendar.q1Count})` },
               { id: 'q2', label: `2ª Q (${calendar.q2Count})` },
-              { id: 'fijo', label: 'Fijos' },
-              { id: 'impuesto', label: `Impuestos (${taxCount})` },
-              { id: 'deuda', label: `Deudas (${debtEventsCount})` },
               { id: 'recortable', label: 'Recortables' },
               { id: 'paid', label: `Pagados (${paidEventsCount})` },
             ] as const
@@ -1214,7 +1151,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
         )}
 
         {pausedFixedItems.length > 0 && filterTab === 'all' && (
-          <div className="border-t border-slate-200/80 dark:border-white/10 bg-slate-50/60 dark:bg-[#081525] px-4 sm:px-5 py-3 space-y-2">
+          <div className="border-t border-slate-200/80 dark:border-white/10 bg-slate-50/60 dark:bg-[#1C1C1E] px-4 sm:px-5 py-3 space-y-2">
             <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
               Pausados ({pausedFixedItems.length})
             </p>

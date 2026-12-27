@@ -455,351 +455,6 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
         </div>
       </section>
 
-      {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
-        <div className="inline-flex items-center gap-1 p-1 bg-white/80 dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 shadow-xs rounded-xl w-full sm:w-fit">
-          <button
-            type="button"
-            onClick={() => setActiveType('gasto')}
-            className={`flex-1 sm:flex-none px-3.5 py-1.5 text-[13px] sm:text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 ${
-              activeType === 'gasto'
-                ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
-                : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#1D1D1F] dark:hover:text-emerald-200 hover:bg-emerald-950/[0.04] dark:hover:bg-emerald-400/10'
-            }`}
-          >
-            Gastos ({categories.filter((c) => c.type === 'gasto').length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveType('ingreso')}
-            className={`flex-1 sm:flex-none px-3.5 py-1.5 text-[13px] sm:text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 ${
-              activeType === 'ingreso'
-                ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
-                : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#1D1D1F] dark:hover:text-emerald-200 hover:bg-emerald-950/[0.04] dark:hover:bg-emerald-400/10'
-            }`}
-          >
-            Ingresos ({categories.filter((c) => c.type === 'ingreso').length})
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={openCreateForm}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm sm:text-xs font-bold text-white bg-gradient-to-b from-[#0071E3] to-[#0066CC] hover:from-[#0077ED] hover:to-[#0071E3] shadow-xs shadow-emerald-950/20 rounded-xl transition-all whitespace-nowrap shrink-0 w-full sm:w-fit"
-        >
-          <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-          Nueva categoría
-        </button>
-      </div>
-
-      {/* Category Create / Edit Form Panel */}
-      {formOpen && (
-        <section className="mf-card p-3.5 sm:p-5">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              {editingCat ? 'Editar categoría' : 'Crear categoría personalizada'}
-            </h3>
-            <button
-              type="button"
-              onClick={() => setFormOpen(false)}
-              aria-label="Cerrar formulario"
-              className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-emerald-950/[0.05] dark:hover:bg-emerald-400/10 transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <form onSubmit={handleSaveCategory} className="space-y-3.5">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-              <div className="md:col-span-5">
-                <label htmlFor="cat-name" className="block text-sm sm:text-xs font-bold sm:font-medium text-slate-700 sm:text-slate-600 dark:text-slate-300 mb-1">
-                  Nombre de la categoría
-                </label>
-                <input
-                  id="cat-name"
-                  type="text"
-                  required
-                  maxLength={VALIDATION_LIMITS.CATEGORY_NAME_MAX}
-                  placeholder="Ej. Educación, Gimnasio, Bonos"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3.5 py-2 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#34C759]/25 focus:border-[#34C759] dark:focus:border-emerald-400"
-                />
-              </div>
-
-              <div className="md:col-span-3">
-                <label htmlFor="cat-type" className="block text-sm sm:text-xs font-bold sm:font-medium text-slate-700 sm:text-slate-600 dark:text-slate-300 mb-1">
-                  Tipo
-                </label>
-                <select
-                  id="cat-type"
-                  value={type}
-                  onChange={(e) => setType(e.target.value as TransactionType)}
-                  className="w-full px-3.5 py-2 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#34C759]/25 focus:border-[#34C759] dark:focus:border-emerald-400"
-                >
-                  <option value="gasto">Gasto</option>
-                  <option value="ingreso">Ingreso</option>
-                </select>
-              </div>
-
-              {type === 'gasto' && (
-                <div className="md:col-span-4">
-                  <label
-                    htmlFor="cat-budget"
-                    className="block text-sm sm:text-xs font-bold sm:font-medium text-slate-700 sm:text-slate-600 dark:text-slate-300 mb-1"
-                  >
-                    Presupuesto mensual ({currency})
-                  </label>
-                  <input
-                    id="cat-budget"
-                    type="number"
-                    inputMode="decimal"
-                    step="0.01"
-                    min="0"
-                    max={VALIDATION_LIMITS.AMOUNT_MAX}
-                    placeholder="Sin límite"
-                    value={monthlyBudget}
-                    onChange={(e) => setMonthlyBudget(e.target.value)}
-                    className="w-full px-3.5 py-2 text-base sm:text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#34C759]/25 focus:border-[#34C759] dark:focus:border-emerald-400"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div>
-              <span className="block text-sm sm:text-xs font-bold sm:font-medium text-slate-700 sm:text-slate-600 dark:text-slate-300 mb-1.5">
-                Color en gráficas
-              </span>
-              <div className="flex items-center gap-2 flex-wrap">
-                {CATEGORY_COLOR_SWATCHES.map((swatch) => (
-                  <button
-                    key={swatch.hex}
-                    type="button"
-                    onClick={() => setColor(swatch.hex)}
-                    title={swatch.name}
-                    aria-label={`Color ${swatch.name}`}
-                    className={`w-7 h-7 rounded-md transition-transform ${
-                      color.toUpperCase() === swatch.hex.toUpperCase()
-                        ? 'ring-2 ring-offset-2 dark:ring-offset-[#1C1C1E] ring-slate-900 dark:ring-emerald-300 scale-105'
-                        : 'hover:scale-105'
-                    }`}
-                    style={{ backgroundColor: swatch.hex }}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {formError && (
-              <div
-                role="alert"
-                className="px-3.5 py-2 text-sm font-semibold text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-400/30 rounded-lg"
-              >
-                {formError}
-              </div>
-            )}
-
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-white/10">
-              <button
-                type="button"
-                onClick={() => setFormOpen(false)}
-                className="px-4 py-2 text-sm sm:text-xs font-bold sm:font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-emerald-400/10 rounded-lg"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="px-4 py-2 text-sm sm:text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-60 rounded-lg whitespace-nowrap"
-              >
-                {saving ? 'Guardando...' : editingCat ? 'Guardar cambios' : 'Crear categoría'}
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
-      {/* Categories List (Ultra-compact single-row alignment on mobile & desktop) */}
-      <section className="mf-card overflow-hidden">
-        <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200/80 dark:border-white/10 bg-gradient-to-r from-[#F5F5F7] to-white dark:from-[#0E241A] dark:to-[#1C1C1E] flex items-center justify-between">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-white dark:bg-emerald-500/15 border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
-              <Tags className="w-4 h-4" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-base font-bold sm:font-semibold text-slate-900 dark:text-slate-100 leading-tight">
-                {activeType === 'gasto' ? 'Categorías de gasto' : 'Categorías de ingreso'}
-              </h2>
-              <p className="text-[13px] sm:text-xs font-medium sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-0.5">
-                Acumulado en {formatMonthLabel(selectedMonth)}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {visibleCategories.length === 0 ? (
-          <div className="px-4 py-9 text-center">
-            <p className="text-base sm:text-sm font-bold text-slate-900 dark:text-slate-100">
-              No hay categorías en esta sección
-            </p>
-            <p className="text-sm sm:text-xs font-medium sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-1 mb-4">
-              Crea una categoría personalizada para organizar tus registros quincenales.
-            </p>
-            <button
-              type="button"
-              onClick={openCreateForm}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm sm:text-xs font-bold text-white bg-gradient-to-b from-[#0071E3] to-[#0066CC] hover:from-[#0077ED] hover:to-[#0071E3] shadow-xs shadow-emerald-950/20 rounded-xl"
-            >
-              <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-              Nueva categoría
-            </button>
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-100 dark:divide-white/8">
-            {visibleCategories.map((cat) => {
-              const stats = statsByCategory.get(cat.id) ?? { monthTotal: 0, totalCount: 0 };
-              const isConfirming = confirmDeleteId === cat.id;
-              const isDeleting = deletingId === cat.id;
-              const hasBudget = cat.type === 'gasto' && cat.monthlyBudget > 0;
-              const budgetPct = hasBudget ? (stats.monthTotal / cat.monthlyBudget) * 100 : 0;
-              const isOver = hasBudget && budgetPct >= 100;
-              const isNear = hasBudget && !isOver && budgetPct >= alertThresholdPct;
-
-              return (
-                <div
-                  key={cat.id}
-                  className="px-3.5 py-2.5 sm:px-5 sm:py-3 flex items-center justify-between gap-2.5 hover:bg-[#F5FAF7] dark:hover:bg-emerald-400/[0.06] transition-colors"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className="w-3.5 h-3.5 rounded-full ring-2 ring-white dark:ring-[#1C1C1E] shadow-xs shrink-0"
-                      style={{ backgroundColor: cat.color }}
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-[15px] sm:text-sm font-bold sm:font-semibold text-slate-900 dark:text-slate-100 truncate leading-snug">
-                        {cat.name}
-                      </p>
-                      <p className="text-[13px] sm:text-xs font-semibold sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 truncate leading-tight">
-                        <span>{stats.totalCount} mov.</span>
-                        {hasBudget && (
-                          <>
-                            <span> · Meta {formatCurrency(cat.monthlyBudget, currency)}</span>
-                            {isOver && (
-                              <span className="inline-flex items-center gap-0.5 text-rose-700 dark:text-rose-400 font-bold ml-1.5">
-                                <AlertCircle className="w-3 h-3 shrink-0" />
-                                {Math.round(budgetPct)}%
-                              </span>
-                            )}
-                            {isNear && (
-                              <span className="inline-flex items-center gap-0.5 text-amber-700 dark:text-amber-400 font-bold ml-1.5">
-                                <AlertTriangle className="w-3 h-3 shrink-0" />
-                                {Math.round(budgetPct)}%
-                              </span>
-                            )}
-                          </>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-                    <div className="text-right">
-                      <p
-                        className={`text-[15px] sm:text-sm font-mono font-bold sm:font-semibold tabular-nums leading-snug ${
-                          cat.type === 'ingreso'
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : isOver
-                              ? 'text-rose-700 dark:text-rose-400'
-                              : isNear
-                                ? 'text-amber-700 dark:text-amber-400'
-                                : 'text-slate-900 dark:text-slate-100'
-                        }`}
-                      >
-                        {formatCurrency(stats.monthTotal, currency)}
-                      </p>
-                      <p className="text-[11px] font-semibold sm:font-normal text-slate-500 dark:text-slate-400 leading-tight">
-                        este mes
-                      </p>
-                    </div>
-
-                    {isConfirming ? (
-                      <div className="inline-flex items-center gap-1.5 text-xs">
-                        <button
-                          type="button"
-                          disabled={isDeleting}
-                          onClick={() => handleDelete(cat.id)}
-                          className="px-2.5 py-1 font-bold text-white bg-rose-700 hover:bg-rose-800 rounded-md"
-                        >
-                          {isDeleting ? '...' : 'Eliminar'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="px-1.5 py-1 font-bold sm:font-normal text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-                        >
-                          No
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="inline-flex items-center gap-0.5 -mr-1">
-                        <button
-                          type="button"
-                          onClick={() => openEditForm(cat)}
-                          aria-label={`Editar ${cat.name}`}
-                          title="Editar categoría"
-                          className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-emerald-400/10 rounded-md transition-colors"
-                        >
-                          <Pencil className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(cat.id)}
-                          aria-label={`Eliminar ${cat.name}`}
-                          title="Eliminar categoría"
-                          className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 rounded-md transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Workspace Currency Preferences */}
-      <section className="mf-card p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
-            <Globe className="w-4 h-4" />
-          </span>
-          <div className="min-w-0">
-            <h3 className="text-base sm:text-sm font-bold sm:font-semibold text-slate-900 dark:text-slate-100 leading-tight">
-              Moneda de visualización
-            </h3>
-            <p className="text-[13px] sm:text-xs font-medium sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-0.5">
-              Define la divisa con la que se muestran tus montos y gráficas mensuales.
-            </p>
-          </div>
-        </div>
-        <select
-          aria-label="Moneda de visualización"
-          value={currency}
-          disabled={savingCurrency}
-          onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
-          className="px-3.5 py-2 text-base sm:text-sm font-semibold sm:font-medium text-slate-900 dark:text-slate-100 bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-xl focus:bg-white dark:focus:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#34C759]/25 focus:border-[#34C759] dark:focus:border-emerald-400 w-full sm:w-64 transition-colors"
-        >
-          {CURRENCIES.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-      </section>
-
       {/* Backup & Migration Section (JSON Export / Validated Import with UID & Category Remapping) */}
       <section
         aria-label="Respaldo y migración de datos"
@@ -807,7 +462,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+            <span className="w-8 h-8 rounded-xl bg-[#F5F5F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
               <HardDriveDownload className="w-4 h-4" />
             </span>
             <div className="min-w-0">
@@ -815,9 +470,8 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
                 Respaldo completo (JSON)
               </h3>
               <p className="text-[13px] sm:text-xs font-medium sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-0.5">
-                Exporta tu perfil, moneda, presupuesto mensual global, categorías personalizadas y
-                todos tus movimientos, o importa un respaldo previo sin sobrescribir ni duplicar
-                registros.
+                Exporta tus datos o importa un respaldo JSON para agregar sin duplicar o empezar
+                de cero reemplazando todo.
               </p>
               <p className="text-[13px] sm:text-xs font-semibold sm:font-normal text-slate-700 sm:text-slate-600 dark:text-slate-300 mt-1.5 font-mono tabular-nums">
                 {categories.length} {categories.length === 1 ? 'categoría' : 'categorías'} ·{' '}
@@ -833,7 +487,7 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
             <button
               type="button"
               onClick={handleExportBackup}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-sm sm:text-xs font-bold text-white bg-gradient-to-b from-[#0071E3] to-[#0066CC] hover:from-[#0077ED] hover:to-[#0071E3] shadow-xs shadow-emerald-950/20 rounded-xl transition-all whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-sm sm:text-xs font-bold text-white bg-gradient-to-b from-[#0071E3] to-[#0066CC] hover:from-[#0077ED] hover:to-[#0071E3] shadow-xs rounded-xl transition-all whitespace-nowrap"
             >
               <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               Exportar respaldo JSON
@@ -1001,6 +655,351 @@ export function CategoriesView({ selectedMonth, alertThresholdPct }: CategoriesV
             >
               Cerrar
             </button>
+          </div>
+        )}
+      </section>
+
+      {/* Workspace Currency Preferences */}
+      <section className="mf-card p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="w-8 h-8 rounded-xl bg-[#F5F5F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <Globe className="w-4 h-4" />
+          </span>
+          <div className="min-w-0">
+            <h3 className="text-base sm:text-sm font-bold sm:font-semibold text-slate-900 dark:text-slate-100 leading-tight">
+              Moneda de visualización
+            </h3>
+            <p className="text-[13px] sm:text-xs font-medium sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-0.5">
+              Define la divisa con la que se muestran tus montos y gráficas mensuales.
+            </p>
+          </div>
+        </div>
+        <select
+          aria-label="Moneda de visualización"
+          value={currency}
+          disabled={savingCurrency}
+          onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
+          className="px-3.5 py-2 text-base sm:text-sm font-semibold sm:font-medium text-slate-900 dark:text-slate-100 bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/12 rounded-xl focus:bg-white dark:focus:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#34C759]/25 focus:border-[#34C759] dark:focus:border-emerald-400 w-full sm:w-64 transition-colors"
+        >
+          {CURRENCIES.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </section>
+
+      {/* Header & Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+        <div className="inline-flex items-center gap-1 p-1 bg-white/80 dark:bg-[#2C2C2E] border border-slate-200/80 dark:border-white/10 shadow-xs rounded-xl w-full sm:w-fit">
+          <button
+            type="button"
+            onClick={() => setActiveType('gasto')}
+            className={`flex-1 sm:flex-none px-3.5 py-1.5 text-[13px] sm:text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 ${
+              activeType === 'gasto'
+                ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
+                : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#1D1D1F] dark:hover:text-emerald-200 hover:bg-emerald-950/[0.04] dark:hover:bg-emerald-400/10'
+            }`}
+          >
+            Gastos ({categories.filter((c) => c.type === 'gasto').length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveType('ingreso')}
+            className={`flex-1 sm:flex-none px-3.5 py-1.5 text-[13px] sm:text-xs font-bold sm:font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 ${
+              activeType === 'ingreso'
+                ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
+                : 'text-slate-700 sm:text-slate-600 dark:text-slate-300 hover:text-[#1D1D1F] dark:hover:text-emerald-200 hover:bg-emerald-950/[0.04] dark:hover:bg-emerald-400/10'
+            }`}
+          >
+            Ingresos ({categories.filter((c) => c.type === 'ingreso').length})
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreateForm}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm sm:text-xs font-bold text-white bg-gradient-to-b from-[#0071E3] to-[#0066CC] hover:from-[#0077ED] hover:to-[#0071E3] shadow-xs rounded-xl transition-all whitespace-nowrap shrink-0 w-full sm:w-fit"
+        >
+          <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+          Nueva categoría
+        </button>
+      </div>
+
+      {/* Category Create / Edit Form Panel */}
+      {formOpen && (
+        <section className="mf-card p-3.5 sm:p-5">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              {editingCat ? 'Editar categoría' : 'Crear categoría personalizada'}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setFormOpen(false)}
+              aria-label="Cerrar formulario"
+              className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-emerald-950/[0.05] dark:hover:bg-emerald-400/10 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSaveCategory} className="space-y-3.5">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div className="md:col-span-5">
+                <label htmlFor="cat-name" className="block text-sm sm:text-xs font-bold sm:font-medium text-slate-700 sm:text-slate-600 dark:text-slate-300 mb-1">
+                  Nombre de la categoría
+                </label>
+                <input
+                  id="cat-name"
+                  type="text"
+                  required
+                  maxLength={VALIDATION_LIMITS.CATEGORY_NAME_MAX}
+                  placeholder="Ej. Educación, Gimnasio, Bonos"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full px-3.5 py-2 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#34C759]/25 focus:border-[#34C759] dark:focus:border-emerald-400"
+                />
+              </div>
+
+              <div className="md:col-span-3">
+                <label htmlFor="cat-type" className="block text-sm sm:text-xs font-bold sm:font-medium text-slate-700 sm:text-slate-600 dark:text-slate-300 mb-1">
+                  Tipo
+                </label>
+                <select
+                  id="cat-type"
+                  value={type}
+                  onChange={(e) => setType(e.target.value as TransactionType)}
+                  className="w-full px-3.5 py-2 text-base sm:text-sm font-medium text-slate-900 dark:text-slate-100 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#34C759]/25 focus:border-[#34C759] dark:focus:border-emerald-400"
+                >
+                  <option value="gasto">Gasto</option>
+                  <option value="ingreso">Ingreso</option>
+                </select>
+              </div>
+
+              {type === 'gasto' && (
+                <div className="md:col-span-4">
+                  <label
+                    htmlFor="cat-budget"
+                    className="block text-sm sm:text-xs font-bold sm:font-medium text-slate-700 sm:text-slate-600 dark:text-slate-300 mb-1"
+                  >
+                    Presupuesto mensual ({currency})
+                  </label>
+                  <input
+                    id="cat-budget"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    min="0"
+                    max={VALIDATION_LIMITS.AMOUNT_MAX}
+                    placeholder="Sin límite"
+                    value={monthlyBudget}
+                    onChange={(e) => setMonthlyBudget(e.target.value)}
+                    className="w-full px-3.5 py-2 text-base sm:text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#34C759]/25 focus:border-[#34C759] dark:focus:border-emerald-400"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div>
+              <span className="block text-sm sm:text-xs font-bold sm:font-medium text-slate-700 sm:text-slate-600 dark:text-slate-300 mb-1.5">
+                Color en gráficas
+              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                {CATEGORY_COLOR_SWATCHES.map((swatch) => (
+                  <button
+                    key={swatch.hex}
+                    type="button"
+                    onClick={() => setColor(swatch.hex)}
+                    title={swatch.name}
+                    aria-label={`Color ${swatch.name}`}
+                    className={`w-7 h-7 rounded-md transition-transform ${
+                      color.toUpperCase() === swatch.hex.toUpperCase()
+                        ? 'ring-2 ring-offset-2 dark:ring-offset-[#1C1C1E] ring-slate-900 dark:ring-emerald-300 scale-105'
+                        : 'hover:scale-105'
+                    }`}
+                    style={{ backgroundColor: swatch.hex }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {formError && (
+              <div
+                role="alert"
+                className="px-3.5 py-2 text-sm font-semibold text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-400/30 rounded-lg"
+              >
+                {formError}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-white/10">
+              <button
+                type="button"
+                onClick={() => setFormOpen(false)}
+                className="px-4 py-2 text-sm sm:text-xs font-bold sm:font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-emerald-400/10 rounded-lg"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-4 py-2 text-sm sm:text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-60 rounded-lg whitespace-nowrap"
+              >
+                {saving ? 'Guardando...' : editingCat ? 'Guardar cambios' : 'Crear categoría'}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {/* Categories List (Ultra-compact single-row alignment on mobile & desktop) */}
+      <section className="mf-card overflow-hidden">
+        <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200/80 dark:border-white/10 bg-gradient-to-r from-[#F5F5F7] to-white dark:from-[#1C1C1E] dark:to-[#1C1C1E] flex items-center justify-between">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-xl bg-white dark:bg-emerald-500/15 border border-slate-200/80 dark:border-white/12 shadow-2xs text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
+              <Tags className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold sm:font-semibold text-slate-900 dark:text-slate-100 leading-tight">
+                {activeType === 'gasto' ? 'Categorías de gasto' : 'Categorías de ingreso'}
+              </h2>
+              <p className="text-[13px] sm:text-xs font-medium sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-0.5">
+                Acumulado en {formatMonthLabel(selectedMonth)}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {visibleCategories.length === 0 ? (
+          <div className="px-4 py-9 text-center">
+            <p className="text-base sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              No hay categorías en esta sección
+            </p>
+            <p className="text-sm sm:text-xs font-medium sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-1 mb-4">
+              Crea una categoría personalizada para organizar tus registros quincenales.
+            </p>
+            <button
+              type="button"
+              onClick={openCreateForm}
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm sm:text-xs font-bold text-white bg-gradient-to-b from-[#0071E3] to-[#0066CC] hover:from-[#0077ED] hover:to-[#0071E3] shadow-xs rounded-xl"
+            >
+              <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              Nueva categoría
+            </button>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100 dark:divide-white/8">
+            {visibleCategories.map((cat) => {
+              const stats = statsByCategory.get(cat.id) ?? { monthTotal: 0, totalCount: 0 };
+              const isConfirming = confirmDeleteId === cat.id;
+              const isDeleting = deletingId === cat.id;
+              const hasBudget = cat.type === 'gasto' && cat.monthlyBudget > 0;
+              const budgetPct = hasBudget ? (stats.monthTotal / cat.monthlyBudget) * 100 : 0;
+              const isOver = hasBudget && budgetPct >= 100;
+              const isNear = hasBudget && !isOver && budgetPct >= alertThresholdPct;
+
+              return (
+                <div
+                  key={cat.id}
+                  className="px-3.5 py-2.5 sm:px-5 sm:py-3 flex items-center justify-between gap-2.5 hover:bg-[#F5F5F7] dark:hover:bg-emerald-400/[0.06] transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="w-3.5 h-3.5 rounded-full ring-2 ring-white dark:ring-[#1C1C1E] shadow-xs shrink-0"
+                      style={{ backgroundColor: cat.color }}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[15px] sm:text-sm font-bold sm:font-semibold text-slate-900 dark:text-slate-100 truncate leading-snug">
+                        {cat.name}
+                      </p>
+                      <p className="text-[13px] sm:text-xs font-semibold sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 truncate leading-tight">
+                        <span>{stats.totalCount} mov.</span>
+                        {hasBudget && (
+                          <>
+                            <span> · Meta {formatCurrency(cat.monthlyBudget, currency)}</span>
+                            {isOver && (
+                              <span className="inline-flex items-center gap-0.5 text-rose-700 dark:text-rose-400 font-bold ml-1.5">
+                                <AlertCircle className="w-3 h-3 shrink-0" />
+                                {Math.round(budgetPct)}%
+                              </span>
+                            )}
+                            {isNear && (
+                              <span className="inline-flex items-center gap-0.5 text-amber-700 dark:text-amber-400 font-bold ml-1.5">
+                                <AlertTriangle className="w-3 h-3 shrink-0" />
+                                {Math.round(budgetPct)}%
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+                    <div className="text-right">
+                      <p
+                        className={`text-[15px] sm:text-sm font-mono font-bold sm:font-semibold tabular-nums leading-snug ${
+                          cat.type === 'ingreso'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : isOver
+                              ? 'text-rose-700 dark:text-rose-400'
+                              : isNear
+                                ? 'text-amber-700 dark:text-amber-400'
+                                : 'text-slate-900 dark:text-slate-100'
+                        }`}
+                      >
+                        {formatCurrency(stats.monthTotal, currency)}
+                      </p>
+                      <p className="text-[11px] font-semibold sm:font-normal text-slate-500 dark:text-slate-400 leading-tight">
+                        este mes
+                      </p>
+                    </div>
+
+                    {isConfirming ? (
+                      <div className="inline-flex items-center gap-1.5 text-xs">
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => handleDelete(cat.id)}
+                          className="px-2.5 py-1 font-bold text-white bg-rose-700 hover:bg-rose-800 rounded-md"
+                        >
+                          {isDeleting ? '...' : 'Eliminar'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="px-1.5 py-1 font-bold sm:font-normal text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                        >
+                          No
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="inline-flex items-center gap-0.5 -mr-1">
+                        <button
+                          type="button"
+                          onClick={() => openEditForm(cat)}
+                          aria-label={`Editar ${cat.name}`}
+                          title="Editar categoría"
+                          className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-emerald-400/10 rounded-md transition-colors"
+                        >
+                          <Pencil className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(cat.id)}
+                          aria-label={`Eliminar ${cat.name}`}
+                          title="Eliminar categoría"
+                          className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 rounded-md transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </section>

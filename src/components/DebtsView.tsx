@@ -1169,7 +1169,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
             <p className="text-[13px] sm:text-xs font-bold sm:font-semibold text-slate-700 sm:text-slate-500 dark:text-slate-300">
               Próximo pago
             </p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#F5F5F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <CalendarClock className="w-4 h-4" />
             </span>
           </div>
@@ -1698,7 +1698,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
         {/* Debts List or Empty State */}
         {debtsState.debts.length === 0 ? (
           <div className="p-5 sm:p-8 text-center space-y-4">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#F5F5F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center">
               <CreditCard className="w-6 h-6" />
             </div>
             <div className="max-w-md mx-auto space-y-1">
@@ -2635,7 +2635,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
                       key={d.id}
                       className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs cursor-pointer transition-colors ${
                         checked
-                          ? 'bg-[#EEF2F7] dark:bg-emerald-500/15 border-[#34C759]/40 dark:border-emerald-400/40 text-[#1D1D1F] dark:text-emerald-100 font-bold'
+                          ? 'bg-[#F5F5F7] dark:bg-emerald-500/15 border-[#34C759]/40 dark:border-emerald-400/40 text-[#1D1D1F] dark:text-emerald-100 font-bold'
                           : 'bg-white dark:bg-[#2C2C2E] border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300'
                       }`}
                     >
@@ -2794,7 +2794,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
       <section ref={statementsSectionRef} className="mf-card overflow-hidden">
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-[#F5F5F7] dark:bg-emerald-500/15 border border-slate-200/75 dark:border-white/12 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <FileText className="w-4 h-4" />
             </span>
             <div className="min-w-0">
@@ -2857,7 +2857,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
             />
 
             <div className="flex flex-col items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[#F5F5F7] dark:bg-emerald-500/15 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center">
                 <Upload className="w-5 h-5" />
               </div>
               <div className="space-y-0.5">
@@ -3367,7 +3367,7 @@ export function DebtsView({ selectedMonth, initialTab = 'debts' }: DebtsViewProp
           <div className="w-full max-w-3xl max-h-[90vh] bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/12 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
             <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-xl bg-[#EEF2F7] dark:bg-emerald-500/15 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-[#F5F5F7] dark:bg-emerald-500/15 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
                   <BrainCircuit className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">

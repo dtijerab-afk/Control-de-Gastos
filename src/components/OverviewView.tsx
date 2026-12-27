@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -8,10 +8,8 @@ import {
   BarChart2,
   BarChart3,
   CalendarClock,
-  CalendarRange,
   CheckCircle2,
   ChevronRight,
-  Copy,
   CreditCard,
   Landmark,
   PiggyBank,
@@ -20,18 +18,7 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { useFinance } from '../context/FinanceContext';
-import { useTheme } from '../context/ThemeContext';
-import type { BudgetAlertItem } from '../lib/budgetAlerts';
 import { getCategoryVisual } from '../lib/categoryIcons';
 import { computeDebtStatus } from '../lib/debtsStore';
 import {
@@ -43,20 +30,15 @@ import {
   formatCurrency,
   formatMonthLabel,
   formatShortDate,
-  formatShortMonthLabel,
   getPaymentMethodLabel,
   getQuincenaFromDate,
-  getQuincenaRangeLabel,
-  getRecentMonthKeys,
   getTodayDateStr,
-  shiftMonthKey,
 } from '../lib/financeUtils';
 import { computePaymentCalendar } from '../lib/paymentCalendar';
 import {
   computeQuincenaBudgetSummary,
   computeQuickSpendDecision,
 } from '../lib/quincenaBudget';
-import { copyTransactionsToQuincena } from '../services/financeService';
 import type {
   NavSection,
   QuincenaFilter,
@@ -64,21 +46,18 @@ import type {
   Transaction,
 } from '../types/finance';
 import { BudgetGaugeArc } from './BudgetGaugeArc';
-import { QuickEntryBar } from './QuickEntryBar';
 
 interface OverviewViewProps {
   selectedMonth: string;
   selectedQuincena: QuincenaFilter;
   alertThresholdPct: number;
   onChangeQuincena: (q: QuincenaFilter) => void;
-  onSelectMonth: (monthKey: string) => void;
   onNavigate: (
     section: NavSection,
     options?: { debtsTab?: 'debts' | 'simulator' | 'statements' }
   ) => void;
   onOpenNewTransaction: () => void;
   onEditTransaction: (tx: Transaction) => void;
-  onBudgetAlertTriggered?: (alerts: BudgetAlertItem[]) => void;
 }
 
 export function OverviewView({
@@ -86,11 +65,9 @@ export function OverviewView({
   selectedQuincena,
   alertThresholdPct,
   onChangeQuincena,
-  onSelectMonth,
   onNavigate,
   onOpenNewTransaction,
   onEditTransaction,
-  onBudgetAlertTriggered,
 }: OverviewViewProps) {
   const {
     user,
@@ -105,10 +82,6 @@ export function OverviewView({
     currency,
     loadingData,
   } = useFinance();
-  const { isDark } = useTheme();
-  const [confirmingCopy, setConfirmingCopy] = useState(false);
-  const [copying, setCopying] = useState(false);
-  const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [checkAmountInput, setCheckAmountInput] = useState('');
 
   const todayStr = getTodayDateStr();
@@ -148,16 +121,6 @@ export function OverviewView({
     const net = income - expense;
     return { income, expense, net, incomeCount, expenseCount };
   }, [periodTransactions]);
-
-  const quincenaSummary = useMemo(() => {
-    const build = (q: QuincenaNumber) => {
-      const list = monthTransactions.filter((t) => t.quincena === q);
-      const income = list.filter((t) => t.type === 'ingreso').reduce((acc, t) => acc + t.amount, 0);
-      const expense = list.filter((t) => t.type === 'gasto').reduce((acc, t) => acc + t.amount, 0);
-      return { income, expense, net: income - expense, count: list.length };
-    };
-    return { q1: build(1), q2: build(2) };
-  }, [monthTransactions]);
 
   const zeroCashFlow = useMemo(
     () =>
@@ -288,44 +251,7 @@ export function OverviewView({
         ? targetBudgetForPeriod - kpis.expense
         : kpis.net;
 
-  const previousQuincenaInfo = useMemo(() => {
-    if (selectedQuincena === 'all') return null;
-    const sourceMonth = selectedQuincena === 2 ? selectedMonth : shiftMonthKey(selectedMonth, -1);
-    const sourceQ: QuincenaNumber = selectedQuincena === 2 ? 1 : 2;
-    const sourceTxs = transactions.filter(
-      (t) => t.monthKey === sourceMonth && t.quincena === sourceQ
-    );
-    return {
-      sourceMonth,
-      sourceQ,
-      sourceTxs,
-      label: `${sourceQ === 1 ? '1ª' : '2ª'} Q de ${formatShortMonthLabel(sourceMonth)}`,
-    };
-  }, [selectedMonth, selectedQuincena, transactions]);
-
-  const sixMonthData = useMemo(() => {
-    const keys = getRecentMonthKeys(selectedMonth, 6);
-    const map = new Map<string, { ingresos: number; gastos: number }>();
-    for (const k of keys) map.set(k, { ingresos: 0, gastos: 0 });
-    for (const tx of transactions) {
-      const bucket = map.get(tx.monthKey);
-      if (!bucket) continue;
-      if (tx.type === 'ingreso') bucket.ingresos += tx.amount;
-      else bucket.gastos += tx.amount;
-    }
-    return keys.map((monthKey) => {
-      const entry = map.get(monthKey) ?? { ingresos: 0, gastos: 0 };
-      return {
-        monthKey,
-        label: formatShortMonthLabel(monthKey),
-        ingresos: Math.round(entry.ingresos * 100) / 100,
-        gastos: Math.round(entry.gastos * 100) / 100,
-        balance: Math.round((entry.ingresos - entry.gastos) * 100) / 100,
-      };
-    });
-  }, [selectedMonth, transactions]);
-
-  const recentTransactions = useMemo(() => periodTransactions.slice(0, 7), [periodTransactions]);
+  const recentTransactions = useMemo(() => periodTransactions.slice(0, 5), [periodTransactions]);
 
   const debtOverview = useMemo(() => {
     const active = debts
@@ -335,30 +261,6 @@ export function OverviewView({
     const totalRemaining = active.reduce((acc, item) => acc + item.debt.remainingAmount, 0);
     return { activeDebts: active, totalRemaining };
   }, [debts, selectedMonth]);
-
-  const handleCopyPreviousQuincena = async () => {
-    if (!user || !previousQuincenaInfo || selectedQuincena === 'all') return;
-    setCopying(true);
-    setCopyFeedback(null);
-    try {
-      const validIds = new Set(categories.map((c) => c.id));
-      const copied = await copyTransactionsToQuincena(
-        user.uid,
-        previousQuincenaInfo.sourceTxs,
-        selectedMonth,
-        selectedQuincena,
-        validIds
-      );
-      setCopyFeedback(
-        copied > 0
-          ? `Se copiaron ${copied} movimientos desde ${previousQuincenaInfo.label}.`
-          : 'No había movimientos con categorías activas para copiar.'
-      );
-      setConfirmingCopy(false);
-    } finally {
-      setCopying(false);
-    }
-  };
 
   const featuredBudgetRows = useMemo(() => {
     const withBudgetOrSpend = budgetSummary.rows.filter((r) => r.planned > 0 || r.spent > 0);
@@ -392,10 +294,7 @@ export function OverviewView({
           <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.05] dark:border-white/[0.07] rounded-full w-full sm:w-fit shrink-0">
             <button
               type="button"
-              onClick={() => {
-                onChangeQuincena(1);
-                setConfirmingCopy(false);
-              }}
+              onClick={() => onChangeQuincena(1)}
               className={`px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap ${
                 selectedQuincena === 1
                   ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
@@ -406,10 +305,7 @@ export function OverviewView({
             </button>
             <button
               type="button"
-              onClick={() => {
-                onChangeQuincena(2);
-                setConfirmingCopy(false);
-              }}
+              onClick={() => onChangeQuincena(2)}
               className={`px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap ${
                 selectedQuincena === 2
                   ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
@@ -420,10 +316,7 @@ export function OverviewView({
             </button>
             <button
               type="button"
-              onClick={() => {
-                onChangeQuincena('all');
-                setConfirmingCopy(false);
-              }}
+              onClick={() => onChangeQuincena('all')}
               className={`px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap ${
                 selectedQuincena === 'all'
                   ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
@@ -611,7 +504,7 @@ export function OverviewView({
           onClick={() => onNavigate('presupuesto')}
           className="mf-card py-2 px-1 flex flex-col items-center gap-1 text-[11px] font-bold text-[#1D1D1F] dark:text-slate-200 active:scale-95 transition-transform"
         >
-          <SlidersHorizontal className="w-4 h-4 text-[#34C759]" />
+          <SlidersHorizontal className="w-4 h-4 text-[#0071E3] dark:text-[#0A84FF]" />
           <span className="truncate">Presup.</span>
         </button>
         <button
@@ -640,60 +533,6 @@ export function OverviewView({
         </button>
       </div>
 
-      {/* Quick Entry Bar + Optional Copy Previous Quincena */}
-      <div className="space-y-2">
-        <QuickEntryBar
-          selectedMonth={selectedMonth}
-          alertThresholdPct={alertThresholdPct}
-          onBudgetAlertTriggered={onBudgetAlertTriggered}
-        />
-
-        {previousQuincenaInfo && previousQuincenaInfo.sourceTxs.length > 0 && (
-          <div className="flex justify-end">
-            {confirmingCopy ? (
-              <div className="flex flex-wrap items-center gap-2 text-xs bg-white dark:bg-[#1C1C1E] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 shadow-xs">
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  ¿Copiar {previousQuincenaInfo.sourceTxs.length} mov. de {previousQuincenaInfo.label}?
-                </span>
-                <button
-                  type="button"
-                  disabled={copying}
-                  onClick={handleCopyPreviousQuincena}
-                  className="px-3 py-1 font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-60 rounded-lg"
-                >
-                  {copying ? 'Copiando...' : 'Confirmar'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmingCopy(false)}
-                  className="px-2 py-1 text-slate-600 dark:text-slate-300"
-                >
-                  Cancelar
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmingCopy(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#1D1D1F] dark:text-emerald-200 bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/15 rounded-xl hover:bg-slate-50 dark:hover:bg-white/10"
-              >
-                <Copy className="w-3.5 h-3.5 text-[#34C759]" />
-                Copiar {previousQuincenaInfo.label}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {copyFeedback && (
-        <div className="px-4 py-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-400/25 rounded-xl flex items-center justify-between">
-          <span>{copyFeedback}</span>
-          <button type="button" onClick={() => setCopyFeedback(null)} className="font-bold hover:underline ml-4">
-            Cerrar
-          </button>
-        </div>
-      )}
-
       {/* 2-Column Decision Strip: Vence pronto (7 días) + Presupuesto por categoría */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-stretch">
         {/* Vence pronto (7 días) */}
@@ -718,7 +557,7 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={() => onNavigate('fijos')}
-                className="text-xs font-bold text-[#34C759] hover:underline whitespace-nowrap shrink-0"
+                className="text-xs font-bold text-[#0071E3] dark:text-[#64B5FF] hover:underline whitespace-nowrap shrink-0"
               >
                 Ver calendario ›
               </button>
@@ -801,7 +640,7 @@ export function OverviewView({
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-8 h-8 rounded-xl bg-[#34C759]/12 text-[#34C759] flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-[#E8F2FF] dark:bg-[#0A84FF]/18 text-[#0071E3] dark:text-[#64B5FF] flex items-center justify-center shrink-0">
                   <SlidersHorizontal className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
@@ -820,7 +659,7 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={() => onNavigate('presupuesto')}
-                className="text-xs font-bold text-[#34C759] hover:underline whitespace-nowrap shrink-0"
+                className="text-xs font-bold text-[#0071E3] dark:text-[#64B5FF] hover:underline whitespace-nowrap shrink-0"
               >
                 Ver todo ›
               </button>
@@ -998,170 +837,10 @@ export function OverviewView({
         </div>
       </section>
 
-      {/* Main Analytical Split: 6-Month Bar Chart + Q1 vs Q2 Comparison */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-stretch">
-        <section className="lg:col-span-7 mf-card p-4 sm:p-5 flex flex-col">
-          <div className="flex items-center justify-between gap-3 mb-3.5">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-8 h-8 rounded-xl bg-black/[0.05] dark:bg-emerald-500/15 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
-                <BarChart3 className="w-4 h-4" />
-              </span>
-              <div className="min-w-0">
-                <h3 className="text-base font-bold text-[#1D1D1F] dark:text-slate-100 leading-tight">
-                  Flujo mensual
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Ingresos vs. gastos (6 meses)
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#34C759]" />
-                Ingresos
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#1D1D1F] dark:bg-rose-400" />
-                Gastos
-              </span>
-            </div>
-          </div>
-
-          <div className="h-56 sm:h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={sixMonthData}
-                margin={{ top: 6, right: 6, left: 0, bottom: 0 }}
-                onClick={(state) => {
-                  const clickedKey = (state as { activePayload?: { payload?: { monthKey?: string } }[] })
-                    ?.activePayload?.[0]?.payload?.monthKey;
-                  if (clickedKey) onSelectMonth(clickedKey);
-                }}
-              >
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#182C46' : '#E2E8F0'} />
-                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: isDark ? '#94A3B8' : '#475569', fontSize: 12, fontWeight: 600 }} />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  width={64}
-                  tick={{ fill: isDark ? '#94A3B8' : '#475569', fontSize: 11, fontFamily: '-apple-system, BlinkMacSystemFont, Inter, sans-serif', fontWeight: 600 }}
-                  tickFormatter={(v) => formatCompactCurrency(Number(v), currency)}
-                />
-                <Tooltip
-                  cursor={{ fill: isDark ? 'rgba(34, 197, 94, 0.08)' : '#F1F5F9' }}
-                  content={({ active, payload, label }) => {
-                    if (!active || !payload || payload.length === 0) return null;
-                    const row = payload[0].payload as { ingresos: number; gastos: number; balance: number };
-                    return (
-                      <div className="bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/15 rounded-lg px-3 py-2 shadow-sm text-xs space-y-1">
-                        <p className="font-bold text-[#1D1D1F] dark:text-slate-100">{label}</p>
-                        <p className="font-mono font-semibold text-[#34C759]">
-                          Ingresos: +{formatCurrency(row.ingresos, currency)}
-                        </p>
-                        <p className="font-mono font-semibold text-rose-600 dark:text-rose-400">
-                          Gastos: −{formatCurrency(row.gastos, currency)}
-                        </p>
-                        <p className="font-mono font-bold text-[#1D1D1F] dark:text-slate-100 pt-1 border-t border-slate-100 dark:border-white/10">
-                          Neto: {row.balance >= 0 ? '+' : '−'}
-                          {formatCurrency(Math.abs(row.balance), currency)}
-                        </p>
-                      </div>
-                    );
-                  }}
-                />
-                <Bar dataKey="ingresos" fill="#34C759" radius={[4, 4, 0, 0]} maxBarSize={26} />
-                <Bar dataKey="gastos" fill={isDark ? '#FB7185' : '#1D1D1F'} radius={[4, 4, 0, 0]} maxBarSize={26} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-
-        <section className="lg:col-span-5 mf-card p-4 sm:p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-2.5 mb-3.5">
-              <span className="w-8 h-8 rounded-xl bg-black/[0.05] dark:bg-emerald-500/15 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
-                <CalendarRange className="w-4 h-4" />
-              </span>
-              <div>
-                <h3 className="text-base font-bold text-[#1D1D1F] dark:text-slate-100 leading-tight">
-                  Comparativa quincenal
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Desglose de {formatMonthLabel(selectedMonth)}
-                </p>
-              </div>
-            </div>
-
-            <div className="divide-y divide-slate-100 dark:divide-white/8">
-              {([1, 2] as QuincenaNumber[]).map((q) => {
-                const stats = q === 1 ? quincenaSummary.q1 : quincenaSummary.q2;
-                const ratio =
-                  stats.income > 0 ? Math.min(100, Math.round((stats.expense / stats.income) * 100)) : 0;
-                const isSelected = selectedQuincena === q;
-
-                return (
-                  <div key={q} className="py-3 first:pt-0 last:pb-0">
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${
-                            q === 1 ? 'bg-[#0071E3] dark:bg-[#0A84FF]' : 'bg-[#34C759]'
-                          }`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => onChangeQuincena(isSelected ? 'all' : q)}
-                          className="text-sm font-bold text-[#1D1D1F] dark:text-slate-100 hover:text-[#34C759] transition-colors"
-                        >
-                          {q === 1 ? '1ª Quincena' : '2ª Quincena'}
-                        </button>
-                        <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                          {getQuincenaRangeLabel(selectedMonth, q)}
-                        </span>
-                      </div>
-                      <span
-                        className={`text-sm font-mono font-bold tabular-nums shrink-0 ${
-                          stats.net >= 0 ? 'text-[#1D1D1F] dark:text-white' : 'text-rose-600 dark:text-rose-400'
-                        }`}
-                      >
-                        {stats.net >= 0 ? '+' : '−'}
-                        {formatCurrency(Math.abs(stats.net), currency)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs font-mono font-semibold mb-1.5">
-                      <span className="text-[#34C759]">+{formatCurrency(stats.income, currency)}</span>
-                      <span className="text-rose-600 dark:text-rose-400">−{formatCurrency(stats.expense, currency)}</span>
-                    </div>
-                    <div className="h-2 w-full bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all ${
-                          stats.expense > stats.income && stats.expense > 0 ? 'bg-rose-500' : 'bg-[#34C759]'
-                        }`}
-                        style={{ width: `${stats.income > 0 ? ratio : stats.expense > 0 ? 100 : 0}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="pt-3 mt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-between">
-            <span className="text-xs text-slate-500 dark:text-slate-400">Pareto y deuda real</span>
-            <button
-              type="button"
-              onClick={() => onNavigate('graficas')}
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#34C759] hover:underline"
-            >
-              Ver reportes
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </section>
-      </div>
-
+      {/* 2-Column Bottom Bento Row: Movimientos recientes + Deudas activas */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-start">
       {/* Recent Ledger Section */}
-      <section className="mf-card overflow-hidden">
+      <section className="lg:col-span-7 mf-card overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-8 h-8 rounded-xl bg-black/[0.05] dark:bg-emerald-500/15 text-[#1D1D1F] dark:text-emerald-300 flex items-center justify-center shrink-0">
@@ -1181,7 +860,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={() => onNavigate('movimientos')}
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#34C759] hover:underline whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#0071E3] dark:text-[#64B5FF] hover:underline whitespace-nowrap shrink-0"
           >
             Ver todos
             <ArrowRight className="w-3.5 h-3.5" />
@@ -1256,7 +935,7 @@ export function OverviewView({
             <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-[#081525] text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <tr className="border-b border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-[#2C2C2E]/70 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <th className="py-2.5 pl-5 pr-2">Fecha</th>
                     <th className="py-2.5 px-2">Concepto</th>
                     <th className="py-2.5 px-2">Categoría</th>
@@ -1320,7 +999,7 @@ export function OverviewView({
       </section>
 
       {/* Debts Quick Block */}
-      <section className="mf-card overflow-hidden">
+      <section className="lg:col-span-5 mf-card overflow-hidden">
         <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
@@ -1340,7 +1019,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={() => onNavigate('deudas')}
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#34C759] hover:underline whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#0071E3] dark:text-[#64B5FF] hover:underline whitespace-nowrap shrink-0"
           >
             Gestionar
             <ArrowRight className="w-3.5 h-3.5" />
@@ -1349,7 +1028,7 @@ export function OverviewView({
 
         {debtOverview.activeDebts.length > 0 && (
           <div className="divide-y divide-slate-100 dark:divide-white/8">
-            {debtOverview.activeDebts.slice(0, 3).map(({ debt, schedule }) => (
+            {debtOverview.activeDebts.slice(0, 4).map(({ debt, schedule }) => (
               <div
                 key={debt.id}
                 onClick={() => onNavigate('deudas')}
@@ -1388,6 +1067,7 @@ export function OverviewView({
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }
