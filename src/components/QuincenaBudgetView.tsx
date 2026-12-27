@@ -8,8 +8,6 @@ import {
   Loader2,
   Pencil,
   Plus,
-  Sparkles,
-  Target,
   Trash2,
   X,
 } from 'lucide-react';
@@ -20,7 +18,6 @@ import {
   formatCurrency,
   formatMonthLabel,
   getQuincenaRangeLabel,
-  getRecentMonthKeys,
   getTodayDateStr,
 } from '../lib/financeUtils';
 import {
@@ -33,17 +30,6 @@ import {
 import { computePaymentCalendar, type PaymentCalendarEvent } from '../lib/paymentCalendar';
 import { payDebtEvent, payFixedExpenseEvent } from '../lib/plannedPayments';
 import {
-  computeQuincenaBudgetSummary,
-  type QuincenaBudgetRow,
-} from '../lib/quincenaBudget';
-import {
-  createCategory,
-  deleteCategory,
-  updateCategory,
-  updateUserPreferences,
-} from '../services/financeService';
-import {
-  CATEGORY_COLOR_SWATCHES,
   PAYMENT_METHODS,
   VALIDATION_LIMITS,
   type NavSection,
@@ -95,18 +81,12 @@ export function QuincenaBudgetView({
     fixedExpenses,
     debts,
     currency,
-    quincenaBudgets,
-    updateQuincenaBudgets,
     updateFixedExpenses,
     updateDebts,
   } = useFinance();
 
-  // Global budget editing
-  const [editingGlobal, setEditingGlobal] = useState(false);
-  const [globalInput, setGlobalInput] = useState('');
-  const [savingGlobal, setSavingGlobal] = useState(false);
-
   // Planned expense form state
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'paid'>('all');
   const [plannedFormOpen, setPlannedFormOpen] = useState(false);
   const [editingPlannedId, setEditingPlannedId] = useState<string | null>(null);
   const [pName, setPName] = useState('');
@@ -120,45 +100,12 @@ export function QuincenaBudgetView({
   const [confirmDeletePlannedId, setConfirmDeletePlannedId] = useState<string | null>(null);
   const [payingEventId, setPayingEventId] = useState<string | null>(null);
 
-  // Category row editing & deleting
-  const [editingRowId, setEditingRowId] = useState<string | null>(null);
-  const [editName, setEditName] = useState('');
-  const [editColor, setEditColor] = useState(CATEGORY_COLOR_SWATCHES[0].hex);
-  const [splitEvenly, setSplitEvenly] = useState(true);
-  const [editMonthly, setEditMonthly] = useState('');
-  const [editQ1, setEditQ1] = useState('');
-  const [editQ2, setEditQ2] = useState('');
-  const [savingRow, setSavingRow] = useState(false);
-  const [confirmDeleteCatId, setConfirmDeleteCatId] = useState<string | null>(null);
-  const [deletingCatId, setDeletingCatId] = useState<string | null>(null);
-
-  // New category inline form
-  const [newCatOpen, setNewCatOpen] = useState(false);
-  const [newCatName, setNewCatName] = useState('');
-  const [newCatMonthly, setNewCatMonthly] = useState('');
-  const [newCatColor, setNewCatColor] = useState(CATEGORY_COLOR_SWATCHES[1].hex);
-  const [savingNewCat, setSavingNewCat] = useState(false);
-
-  const [autoBusy, setAutoBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const expenseCategories = useMemo(
     () => categories.filter((c) => c.type === 'gasto'),
     [categories]
-  );
-
-  const summary = useMemo(
-    () =>
-      computeQuincenaBudgetSummary({
-        selectedMonth,
-        quincena: selectedQuincena,
-        categories,
-        transactions,
-        overrides: quincenaBudgets,
-        alertThresholdPct,
-      }),
-    [selectedMonth, selectedQuincena, categories, transactions, quincenaBudgets, alertThresholdPct]
   );
 
   const calendar = useMemo(
@@ -201,14 +148,16 @@ export function QuincenaBudgetView({
     };
   }, [plannedEvents]);
 
-  const globalBudgetMonthly = profile?.monthlyBudget ?? 0;
-  const globalForPeriod =
-    selectedQuincena === 'all'
-      ? globalBudgetMonthly
-      : Math.round((globalBudgetMonthly / 2) * 100) / 100;
-  const headlineBudget = summary.totalPlanned > 0 ? summary.totalPlanned : globalForPeriod;
-  const headlinePct = headlineBudget > 0 ? (summary.totalSpent / headlineBudget) * 100 : 0;
-  const headlineRemaining = headlineBudget - summary.totalSpent;
+  const paidPlannedCount = plannedEvents.length - plannedPendingEvents.length;
+  const paidProgressPct =
+    plannedTotals.estimated > 0
+      ? Math.min(100, Math.max(0, (plannedTotals.paid / plannedTotals.estimated) * 100))
+      : 0;
+  const visiblePlannedEvents = useMemo(() => {
+    if (statusFilter === 'pending') return plannedEvents.filter((ev) => !ev.paid);
+    if (statusFilter === 'paid') return plannedEvents.filter((ev) => ev.paid);
+    return plannedEvents;
+  }, [plannedEvents, statusFilter]);
 
   const periodLabel =
     selectedQuincena === 1
@@ -422,272 +371,6 @@ export function QuincenaBudgetView({
     }
   };
 
-  // ---------- Category editing / deleting handlers ----------
-  const openEditRow = (row: QuincenaBudgetRow) => {
-    const cat = categories.find((c) => c.id === row.categoryId);
-    setError(null);
-    setFeedback(null);
-    setConfirmDeleteCatId(null);
-    setEditingRowId(row.categoryId);
-    setEditName(cat?.name ?? row.name);
-    setEditColor(cat?.color ?? row.color ?? CATEGORY_COLOR_SWATCHES[0].hex);
-    setSplitEvenly(!row.isCustom);
-    setEditMonthly(row.monthlyBudget > 0 ? String(Math.round(row.monthlyBudget)) : '');
-    setEditQ1(row.q1Planned > 0 ? String(Math.round(row.q1Planned)) : '');
-    setEditQ2(row.q2Planned > 0 ? String(Math.round(row.q2Planned)) : '');
-  };
-
-  const handleSaveRow = async (row: QuincenaBudgetRow) => {
-    if (!user) return;
-    const cat = categories.find((c) => c.id === row.categoryId);
-    if (!cat) return;
-    setError(null);
-
-    const cleanName = editName.trim().slice(0, VALIDATION_LIMITS.CATEGORY_NAME_MAX);
-    if (!cleanName) {
-      setError('El nombre de la categoría no puede estar vacío.');
-      return;
-    }
-
-    const duplicate = categories.find(
-      (c) =>
-        c.id !== cat.id &&
-        c.type === cat.type &&
-        c.name.trim().toLowerCase() === cleanName.toLowerCase()
-    );
-    if (duplicate) {
-      setError(`Ya existe una categoría llamada "${duplicate.name}".`);
-      return;
-    }
-
-    setSavingRow(true);
-    try {
-      let nextMonthly = 0;
-      let nextOverride: { q1: number; q2: number } | null = null;
-
-      if (splitEvenly) {
-        const val = editMonthly.trim() ? Number(editMonthly.replace(',', '.')) : 0;
-        if (!Number.isFinite(val) || val < 0 || val > VALIDATION_LIMITS.AMOUNT_MAX) {
-          setError('Ingresa un tope mensual válido mayor o igual a cero.');
-          setSavingRow(false);
-          return;
-        }
-        nextMonthly = Math.round(val * 100) / 100;
-        nextOverride = null;
-      } else {
-        const q1 = editQ1.trim() ? Number(editQ1.replace(',', '.')) : 0;
-        const q2 = editQ2.trim() ? Number(editQ2.replace(',', '.')) : 0;
-        if (
-          !Number.isFinite(q1) ||
-          !Number.isFinite(q2) ||
-          q1 < 0 ||
-          q2 < 0 ||
-          q1 + q2 > VALIDATION_LIMITS.AMOUNT_MAX
-        ) {
-          setError('Revisa los topes de 1ª Q y 2ª Q (deben ser números positivos o cero).');
-          setSavingRow(false);
-          return;
-        }
-        nextMonthly = Math.round((q1 + q2) * 100) / 100;
-        nextOverride =
-          q1 + q2 > 0
-            ? { q1: Math.round(q1 * 100) / 100, q2: Math.round(q2 * 100) / 100 }
-            : null;
-      }
-
-      const relatedTxs = transactions.filter((t) => t.categoryId === cat.id);
-      await updateCategory(
-        user.uid,
-        cat.id,
-        {
-          name: cleanName,
-          type: cat.type,
-          color: editColor,
-          monthlyBudget: nextMonthly,
-        },
-        relatedTxs
-      );
-
-      if (cleanName !== cat.name) {
-        updateFixedExpenses((prev) =>
-          prev.map((f) =>
-            f.categoryId === cat.id
-              ? { ...f, categoryName: cleanName, updatedAt: new Date().toISOString() }
-              : f
-          )
-        );
-      }
-
-      updateQuincenaBudgets((prev) => {
-        const copy = { ...prev };
-        if (nextOverride) copy[cat.id] = nextOverride;
-        else delete copy[cat.id];
-        return copy;
-      });
-
-      setEditingRowId(null);
-      setFeedback(`Categoría "${cleanName}" actualizada.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar la categoría.');
-    } finally {
-      setSavingRow(false);
-    }
-  };
-
-  const handleDeleteCategory = async (row: QuincenaBudgetRow) => {
-    if (!user) return;
-    setError(null);
-    setDeletingCatId(row.categoryId);
-    try {
-      await deleteCategory(user.uid, row.categoryId);
-      updateQuincenaBudgets((prev) => {
-        const copy = { ...prev };
-        delete copy[row.categoryId];
-        return copy;
-      });
-      setConfirmDeleteCatId(null);
-      if (editingRowId === row.categoryId) setEditingRowId(null);
-      setFeedback(`Categoría "${row.name}" eliminada. Tus movimientos registrados se conservaron.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo eliminar la categoría.');
-    } finally {
-      setDeletingCatId(null);
-    }
-  };
-
-  const handleSaveGlobal = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    setError(null);
-    const val = globalInput.trim() ? Number(globalInput.replace(',', '.')) : 0;
-    if (!Number.isFinite(val) || val < 0 || val > VALIDATION_LIMITS.AMOUNT_MAX) {
-      setError('Ingresa un presupuesto mensual global válido.');
-      return;
-    }
-    setSavingGlobal(true);
-    try {
-      await updateUserPreferences(user.uid, { monthlyBudget: Math.round(val * 100) / 100 });
-      setEditingGlobal(false);
-      setFeedback('Presupuesto mensual global actualizado.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar el presupuesto global.');
-    } finally {
-      setSavingGlobal(false);
-    }
-  };
-
-  const handleCreateCategory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    setError(null);
-    const cleanName = newCatName.trim();
-    if (!cleanName) {
-      setError('Escribe un nombre para la nueva categoría.');
-      return;
-    }
-    const monthly = newCatMonthly.trim() ? Number(newCatMonthly.replace(',', '.')) : 0;
-    if (!Number.isFinite(monthly) || monthly < 0 || monthly > VALIDATION_LIMITS.AMOUNT_MAX) {
-      setError('El tope mensual debe ser un número válido.');
-      return;
-    }
-    setSavingNewCat(true);
-    try {
-      await createCategory(user.uid, {
-        name: cleanName,
-        type: 'gasto',
-        color: newCatColor,
-        monthlyBudget: Math.round(monthly * 100) / 100,
-      });
-      setNewCatName('');
-      setNewCatMonthly('');
-      setNewCatOpen(false);
-      setFeedback(`Categoría "${cleanName}" creada.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo crear la categoría.');
-    } finally {
-      setSavingNewCat(false);
-    }
-  };
-
-  const handleAutoSuggest = async () => {
-    if (!user) return;
-    setError(null);
-    setFeedback(null);
-    setAutoBusy(true);
-    try {
-      const recent3 = getRecentMonthKeys(selectedMonth, 3);
-      const expenseCats = categories.filter((c) => c.type === 'gasto');
-      const spendByCat = new Map<string, { q1: number; q2: number; monthsSeen: Set<string> }>();
-
-      for (const tx of transactions) {
-        if (tx.type !== 'gasto' || !recent3.includes(tx.monthKey)) continue;
-        const entry = spendByCat.get(tx.categoryId) ?? {
-          q1: 0,
-          q2: 0,
-          monthsSeen: new Set<string>(),
-        };
-        if (tx.quincena === 1) entry.q1 += tx.amount;
-        else entry.q2 += tx.amount;
-        entry.monthsSeen.add(tx.monthKey);
-        spendByCat.set(tx.categoryId, entry);
-      }
-
-      const roundToStep = (value: number) => {
-        if (value <= 0) return 0;
-        if (currency === 'COP' || currency === 'CLP' || currency === 'ARS') {
-          return Math.ceil(value / 10000) * 10000;
-        }
-        return Math.ceil(value / 10) * 10;
-      };
-
-      const nextOverrides = { ...quincenaBudgets };
-      let updatedCount = 0;
-
-      for (const cat of expenseCats) {
-        const stats = spendByCat.get(cat.id);
-        if (!stats || stats.monthsSeen.size === 0) continue;
-        const divisor = Math.max(1, stats.monthsSeen.size);
-        const avgQ1 = roundToStep(stats.q1 / divisor);
-        const avgQ2 = roundToStep(stats.q2 / divisor);
-        const avgMonthly = avgQ1 + avgQ2;
-        if (avgMonthly <= 0) continue;
-
-        const related = transactions.filter((t) => t.categoryId === cat.id);
-        await updateCategory(
-          user.uid,
-          cat.id,
-          { name: cat.name, type: cat.type, color: cat.color, monthlyBudget: avgMonthly },
-          related
-        );
-        if (avgQ1 !== avgQ2) {
-          nextOverrides[cat.id] = { q1: avgQ1, q2: avgQ2 };
-        } else {
-          delete nextOverrides[cat.id];
-        }
-        updatedCount += 1;
-      }
-
-      if (updatedCount > 0) {
-        updateQuincenaBudgets(() => nextOverrides);
-        setFeedback(
-          `Se sugirieron topes quincenales para ${updatedCount} ${
-            updatedCount === 1 ? 'categoría' : 'categorías'
-          } según tu promedio de los últimos 3 meses.`
-        );
-      } else {
-        setFeedback('No hay suficiente historial de gastos en los últimos 3 meses para sugerir topes.');
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudieron aplicar los topes sugeridos.');
-    } finally {
-      setAutoBusy(false);
-    }
-  };
-
-  const progressBarPct = Math.min(100, Math.max(0, headlinePct));
-  const isGlobalOver = headlineBudget > 0 && headlineRemaining < 0;
-  const isGlobalWarn = headlineBudget > 0 && !isGlobalOver && headlinePct >= alertThresholdPct;
-
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* Apple Hero Summary Card */}
@@ -727,66 +410,35 @@ export function QuincenaBudgetView({
           </div>
         </div>
 
-        {/* Clean Apple Bento KPI Row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-          <div className="mf-tile p-3.5 sm:p-4 col-span-2 sm:col-span-1 flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
-                {summary.totalPlanned > 0 ? 'Presupuesto total' : 'Tope global ref.'}
-              </p>
-              <p className="text-xl sm:text-2xl font-bold font-mono text-[#1D1D1F] dark:text-[#F5F5F7] mt-1 truncate">
-                {formatCurrency(headlineBudget, currency)}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setGlobalInput(globalBudgetMonthly > 0 ? String(Math.round(globalBudgetMonthly)) : '');
-                setEditingGlobal((prev) => !prev);
-              }}
-              aria-label="Editar presupuesto mensual global"
-              title="Editar tope mensual global"
-              className="p-2 rounded-full bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.1] text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white shrink-0"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
+        {/* Minimalist Apple 3-KPI Row */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+          <div className="mf-tile p-3.5 sm:p-4">
+            <p className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
+              Total estimado
+            </p>
+            <p className="text-xl sm:text-2xl font-bold font-mono text-[#1D1D1F] dark:text-[#F5F5F7] mt-1 truncate">
+              {formatCurrency(plannedTotals.estimated, currency)}
+            </p>
+            <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] mt-0.5">
+              {plannedEvents.length} {plannedEvents.length === 1 ? 'pago planeado' : 'pagos planeados'}
+            </p>
           </div>
 
           <div className="mf-tile p-3.5 sm:p-4">
-            <p className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">Ejecutado</p>
-            <p className="text-lg sm:text-2xl font-bold font-mono text-[#1D1D1F] dark:text-[#F5F5F7] mt-1 truncate">
-              {formatCurrency(summary.totalSpent, currency)}
+            <p className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">Pagado</p>
+            <p className="text-xl sm:text-2xl font-bold font-mono text-[#137333] dark:text-[#30D158] mt-1 truncate">
+              {formatCurrency(plannedTotals.paid, currency)}
             </p>
             <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-              {Math.round(headlinePct)}% del tope
+              {paidPlannedCount} {paidPlannedCount === 1 ? 'pagado' : 'pagados'} ({Math.round(paidProgressPct)}%)
             </p>
           </div>
 
           <div className="mf-tile p-3.5 sm:p-4">
             <p className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
-              {headlineRemaining < 0 ? 'Excedido' : 'Disponible'}
+              Por pagar
             </p>
-            <p
-              className={`text-lg sm:text-2xl font-bold font-mono mt-1 truncate ${
-                headlineRemaining < 0
-                  ? 'text-[#D93025] dark:text-[#FF453A]'
-                  : 'text-[#137333] dark:text-[#30D158]'
-              }`}
-            >
-              {headlineRemaining < 0
-                ? `−${formatCurrency(Math.abs(headlineRemaining), currency)}`
-                : formatCurrency(headlineRemaining, currency)}
-            </p>
-            <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-              {headlineBudget > 0 ? `${Math.round(Math.max(0, 100 - headlinePct))}% libre` : 'Sin tope'}
-            </p>
-          </div>
-
-          <div className="mf-tile p-3.5 sm:p-4 col-span-2 sm:col-span-1">
-            <p className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
-              Por pagar estimado
-            </p>
-            <p className="text-lg sm:text-2xl font-bold font-mono text-[#0071E3] dark:text-[#64B5FF] mt-1 truncate">
+            <p className="text-xl sm:text-2xl font-bold font-mono text-[#0071E3] dark:text-[#64B5FF] mt-1 truncate">
               {formatCurrency(plannedTotals.pending, currency)}
             </p>
             <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] mt-0.5">
@@ -795,82 +447,42 @@ export function QuincenaBudgetView({
           </div>
         </div>
 
-        {editingGlobal && (
-          <form
-            onSubmit={handleSaveGlobal}
-            className="mf-tile p-3 flex flex-col sm:flex-row gap-2"
-          >
-            <input
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="any"
-              value={globalInput}
-              onChange={(e) => setGlobalInput(e.target.value)}
-              placeholder="Ej. 4000000"
-              aria-label="Presupuesto mensual global"
-              className="flex-1 px-3.5 py-2 text-sm font-mono bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
-            />
-            <button
-              type="submit"
-              disabled={savingGlobal}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full disabled:opacity-60 whitespace-nowrap"
-            >
-              {savingGlobal ? 'Guardando...' : 'Guardar tope global'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditingGlobal(false)}
-              className="px-3.5 py-2 text-xs font-semibold text-[#6E6E73] dark:text-[#98989D] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] rounded-full"
-            >
-              Cancelar
-            </button>
-          </form>
-        )}
-
         {/* Progress Track + Action Pills */}
         <div className="space-y-3">
           <div className="w-full h-2.5 rounded-full bg-[#F5F5F7] dark:bg-[#2C2C2E] overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-300 ${
-                isGlobalOver
-                  ? 'bg-[#FF3B30]'
-                  : isGlobalWarn
-                    ? 'bg-[#FF9500]'
-                    : 'bg-[#34C759]'
+                plannedEvents.length > 0 && paidProgressPct >= 100
+                  ? 'bg-[#34C759]'
+                  : 'bg-[#0071E3] dark:bg-[#0A84FF]'
               }`}
-              style={{ width: `${progressBarPct}%` }}
+              style={{ width: `${paidProgressPct}%` }}
             />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="px-2.5 py-1 rounded-full bg-[#FCE8E6] dark:bg-[#FF453A]/18 text-[#D93025] dark:text-[#FF453A] font-semibold">
-                {summary.overrunCategories.length} pasadas
-              </span>
-              <span className="px-2.5 py-1 rounded-full bg-[#FEF3C7] dark:bg-[#FF9F0A]/18 text-[#B45309] dark:text-[#FF9F0A] font-semibold">
-                {summary.warningCategories.length} en alerta
-              </span>
-            </div>
+            <span
+              className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+                plannedEvents.length > 0 && plannedPendingEvents.length === 0
+                  ? 'bg-[#E6F4EA] dark:bg-[#30D158]/18 text-[#137333] dark:text-[#30D158]'
+                  : 'bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#6E6E73] dark:text-[#98989D]'
+              }`}
+            >
+              {plannedEvents.length > 0 && plannedPendingEvents.length === 0
+                ? 'Todo al día'
+                : `${paidPlannedCount} de ${plannedEvents.length} pagados`}
+            </span>
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={autoBusy}
-                onClick={() => void handleAutoSuggest()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-[#EBEBF0] dark:hover:bg-[#3A3A3C] rounded-full disabled:opacity-60 whitespace-nowrap transition-colors"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-[#0071E3] dark:text-[#0A84FF]" />
-                {autoBusy ? 'Calculando...' : 'Auto-sugerir (3 meses)'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setNewCatOpen((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-[#EBEBF0] dark:hover:bg-[#3A3A3C] rounded-full whitespace-nowrap transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Nueva categoría
-              </button>
+              {onNavigate && plannedPendingEvents.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('movimientos')}
+                  className="px-3.5 py-2 text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] bg-[#E8F2FF] dark:bg-[#0A84FF]/15 hover:bg-[#D6E8FF] dark:hover:bg-[#0A84FF]/25 rounded-full whitespace-nowrap transition-colors"
+                >
+                  Ir a pagar en Movimientos ›
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => openNewPlanned()}
@@ -1133,6 +745,32 @@ export function QuincenaBudgetView({
           </form>
         )}
 
+        {/* Compact Status Filter Pills */}
+        {plannedEvents.length > 0 && (
+          <div className="px-4 sm:px-6 py-2.5 border-b border-black/[0.05] dark:border-white/[0.08] flex items-center gap-1.5 overflow-x-auto">
+            {(
+              [
+                { id: 'all' as const, label: `Todos (${plannedEvents.length})` },
+                { id: 'pending' as const, label: `Pendientes (${plannedPendingEvents.length})` },
+                { id: 'paid' as const, label: `Pagados (${paidPlannedCount})` },
+              ]
+            ).map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setStatusFilter(pill.id)}
+                className={`px-3 py-1 text-xs font-semibold rounded-full transition-all whitespace-nowrap shrink-0 ${
+                  statusFilter === pill.id
+                    ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
+                    : 'bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* List of Planned Expenses + Linked Debt Installments */}
         <div className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
           {plannedEvents.length === 0 ? (
@@ -1145,8 +783,23 @@ export function QuincenaBudgetView({
                 Usa los botones rápidos de arriba o pulsa «Agregar» para cargar energía, agua, internet o tarjeta.
               </p>
             </div>
+          ) : visiblePlannedEvents.length === 0 ? (
+            <div className="px-4 py-8 text-center space-y-1.5">
+              <p className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                {statusFilter === 'pending'
+                  ? 'No tienes pagos pendientes en este filtro'
+                  : 'Aún no hay pagos marcados como pagados en este período'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('all')}
+                className="text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] hover:underline"
+              >
+                Ver todos ({plannedEvents.length})
+              </button>
+            </div>
           ) : (
-            plannedEvents.map((ev) => {
+            visiblePlannedEvents.map((ev) => {
               const visual = getCategoryVisual(ev.categoryName, 'gasto');
               const Icon = ev.sourceType === 'deuda' ? CreditCard : visual.icon;
               const isConfirmDel = ev.fixedItem && confirmDeletePlannedId === ev.fixedItem.id;
@@ -1296,361 +949,6 @@ export function QuincenaBudgetView({
         </div>
       </section>
 
-      {/* Inline New Category Form */}
-      {newCatOpen && (
-        <form onSubmit={handleCreateCategory} className="mf-card p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-              Crear categoría de gasto
-            </h3>
-            <button
-              type="button"
-              onClick={() => setNewCatOpen(false)}
-              className="p-1 text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white rounded-full"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input
-              type="text"
-              value={newCatName}
-              onChange={(e) => setNewCatName(e.target.value)}
-              placeholder="Ej. Educación / Mascotas"
-              maxLength={VALIDATION_LIMITS.CATEGORY_NAME_MAX}
-              className="px-3.5 py-2 text-sm bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7]"
-            />
-            <input
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="any"
-              value={newCatMonthly}
-              onChange={(e) => setNewCatMonthly(e.target.value)}
-              placeholder={`Tope mensual (${currency})`}
-              className="px-3.5 py-2 text-sm font-mono bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7]"
-            />
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1.5 flex-wrap flex-1">
-                {CATEGORY_COLOR_SWATCHES.slice(0, 6).map((sw) => (
-                  <button
-                    key={sw.hex}
-                    type="button"
-                    aria-label={`Color ${sw.name}`}
-                    onClick={() => setNewCatColor(sw.hex)}
-                    className={`w-6 h-6 rounded-full border-2 transition-transform ${
-                      newCatColor === sw.hex
-                        ? 'border-[#1D1D1F] dark:border-white scale-110'
-                        : 'border-transparent'
-                    }`}
-                    style={{ backgroundColor: sw.hex }}
-                  />
-                ))}
-              </div>
-              <button
-                type="submit"
-                disabled={savingNewCat}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full disabled:opacity-60 whitespace-nowrap"
-              >
-                {savingNewCat ? 'Creando...' : 'Crear'}
-              </button>
-            </div>
-          </div>
-        </form>
-      )}
-
-      {/* UPGRADED SECTION: Presupuesto por categoría (Edit Name + Color + Topes + Delete) */}
-      <section className="mf-card overflow-hidden">
-        <div className="px-4 sm:px-6 py-4 border-b border-black/[0.05] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-base sm:text-lg font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-[-0.02em]">
-              Presupuesto por categoría
-            </h3>
-            <p className="text-xs text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-              Edita el nombre, color y tope quincenal o elimina las categorías que no uses
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#6E6E73] dark:text-[#98989D]">
-            <Target className="w-3.5 h-3.5 text-[#34C759]" />
-            {summary.rows.length} categorías
-          </span>
-        </div>
-
-        <div className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
-          {summary.rows.length === 0 ? (
-            <div className="p-8 text-center text-sm text-[#6E6E73] dark:text-[#98989D]">
-              Crea tu primera categoría de gasto para armar tu presupuesto de gastos.
-            </div>
-          ) : (
-            summary.rows.map((row) => {
-              const visual = getCategoryVisual(row.name, 'gasto');
-              const Icon = visual.icon;
-              const isEditing = editingRowId === row.categoryId;
-              const isConfirmDelete = confirmDeleteCatId === row.categoryId;
-              const isDeleting = deletingCatId === row.categoryId;
-              const barPct = Math.min(100, Math.max(0, row.pct));
-              const barColorClass =
-                row.status === 'exceeded'
-                  ? 'bg-[#FF3B30]'
-                  : row.status === 'warning'
-                    ? 'bg-[#FF9500]'
-                    : row.status === 'ok'
-                      ? 'bg-[#34C759]'
-                      : 'bg-[#D1D1D6] dark:bg-[#48484A]';
-
-              return (
-                <div
-                  key={row.categoryId}
-                  className="px-4 sm:px-6 py-3.5 hover:bg-[#F5F5F7]/50 dark:hover:bg-white/[0.02] transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`w-10 h-10 rounded-full ${visual.bgLight} ${visual.bgDark} ${visual.iconColor} flex items-center justify-center shrink-0`}
-                    >
-                      <Icon className="w-4.5 h-4.5" />
-                    </span>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0"
-                            style={{ backgroundColor: row.color || '#0071E3' }}
-                            aria-hidden="true"
-                          />
-                          <span className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
-                            {row.name}
-                          </span>
-                          {row.planned > 0 && (
-                            <span className="hidden sm:inline-block px-2 py-0.5 text-[10.5px] font-semibold rounded-full bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#6E6E73] dark:text-[#98989D] whitespace-nowrap">
-                              {row.isCustom ? 'Q1/Q2 propio' : '50/50'}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <span
-                            className={`text-xs font-mono font-bold tabular-nums mr-1 ${
-                              row.status === 'exceeded'
-                                ? 'text-[#D93025] dark:text-[#FF453A]'
-                                : row.status === 'warning'
-                                  ? 'text-[#B45309] dark:text-[#FF9F0A]'
-                                  : row.status === 'ok'
-                                    ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
-                                    : 'text-[#86868B]'
-                            }`}
-                          >
-                            {row.planned > 0 ? `${Math.round(row.pct)}%` : 'Sin tope'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => (isEditing ? setEditingRowId(null) : openEditRow(row))}
-                            aria-label={`Editar categoría y presupuesto de ${row.name}`}
-                            className="p-1.5 rounded-full text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingRowId(null);
-                              setConfirmDeleteCatId((curr) =>
-                                curr === row.categoryId ? null : row.categoryId
-                              );
-                            }}
-                            aria-label={`Eliminar categoría ${row.name}`}
-                            className="p-1.5 rounded-full text-[#86868B] hover:text-[#D93025] dark:hover:text-[#FF453A] hover:bg-[#FCE8E6]/70 dark:hover:bg-[#FF453A]/15"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6E6E73] dark:text-[#98989D] mt-0.5 font-mono tabular-nums">
-                        <span>
-                          {formatCurrency(row.spent, currency)} /{' '}
-                          {row.planned > 0 ? formatCurrency(row.planned, currency) : '—'}
-                        </span>
-                        {row.planned > 0 && (
-                          <span
-                            className={
-                              row.remaining < 0
-                                ? 'text-[#D93025] dark:text-[#FF453A] font-semibold'
-                                : 'text-[#137333] dark:text-[#30D158] font-semibold'
-                            }
-                          >
-                            {row.remaining < 0
-                              ? `Pasado ${formatCurrency(Math.abs(row.remaining), currency)}`
-                              : `Quedan ${formatCurrency(row.remaining, currency)}`}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="mt-2 w-full h-2 rounded-full bg-[#F5F5F7] dark:bg-[#2C2C2E] overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${barColorClass}`}
-                          style={{ width: `${row.planned > 0 ? barPct : 0}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Inline Delete Confirmation */}
-                  {isConfirmDelete && (
-                    <div className="mt-3 ml-0 sm:ml-13 px-3.5 py-2.5 rounded-2xl bg-[#FCE8E6] dark:bg-[#FF453A]/15 border border-[#FF3B30]/20 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-medium text-[#D93025] dark:text-[#FF453A]">
-                        ¿Eliminar «{row.name}»? Tus movimientos ya registrados se conservarán.
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteCatId(null)}
-                          className="px-3 py-1 font-semibold text-[#6E6E73] dark:text-[#D1D1D6] hover:bg-white/60 dark:hover:bg-white/10 rounded-full"
-                        >
-                          Cancelar
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isDeleting}
-                          onClick={() => void handleDeleteCategory(row)}
-                          className="px-3.5 py-1 font-semibold text-white bg-[#FF3B30] hover:bg-[#E0352B] disabled:opacity-60 rounded-full"
-                        >
-                          {isDeleting ? 'Eliminando...' : 'Eliminar'}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Inline Edit Panel (Name + Color + 50/50 or Q1/Q2) */}
-                  {isEditing && (
-                    <div className="mt-3 ml-0 sm:ml-13 p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E]/70 border border-black/[0.06] dark:border-white/[0.1] space-y-3">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
-                            Nombre de la categoría
-                          </label>
-                          <input
-                            type="text"
-                            value={editName}
-                            onChange={(e) => setEditName(e.target.value)}
-                            maxLength={VALIDATION_LIMITS.CATEGORY_NAME_MAX}
-                            placeholder="Ej. Servicios públicos"
-                            className="w-full px-3.5 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
-                            Color identificador
-                          </label>
-                          <div className="flex items-center gap-2 flex-wrap py-1.5">
-                            {CATEGORY_COLOR_SWATCHES.map((sw) => (
-                              <button
-                                key={sw.hex}
-                                type="button"
-                                aria-label={`Color ${sw.name}`}
-                                onClick={() => setEditColor(sw.hex)}
-                                className={`w-6 h-6 rounded-full border-2 transition-transform ${
-                                  editColor === sw.hex
-                                    ? 'border-[#1D1D1F] dark:border-white scale-110'
-                                    : 'border-transparent opacity-80 hover:opacity-100'
-                                }`}
-                                style={{ backgroundColor: sw.hex }}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-
-                      <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={splitEvenly}
-                          onChange={(e) => setSplitEvenly(e.target.checked)}
-                          className="rounded border-slate-300 text-[#0071E3] focus:ring-[#0071E3]"
-                        />
-                        Dividir presupuesto mensual 50/50 entre 1ª Q y 2ª Q
-                      </label>
-
-                      {splitEvenly ? (
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                          <div className="flex-1">
-                            <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
-                              Tope mensual total ({currency})
-                            </label>
-                            <input
-                              type="number"
-                              inputMode="decimal"
-                              min="0"
-                              step="any"
-                              value={editMonthly}
-                              onChange={(e) => setEditMonthly(e.target.value)}
-                              className="w-full px-3.5 py-2 text-sm font-mono bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7]"
-                              placeholder="0"
-                            />
-                          </div>
-                          <p className="text-xs text-[#6E6E73] dark:text-[#98989D] sm:pt-4 font-mono tabular-nums">
-                            {formatCurrency((Number(editMonthly.replace(',', '.')) || 0) / 2, currency)} por quincena
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <div>
-                            <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
-                              Tope 1ª Q (15–16)
-                            </label>
-                            <input
-                              type="number"
-                              inputMode="decimal"
-                              min="0"
-                              step="any"
-                              value={editQ1}
-                              onChange={(e) => setEditQ1(e.target.value)}
-                              className="w-full px-3.5 py-2 text-sm font-mono bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7]"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
-                              Tope 2ª Q (30–1)
-                            </label>
-                            <input
-                              type="number"
-                              inputMode="decimal"
-                              min="0"
-                              step="any"
-                              value={editQ2}
-                              onChange={(e) => setEditQ2(e.target.value)}
-                              className="w-full px-3.5 py-2 text-sm font-mono bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7]"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="flex items-center justify-end gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => setEditingRowId(null)}
-                          className="px-3.5 py-1.5 text-xs font-semibold text-[#6E6E73] dark:text-[#98989D] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] rounded-full"
-                        >
-                          Cancelar
-                        </button>
-                        <button
-                          type="button"
-                          disabled={savingRow}
-                          onClick={() => void handleSaveRow(row)}
-                          className="inline-flex items-center gap-1 px-4 py-1.5 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full disabled:opacity-60"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                          {savingRow ? 'Guardando...' : 'Guardar cambios'}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
-      </section>
     </div>
   );
 }
