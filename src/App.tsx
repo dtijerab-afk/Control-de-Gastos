@@ -607,10 +607,8 @@ export default function App() {
             <QuincenaBudgetView
               selectedMonth={selectedMonth}
               selectedQuincena={selectedQuincena}
-              alertThresholdPct={alertThresholdPct}
               onChangeQuincena={setSelectedQuincena}
               onNavigate={handleSelectNav}
-              onBudgetAlertTriggered={handleBudgetAlertTriggered}
             />
           )}
 

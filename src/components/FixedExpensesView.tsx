@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
-  AlertTriangle,
   ArrowRight,
   CalendarClock,
   CalendarPlus,
@@ -9,7 +8,6 @@ import {
   CreditCard,
   Landmark,
   ListChecks,
-  Loader2,
   Pencil,
   Plus,
   Repeat,
@@ -27,8 +25,6 @@ import {
   getTodayDateStr,
 } from '../lib/financeUtils';
 import {
-  buildFixedExpenseDate,
-  buildFixedPeriodKey,
   computeFixedExpensesSummary,
   DEFAULT_BUDGET_GROUPS,
   findCategoryForFixedExpense,
@@ -38,26 +34,24 @@ import {
   getEssentialityLabel,
   getFrequencyLabel,
   getMonthlyEquivalent,
-  getQuincenaAllocation,
   inferBudgetGroup,
   isAutomaticPaymentItem,
-  isFixedExpensePaidForPeriod,
   type FixedExpenseEssentiality,
   type FixedExpenseFrequency,
   type FixedExpenseItem,
   type FixedExpenseKind,
   type FixedExpensePayQuincena,
 } from '../lib/fixedExpensesStore';
-import { computePaymentCalendar, type PaymentCalendarEvent } from '../lib/paymentCalendar';
-import { payFixedExpenseEvent } from '../lib/plannedPayments';
-import { createTransactionsBatch } from '../services/financeService';
+import {
+  computePaymentCalendar,
+  isConfirmedPaidEvent,
+  type PaymentCalendarEvent,
+} from '../lib/paymentCalendar';
 import {
   PAYMENT_METHODS,
   VALIDATION_LIMITS,
   type NavSection,
   type PaymentMethod,
-  type QuincenaNumber,
-  type TransactionInput,
 } from '../types/finance';
 
 interface FixedExpensesViewProps {
@@ -68,11 +62,10 @@ interface FixedExpensesViewProps {
   ) => void;
 }
 
-type FilterTab = 'all' | 'pending' | 'debts' | 'subscriptions' | 'paid';
+type FilterTab = 'all' | 'debts' | 'subscriptions' | 'paid';
 
 export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesViewProps) {
   const {
-    user,
     categories,
     debts,
     fixedExpenses,
@@ -98,8 +91,6 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [batchBusy, setBatchBusy] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -141,50 +132,39 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
 
   const filteredEvents = useMemo<PaymentCalendarEvent[]>(() => {
     return calendar.events.filter((ev) => {
-      if (filterTab === 'pending' && ev.paid) return false;
-      if (filterTab === 'paid' && !ev.paid) return false;
+      if (filterTab === 'paid' && !isConfirmedPaidEvent(ev, selectedMonth, todayStr)) return false;
       if (filterTab === 'debts' && ev.sourceType !== 'deuda') return false;
       if (filterTab === 'subscriptions' && ev.sourceType === 'deuda') return false;
       return true;
     });
-  }, [calendar.events, filterTab]);
+  }, [calendar.events, filterTab, selectedMonth, todayStr]);
 
   const pausedFixedItems = useMemo(
     () => automaticFixedExpenses.filter((item) => !item.active),
     [automaticFixedExpenses]
   );
 
-  const pendingEventsCount = useMemo(
-    () => calendar.events.filter((ev) => !ev.paid).length,
+  const confirmedPaidCount = useMemo(
+    () =>
+      calendar.events.filter((ev) => isConfirmedPaidEvent(ev, selectedMonth, todayStr)).length,
+    [calendar.events, selectedMonth, todayStr]
+  );
+
+  const debtEvents = useMemo(
+    () => calendar.events.filter((ev) => ev.sourceType === 'deuda'),
     [calendar.events]
   );
 
-  const paidEventsCount = useMemo(
-    () => calendar.events.filter((ev) => ev.paid).length,
-    [calendar.events]
-  );
-
-  const debtEventsCount = useMemo(
-    () => calendar.events.filter((ev) => ev.sourceType === 'deuda').length,
-    [calendar.events]
+  const debtEventsCount = debtEvents.length;
+  const debtEventsTotal = useMemo(
+    () => Math.round(debtEvents.reduce((acc, ev) => acc + ev.amount, 0) * 100) / 100,
+    [debtEvents]
   );
 
   const subEventsCount = useMemo(
     () => calendar.events.filter((ev) => ev.sourceType !== 'deuda').length,
     [calendar.events]
   );
-
-  const pendingForQuincena = useMemo(() => {
-    const buildList = (q: QuincenaNumber) =>
-      automaticFixedExpenses.filter((item) => {
-        if (!item.active) return false;
-        const alloc = getQuincenaAllocation(item);
-        const share = q === 1 ? alloc.q1 : alloc.q2;
-        if (share <= 0) return false;
-        return !isFixedExpensePaidForPeriod(item, selectedMonth, q);
-      });
-    return { q1: buildList(1), q2: buildList(2) };
-  }, [automaticFixedExpenses, selectedMonth]);
 
   const openNewForm = (template?: (typeof FIXED_EXPENSE_TEMPLATES)[number]) => {
     setEditingId(null);
@@ -336,115 +316,6 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
     }
   };
 
-  const handlePayOne = async (item: FixedExpenseItem, targetQuincena?: QuincenaNumber) => {
-    if (!user) return;
-    const q: QuincenaNumber =
-      targetQuincena ?? (item.payQuincena === 2 ? 2 : 1);
-    const alloc = getQuincenaAllocation(item, selectedMonth);
-    const payAmount =
-      item.frequency === 'quincenal' || item.payQuincena === 'both'
-        ? q === 1
-          ? alloc.q1
-          : alloc.q2
-        : getMonthlyEquivalent(item);
-
-    const periodKey =
-      item.frequency === 'quincenal' || item.payQuincena === 'both'
-        ? buildFixedPeriodKey(selectedMonth, q)
-        : selectedMonth;
-
-    setBusyId(`${item.id}:${periodKey}`);
-    try {
-      const res = await payFixedExpenseEvent({
-        uid: user.uid,
-        item,
-        selectedMonth,
-        quincena: q,
-        actualAmount: payAmount,
-        paymentMethod: item.paymentMethod,
-        categories,
-        updateFixedExpenses,
-      });
-      setFeedback(
-        `Registrado "${item.name}" (${formatCurrency(res.amount, currency)}) en Movimientos.`
-      );
-    } catch (err) {
-      setFeedback(
-        err instanceof Error ? err.message : 'No se pudo registrar el gasto fijo.'
-      );
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleBatchPayQuincena = async (q: QuincenaNumber) => {
-    if (!user) return;
-    const list = q === 1 ? pendingForQuincena.q1 : pendingForQuincena.q2;
-    if (list.length === 0) return;
-
-    const txInputs: TransactionInput[] = [];
-    const updates = new Map<string, string>();
-
-    for (const item of list) {
-      const cat = findCategoryForFixedExpense(item, categories);
-      if (!cat) continue;
-      const alloc = getQuincenaAllocation(item, selectedMonth);
-      const payAmount =
-        item.frequency === 'quincenal' || item.payQuincena === 'both'
-          ? q === 1
-            ? alloc.q1
-            : alloc.q2
-          : getMonthlyEquivalent(item);
-      if (payAmount <= 0) continue;
-
-      const periodKey =
-        item.frequency === 'quincenal' || item.payQuincena === 'both'
-          ? buildFixedPeriodKey(selectedMonth, q)
-          : selectedMonth;
-
-      txInputs.push({
-        type: 'gasto',
-        amount: Math.round(payAmount * 100) / 100,
-        description: `Gasto fijo: ${item.name}`.slice(0, VALIDATION_LIMITS.DESCRIPTION_MAX),
-        categoryId: cat.id,
-        categoryName: cat.name,
-        date: buildFixedExpenseDate(selectedMonth, item.dueDay, q),
-        quincena: q,
-        paymentMethod: item.paymentMethod,
-        notes: `${getEssentialityLabel(item.essentiality)} · ${getFrequencyLabel(item.frequency)}`,
-      });
-      updates.set(item.id, periodKey);
-    }
-
-    if (txInputs.length === 0) return;
-    setBatchBusy(true);
-    try {
-      const written = await createTransactionsBatch(user.uid, txInputs);
-      updateFixedExpenses((prev) =>
-        prev.map((f) => {
-          const pKey = updates.get(f.id);
-          if (!pKey) return f;
-          const nextPaid = new Set(f.paidPeriods);
-          nextPaid.add(pKey);
-          return {
-            ...f,
-            paidPeriods: Array.from(nextPaid).slice(-120),
-            updatedAt: new Date().toISOString(),
-          };
-        })
-      );
-      setFeedback(
-        `Se registraron ${written} gastos fijos pendientes de la ${q === 1 ? '1ª' : '2ª'} quincena.`
-      );
-    } catch (err) {
-      setFeedback(
-        err instanceof Error ? err.message : 'Ocurrió un error al registrar los gastos fijos.'
-      );
-    } finally {
-      setBatchBusy(false);
-    }
-  };
-
   return (
     <div className="space-y-4 sm:space-y-5">
       {feedback && (
@@ -475,25 +346,24 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
             {formatCurrency(calendar.monthTotal, currency)}
           </p>
           <p className="text-xs font-semibold sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 truncate">
-            1ª Q {formatCurrency(calendar.q1Total, currency)} · 2ª Q{' '}
-            {formatCurrency(calendar.q2Total, currency)}
+            {calendar.events.length} {calendar.events.length === 1 ? 'cobro programado' : 'cobros programados'}
           </p>
         </div>
 
         <div className="p-3.5 sm:p-4 lg:p-5 border-b sm:border-b-0 sm:border-r border-slate-200/80 dark:border-white/10">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[13px] sm:text-xs font-bold sm:font-semibold text-slate-700 sm:text-slate-500 dark:text-slate-300">
-              Pendiente por pagar
+              Tarjetas y bancos
             </p>
             <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200/70 dark:border-rose-400/25 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
               <CalendarClock className="w-4 h-4" />
             </span>
           </div>
           <p className="text-lg sm:text-2xl font-mono font-bold sm:font-semibold text-rose-700 dark:text-rose-400 tabular-nums mt-1 sm:mt-1.5 truncate">
-            {formatCurrency(calendar.monthPending, currency)}
+            {formatCurrency(debtEventsTotal, currency)}
           </p>
           <p className="text-xs font-semibold sm:font-normal text-slate-600 sm:text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 truncate">
-            {pendingEventsCount} pend. · {paidEventsCount} pag.
+            {debtEventsCount} {debtEventsCount === 1 ? 'obligación activa' : 'obligaciones activas'} con corte y pago
           </p>
         </div>
 
@@ -515,85 +385,6 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
         </div>
       </section>
 
-      {/* Balance de carga quincenal (1ª Q vs 2ª Q) */}
-      <section
-        aria-label="Balance de carga quincenal"
-        className={`mf-card p-3.5 sm:p-5 space-y-3 ${
-          calendar.overloadSide !== 'balanced'
-            ? 'border-amber-300/80 dark:border-amber-500/40'
-            : ''
-        }`}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm sm:text-base font-bold text-[#1D1D1F] dark:text-slate-100 leading-tight">
-              Balance de carga quincenal · 1ª Q vs. 2ª Q
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Unifica tarjetas de crédito, suscripciones y débitos automáticos de {formatMonthLabel(selectedMonth)}.
-            </p>
-          </div>
-          {calendar.overloadSide !== 'balanced' ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-400/30 w-fit">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              {calendar.overloadSide === 'q1' ? '1ª Q' : '2ª Q'} concentrando{' '}
-              {calendar.overloadSharePct}% (+{formatCurrency(calendar.overloadDiff, currency)})
-            </span>
-          ) : calendar.monthTotal > 0 ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-white/15 w-fit">
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-              Carga equilibrada
-            </span>
-          ) : null}
-        </div>
-
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs font-mono font-bold tabular-nums">
-            <span className="text-[#1D1D1F] dark:text-slate-200">
-              1ª Q (15–16): {formatCurrency(calendar.q1Total, currency)} ({calendar.q1Count})
-            </span>
-            <span className="text-[#34C759] dark:text-emerald-400">
-              2ª Q (30–1): {formatCurrency(calendar.q2Total, currency)} ({calendar.q2Count})
-            </span>
-          </div>
-          <div className="h-3 w-full rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden flex">
-            <div
-              className="h-full bg-[#0071E3] dark:bg-[#0A84FF] transition-all duration-300"
-              style={{
-                width: `${
-                  calendar.monthTotal > 0
-                    ? Math.round((calendar.q1Total / calendar.monthTotal) * 100)
-                    : 50
-                }%`,
-              }}
-            />
-            <div
-              className="h-full bg-[#34C759] dark:bg-emerald-400 transition-all duration-300"
-              style={{
-                width: `${
-                  calendar.monthTotal > 0
-                    ? Math.round((calendar.q2Total / calendar.monthTotal) * 100)
-                    : 50
-                }%`,
-              }}
-            />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-            <span>
-              Pendiente 1ª Q: {formatCurrency(calendar.q1Pending, currency)} · Pendiente 2ª Q:{' '}
-              {formatCurrency(calendar.q2Pending, currency)}
-            </span>
-            {(calendar.overdueCount > 0 || calendar.dueSoonCount > 0) && (
-              <span className="font-bold text-rose-600 dark:text-rose-400">
-                {calendar.overdueCount > 0 ? `${calendar.overdueCount} vencidos` : ''}
-                {calendar.overdueCount > 0 && calendar.dueSoonCount > 0 ? ' · ' : ''}
-                {calendar.dueSoonCount > 0 ? `${calendar.dueSoonCount} vencen en ≤ 7 días` : ''}
-              </span>
-            )}
-          </div>
-        </div>
-      </section>
-
       {/* Main Card: Automatic Payments Calendar & Editor */}
       <section className="mf-card overflow-hidden">
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -612,28 +403,6 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {pendingForQuincena.q1.length > 0 && (
-              <button
-                type="button"
-                disabled={batchBusy}
-                onClick={() => void handleBatchPayQuincena(1)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1D1D1F] dark:text-emerald-200 bg-slate-100 dark:bg-[#2C2C2E] hover:bg-slate-200/80 dark:hover:bg-white/10 border border-slate-200 dark:border-white/15 rounded-xl whitespace-nowrap"
-              >
-                {batchBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5 text-[#34C759]" />}
-                Registrar 1ª Q ({pendingForQuincena.q1.length})
-              </button>
-            )}
-            {pendingForQuincena.q2.length > 0 && (
-              <button
-                type="button"
-                disabled={batchBusy}
-                onClick={() => void handleBatchPayQuincena(2)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1D1D1F] dark:text-emerald-200 bg-slate-100 dark:bg-[#2C2C2E] hover:bg-slate-200/80 dark:hover:bg-white/10 border border-slate-200 dark:border-white/15 rounded-xl whitespace-nowrap"
-              >
-                {batchBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5 text-[#34C759]" />}
-                Registrar 2ª Q ({pendingForQuincena.q2.length})
-              </button>
-            )}
             <button
               type="button"
               onClick={() => {
@@ -942,10 +711,9 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
           {(
             [
               { id: 'all', label: `Todos (${calendar.events.length})` },
-              { id: 'pending', label: `Pendientes (${pendingEventsCount})` },
               { id: 'debts', label: `Tarjetas / Bancos (${debtEventsCount})` },
               { id: 'subscriptions', label: `Suscripciones / Débitos (${subEventsCount})` },
-              { id: 'paid', label: `Pagados (${paidEventsCount})` },
+              { id: 'paid', label: `Pagados (${confirmedPaidCount})` },
             ] as const
           ).map((tab) => (
             <button
@@ -982,6 +750,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
               const isDebt = ev.sourceType === 'deuda';
               const isTax = ev.sourceType === 'impuesto';
               const item = ev.fixedItem;
+              const isConfirmedPaid = isConfirmedPaidEvent(ev, selectedMonth, todayStr);
               const visual = isDebt
                 ? {
                     icon: CreditCard,
@@ -999,10 +768,10 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                   : getCategoryVisual(ev.categoryName, 'gasto');
               const Icon = visual.icon;
 
-              const urgencyLabel = ev.paid
+              const urgencyLabel = isConfirmedPaid || ev.paid
                 ? null
                 : ev.daysUntilDue < 0
-                  ? `Vencido ${Math.abs(ev.daysUntilDue)}d`
+                  ? `No pagado · Vencido ${Math.abs(ev.daysUntilDue)}d`
                   : ev.daysUntilDue === 0
                     ? 'Vence hoy'
                     : ev.daysUntilDue <= 7
@@ -1013,11 +782,6 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                 item && (item.frequency === 'quincenal' || item.frequency === 'semanal' || item.payQuincena === 'both')
               );
               const isConfirmingDel = Boolean(item && confirmDeleteId === item.id);
-              const busyKey = item
-                ? isSplit
-                  ? `${item.id}:${selectedMonth}-Q${ev.quincena}`
-                  : `${item.id}:${selectedMonth}`
-                : '';
 
               return (
                 <div
@@ -1087,7 +851,7 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                             {urgencyLabel}
                           </span>
                         )}
-                        {ev.paid && (
+                        {isConfirmedPaid && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-[#34C759] dark:text-emerald-300 border border-emerald-200 dark:border-white/15">
                             <CheckCircle2 className="w-3 h-3" />
                             Pagado
@@ -1134,23 +898,18 @@ export function FixedExpensesView({ selectedMonth, onNavigate }: FixedExpensesVi
                         onClick={() => onNavigate?.('deudas')}
                         className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[#1D1D1F] dark:text-emerald-200 bg-slate-100 dark:bg-[#2C2C2E] hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/15 rounded-lg whitespace-nowrap"
                       >
-                        {ev.paid ? 'Ver deuda' : 'Ir a abonar'}
+                        {isConfirmedPaid ? 'Ver deuda' : 'Ir a abonar'}
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     ) : item ? (
                       <>
-                        {!ev.paid && (
+                        {!isConfirmedPaid && onNavigate && (
                           <button
                             type="button"
-                            disabled={busyId !== null}
-                            onClick={() => void handlePayOne(item, isSplit ? ev.quincena : undefined)}
-                            className="px-3 py-1.5 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-50 rounded-lg whitespace-nowrap"
+                            onClick={() => onNavigate('movimientos')}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[#0071E3] dark:text-[#64B5FF] bg-[#E8F2FF] dark:bg-[#0A84FF]/16 hover:bg-[#D6E8FF] dark:hover:bg-[#0A84FF]/25 rounded-lg whitespace-nowrap transition-colors"
                           >
-                            {busyId === busyKey
-                              ? 'Guardando...'
-                              : isSplit
-                                ? `Pagar ${ev.quincena === 1 ? '1ª' : '2ª'} Q`
-                                : 'Pagar y registrar'}
+                            Pagar en Movs ›
                           </button>
                         )}
                         <div className="flex items-center gap-1">

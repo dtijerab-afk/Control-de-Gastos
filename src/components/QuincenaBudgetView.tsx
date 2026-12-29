@@ -7,14 +7,12 @@ import {
   ChevronDown,
   CreditCard,
   FolderPlus,
-  Loader2,
   Pencil,
   Plus,
   Trash2,
   X,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
-import { computeMonthlyBudgetAlerts, type BudgetAlertItem } from '../lib/budgetAlerts';
 import { getCategoryVisual } from '../lib/categoryIcons';
 import {
   formatCurrency,
@@ -32,8 +30,7 @@ import {
   type FixedExpenseItem,
   type FixedExpensePayQuincena,
 } from '../lib/fixedExpensesStore';
-import { computePaymentCalendar, type PaymentCalendarEvent } from '../lib/paymentCalendar';
-import { payDebtEvent, payFixedExpenseEvent } from '../lib/plannedPayments';
+import { computePaymentCalendar } from '../lib/paymentCalendar';
 import {
   PAYMENT_METHODS,
   VALIDATION_LIMITS,
@@ -45,13 +42,11 @@ import {
 interface QuincenaBudgetViewProps {
   selectedMonth: string;
   selectedQuincena: QuincenaFilter;
-  alertThresholdPct: number;
   onChangeQuincena: (q: QuincenaFilter) => void;
   onNavigate?: (
     section: NavSection,
     options?: { debtsTab?: 'debts' | 'simulator' | 'statements' }
   ) => void;
-  onBudgetAlertTriggered?: (alerts: BudgetAlertItem[]) => void;
 }
 
 const PLANNED_QUICK_CHIPS: {
@@ -73,21 +68,15 @@ const PLANNED_QUICK_CHIPS: {
 export function QuincenaBudgetView({
   selectedMonth,
   selectedQuincena,
-  alertThresholdPct,
   onChangeQuincena,
   onNavigate,
-  onBudgetAlertTriggered,
 }: QuincenaBudgetViewProps) {
   const {
-    user,
-    profile,
     categories,
-    transactions,
     fixedExpenses,
     debts,
     currency,
     updateFixedExpenses,
-    updateDebts,
   } = useFinance();
 
   // Editable budget blocks state
@@ -101,7 +90,6 @@ export function QuincenaBudgetView({
   const [confirmDeleteGroupName, setConfirmDeleteGroupName] = useState<string | null>(null);
 
   // Planned expense form state
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'paid'>('all');
   const [plannedFormOpen, setPlannedFormOpen] = useState(false);
   const [editingPlannedId, setEditingPlannedId] = useState<string | null>(null);
   const [pName, setPName] = useState('');
@@ -115,7 +103,6 @@ export function QuincenaBudgetView({
   const [pMethod, setPMethod] = useState<PaymentMethod>('transferencia');
   const [pError, setPError] = useState<string | null>(null);
   const [confirmDeletePlannedId, setConfirmDeletePlannedId] = useState<string | null>(null);
-  const [payingEventId, setPayingEventId] = useState<string | null>(null);
 
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -144,37 +131,10 @@ export function QuincenaBudgetView({
     [calendar.events, selectedQuincena]
   );
 
-  const plannedPendingEvents = useMemo(
-    () => plannedEvents.filter((ev) => !ev.paid),
-    [plannedEvents]
-  );
-
-  const plannedTotals = useMemo(() => {
-    let estimated = 0;
-    let pending = 0;
-    let paid = 0;
-    for (const ev of plannedEvents) {
-      estimated += ev.amount;
-      if (ev.paid) paid += ev.paidActualAmount ?? ev.amount;
-      else pending += ev.amount;
-    }
-    return {
-      estimated: Math.round(estimated * 100) / 100,
-      pending: Math.round(pending * 100) / 100,
-      paid: Math.round(paid * 100) / 100,
-    };
+  const plannedTotalEstimated = useMemo(() => {
+    const sum = plannedEvents.reduce((acc, ev) => acc + ev.amount, 0);
+    return Math.round(sum * 100) / 100;
   }, [plannedEvents]);
-
-  const paidPlannedCount = plannedEvents.length - plannedPendingEvents.length;
-  const paidProgressPct =
-    plannedTotals.estimated > 0
-      ? Math.min(100, Math.max(0, (plannedTotals.paid / plannedTotals.estimated) * 100))
-      : 0;
-  const visiblePlannedEvents = useMemo(() => {
-    if (statusFilter === 'pending') return plannedEvents.filter((ev) => !ev.paid);
-    if (statusFilter === 'paid') return plannedEvents.filter((ev) => ev.paid);
-    return plannedEvents;
-  }, [plannedEvents, statusFilter]);
 
   const allGroupNames = useMemo(() => {
     const seen = new Set<string>();
@@ -202,19 +162,13 @@ export function QuincenaBudgetView({
     return allGroupNames
       .map((group) => {
         const key = group.toLowerCase();
-        const events = visiblePlannedEvents.filter(
+        const events = plannedEvents.filter(
           (ev) => ev.budgetGroup.toLowerCase() === key
         );
         const matchingFixedCount = fixedExpenses.filter(
           (item) => inferBudgetGroup(item).toLowerCase() === key
         ).length;
-        let estimated = 0;
-        let pending = 0;
-        for (const ev of events) {
-          const val = ev.paid ? ev.paidActualAmount ?? ev.amount : ev.amount;
-          estimated += val;
-          if (!ev.paid) pending += ev.amount;
-        }
+        const estimated = events.reduce((acc, ev) => acc + ev.amount, 0);
         const isDebtOnly =
           key === 'bancos y deudas' &&
           matchingFixedCount === 0 &&
@@ -224,13 +178,12 @@ export function QuincenaBudgetView({
           group,
           events,
           estimated: Math.round(estimated * 100) / 100,
-          pending: Math.round(pending * 100) / 100,
           isDebtOnly,
           isCustom: customLower.has(key),
         };
       })
-      .filter((sec) => sec.events.length > 0 || (statusFilter === 'all' && sec.isCustom));
-  }, [allGroupNames, visiblePlannedEvents, fixedExpenses, customGroups, statusFilter]);
+      .filter((sec) => sec.events.length > 0 || sec.isCustom);
+  }, [allGroupNames, plannedEvents, fixedExpenses, customGroups]);
 
   const periodLabel =
     selectedQuincena === 1
@@ -502,7 +455,7 @@ export function QuincenaBudgetView({
       };
       updateFixedExpenses((prev) => [nextItem, ...prev]);
       setFeedback(
-        `Agregado "${cleanName}" en «${resolvedGroup}» (${formatCurrency(nextItem.amount, currency)}). Listo para pagar en 1 clic desde Movimientos.`
+        `Agregado "${cleanName}" en «${resolvedGroup}» (${formatCurrency(nextItem.amount, currency)}). Listo para gestionar en Movimientos.`
       );
     }
 
@@ -523,64 +476,9 @@ export function QuincenaBudgetView({
     }
   };
 
-  const handlePayPlanned = async (ev: PaymentCalendarEvent) => {
-    if (!user) return;
-    setError(null);
-    setFeedback(null);
-    setPayingEventId(ev.id);
-    try {
-      let createdTx;
-      let paidAmount = ev.amount;
-      if (ev.fixedItem) {
-        const res = await payFixedExpenseEvent({
-          uid: user.uid,
-          item: ev.fixedItem,
-          selectedMonth,
-          quincena: ev.quincena,
-          actualAmount: ev.amount,
-          paymentMethod: ev.fixedItem.paymentMethod,
-          categories,
-          updateFixedExpenses,
-        });
-        createdTx = res.transaction;
-        paidAmount = res.amount;
-      } else if (ev.debtItem) {
-        const res = await payDebtEvent({
-          uid: user.uid,
-          debt: ev.debtItem,
-          selectedMonth,
-          quincena: ev.quincena,
-          actualAmount: ev.amount,
-          paymentMethod: 'transferencia',
-          categories,
-          updateDebts,
-        });
-        createdTx = res.transaction;
-        paidAmount = res.amount;
-      }
-
-      if (createdTx && onBudgetAlertTriggered) {
-        const alerts = computeMonthlyBudgetAlerts({
-          monthKey: selectedMonth,
-          transactions: [...transactions, createdTx],
-          categories,
-          globalBudget: profile?.monthlyBudget ?? 0,
-          thresholdPct: alertThresholdPct,
-        });
-        if (alerts.length > 0) onBudgetAlertTriggered(alerts);
-      }
-
-      setFeedback(`Pagado "${ev.name}" (${formatCurrency(paidAmount, currency)}) y registrado en Movimientos.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo registrar el pago.');
-    } finally {
-      setPayingEventId(null);
-    }
-  };
-
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Apple Hero Summary Card */}
+      {/* Apple Hero Summary Card (Pure Budget Planning) */}
       <section className="mf-card p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1.5">
@@ -591,7 +489,7 @@ export function QuincenaBudgetView({
               {periodLabel}
             </h2>
             <p className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#98989D]">
-              Planea lo que estimas pagar y págalo en 1 clic desde Movimientos
+              Planea cuánto estimas gastar por quincena. Los pagos y su estado se registran en Movimientos.
             </p>
           </div>
 
@@ -617,89 +515,72 @@ export function QuincenaBudgetView({
           </div>
         </div>
 
-        {/* Minimalist Apple 3-KPI Row */}
+        {/* Minimalist Apple 3-KPI Row (Pure Budget) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
           <div className="mf-tile p-3.5 sm:p-4">
             <p className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
-              Total estimado
+              Total presupuestado
             </p>
             <p className="text-xl sm:text-2xl font-bold font-mono text-[#1D1D1F] dark:text-[#F5F5F7] mt-1 truncate">
-              {formatCurrency(plannedTotals.estimated, currency)}
+              {formatCurrency(plannedTotalEstimated, currency)}
             </p>
             <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-              {plannedEvents.length} {plannedEvents.length === 1 ? 'pago planeado' : 'pagos planeados'}
+              {plannedEvents.length} {plannedEvents.length === 1 ? 'gasto planeado' : 'gastos planeados'}
             </p>
           </div>
 
-          <div className="mf-tile p-3.5 sm:p-4">
-            <p className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">Pagado</p>
-            <p className="text-xl sm:text-2xl font-bold font-mono text-[#137333] dark:text-[#30D158] mt-1 truncate">
-              {formatCurrency(plannedTotals.paid, currency)}
-            </p>
-            <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-              {paidPlannedCount} {paidPlannedCount === 1 ? 'pagado' : 'pagados'} ({Math.round(paidProgressPct)}%)
-            </p>
-          </div>
-
-          <div className="mf-tile p-3.5 sm:p-4">
-            <p className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
-              Por pagar
-            </p>
+          <button
+            type="button"
+            onClick={() => onChangeQuincena(selectedQuincena === 1 ? 'all' : 1)}
+            className={`mf-tile p-3.5 sm:p-4 text-left transition-all ${
+              selectedQuincena === 1 ? 'ring-2 ring-[#0071E3] dark:ring-[#0A84FF]' : 'hover:bg-[#EBEBF0]/60 dark:hover:bg-white/[0.06]'
+            }`}
+          >
+            <p className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">1ª Quincena</p>
             <p className="text-xl sm:text-2xl font-bold font-mono text-[#0071E3] dark:text-[#64B5FF] mt-1 truncate">
-              {formatCurrency(plannedTotals.pending, currency)}
+              {formatCurrency(calendar.q1Total, currency)}
             </p>
             <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-              {plannedPendingEvents.length} {plannedPendingEvents.length === 1 ? 'pendiente' : 'pendientes'}
+              {calendar.q1Count} {calendar.q1Count === 1 ? 'ítem' : 'ítems'} · {getQuincenaRangeLabel(selectedMonth, 1)}
             </p>
-          </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeQuincena(selectedQuincena === 2 ? 'all' : 2)}
+            className={`mf-tile p-3.5 sm:p-4 text-left transition-all ${
+              selectedQuincena === 2 ? 'ring-2 ring-[#0071E3] dark:ring-[#0A84FF]' : 'hover:bg-[#EBEBF0]/60 dark:hover:bg-white/[0.06]'
+            }`}
+          >
+            <p className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">2ª Quincena</p>
+            <p className="text-xl sm:text-2xl font-bold font-mono text-[#1D1D1F] dark:text-[#F5F5F7] mt-1 truncate">
+              {formatCurrency(calendar.q2Total, currency)}
+            </p>
+            <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] mt-0.5">
+              {calendar.q2Count} {calendar.q2Count === 1 ? 'ítem' : 'ítems'} · {getQuincenaRangeLabel(selectedMonth, 2)}
+            </p>
+          </button>
         </div>
 
-        {/* Progress Track + Action Pills */}
-        <div className="space-y-3">
-          <div className="w-full h-2.5 rounded-full bg-[#F5F5F7] dark:bg-[#2C2C2E] overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                plannedEvents.length > 0 && paidProgressPct >= 100
-                  ? 'bg-[#34C759]'
-                  : 'bg-[#0071E3] dark:bg-[#0A84FF]'
-              }`}
-              style={{ width: `${paidProgressPct}%` }}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <span
-              className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                plannedEvents.length > 0 && plannedPendingEvents.length === 0
-                  ? 'bg-[#E6F4EA] dark:bg-[#30D158]/18 text-[#137333] dark:text-[#30D158]'
-                  : 'bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#6E6E73] dark:text-[#98989D]'
-              }`}
+        {/* Action Row */}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {onNavigate && (
+            <button
+              type="button"
+              onClick={() => onNavigate('movimientos')}
+              className="px-3.5 py-2 text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] bg-[#E8F2FF] dark:bg-[#0A84FF]/15 hover:bg-[#D6E8FF] dark:hover:bg-[#0A84FF]/25 rounded-full whitespace-nowrap transition-colors"
             >
-              {plannedEvents.length > 0 && plannedPendingEvents.length === 0
-                ? 'Todo al día'
-                : `${paidPlannedCount} de ${plannedEvents.length} pagados`}
-            </span>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {onNavigate && plannedPendingEvents.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate('movimientos')}
-                  className="px-3.5 py-2 text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] bg-[#E8F2FF] dark:bg-[#0A84FF]/15 hover:bg-[#D6E8FF] dark:hover:bg-[#0A84FF]/25 rounded-full whitespace-nowrap transition-colors"
-                >
-                  Ir a pagar en Movimientos ›
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => openNewPlanned()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-full shadow-xs whitespace-nowrap transition-all"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Gasto estimado
-              </button>
-            </div>
-          </div>
+              Ir a pagar en Movimientos ›
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => openNewPlanned()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-full shadow-xs whitespace-nowrap transition-all"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Gasto estimado
+          </button>
         </div>
       </section>
 
@@ -735,7 +616,7 @@ export function QuincenaBudgetView({
               </span>
             </div>
             <p className="text-xs text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-              Organiza por bloques editables (Servicios públicos, Bancos y deudas, Personales...). En Movimientos pagas en 1 clic.
+              Organiza tus estimados en bloques editables (Servicios públicos, Bancos y deudas, Personales...).
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1032,32 +913,6 @@ export function QuincenaBudgetView({
           </form>
         )}
 
-        {/* Compact Status Filter Pills */}
-        {plannedEvents.length > 0 && (
-          <div className="px-4 sm:px-6 py-2.5 border-b border-black/[0.05] dark:border-white/[0.08] flex items-center gap-1.5 overflow-x-auto">
-            {(
-              [
-                { id: 'all' as const, label: `Todos (${plannedEvents.length})` },
-                { id: 'pending' as const, label: `Pendientes (${plannedPendingEvents.length})` },
-                { id: 'paid' as const, label: `Pagados (${paidPlannedCount})` },
-              ]
-            ).map((pill) => (
-              <button
-                key={pill.id}
-                type="button"
-                onClick={() => setStatusFilter(pill.id)}
-                className={`px-3 py-1 text-xs font-semibold rounded-full transition-all whitespace-nowrap shrink-0 ${
-                  statusFilter === pill.id
-                    ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
-                    : 'bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
-                }`}
-              >
-                {pill.label}
-              </button>
-            ))}
-          </div>
-        )}
-
         {/* Editable Collapsible Blocks of Planned Expenses */}
         <div>
           {plannedEvents.length === 0 && groupedSections.length === 0 ? (
@@ -1069,21 +924,6 @@ export function QuincenaBudgetView({
               <p className="text-xs text-[#6E6E73] dark:text-[#98989D]">
                 Usa los botones rápidos de arriba o pulsa «Agregar» para cargar energía, agua, internet o tarjeta.
               </p>
-            </div>
-          ) : groupedSections.length === 0 ? (
-            <div className="px-4 py-8 text-center space-y-1.5">
-              <p className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                {statusFilter === 'pending'
-                  ? 'No tienes pagos pendientes en este filtro'
-                  : 'Aún no hay pagos marcados como pagados en este período'}
-              </p>
-              <button
-                type="button"
-                onClick={() => setStatusFilter('all')}
-                className="text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] hover:underline"
-              >
-                Ver todos ({plannedEvents.length})
-              </button>
             </div>
           ) : (
             <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
@@ -1115,24 +955,9 @@ export function QuincenaBudgetView({
                       </button>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <div className="hidden sm:flex items-center gap-2 text-[11.5px] font-mono tabular-nums">
-                          <span className="text-[#6E6E73] dark:text-[#98989D]">
-                            Est. {formatCurrency(sec.estimated, currency)}
-                          </span>
-                          {sec.events.length > 0 && (
-                            <span
-                              className={
-                                sec.pending > 0
-                                  ? 'font-semibold text-[#0071E3] dark:text-[#64B5FF]'
-                                  : 'font-semibold text-[#137333] dark:text-[#30D158]'
-                              }
-                            >
-                              {sec.pending > 0
-                                ? `Pend. ${formatCurrency(sec.pending, currency)}`
-                                : 'Al día'}
-                            </span>
-                          )}
-                        </div>
+                        <span className="hidden sm:inline text-[11.5px] font-mono tabular-nums font-semibold text-[#6E6E73] dark:text-[#98989D]">
+                          Est. {formatCurrency(sec.estimated, currency)}
+                        </span>
 
                         <div className="flex items-center gap-0.5">
                           <button
@@ -1181,21 +1006,8 @@ export function QuincenaBudgetView({
 
                     {/* Mobile subtotal row */}
                     {sec.events.length > 0 && (
-                      <div className="sm:hidden px-4 py-1.5 bg-[#F5F5F7]/50 dark:bg-white/[0.015] border-t border-black/[0.03] dark:border-white/[0.05] flex items-center justify-between text-[11px] font-mono tabular-nums">
-                        <span className="text-[#6E6E73] dark:text-[#98989D]">
-                          Est. {formatCurrency(sec.estimated, currency)}
-                        </span>
-                        <span
-                          className={
-                            sec.pending > 0
-                              ? 'font-semibold text-[#0071E3] dark:text-[#64B5FF]'
-                              : 'font-semibold text-[#137333] dark:text-[#30D158]'
-                          }
-                        >
-                          {sec.pending > 0
-                            ? `Por pagar ${formatCurrency(sec.pending, currency)}`
-                            : 'Al día'}
-                        </span>
+                      <div className="sm:hidden px-4 py-1.5 bg-[#F5F5F7]/50 dark:bg-white/[0.015] border-t border-black/[0.03] dark:border-white/[0.05] flex items-center justify-end text-[11px] font-mono tabular-nums font-semibold text-[#6E6E73] dark:text-[#98989D]">
+                        Est. {formatCurrency(sec.estimated, currency)}
                       </div>
                     )}
 
@@ -1284,12 +1096,6 @@ export function QuincenaBudgetView({
                             const Icon = ev.sourceType === 'deuda' ? CreditCard : visual.icon;
                             const isConfirmDel =
                               ev.fixedItem && confirmDeletePlannedId === ev.fixedItem.id;
-                            const isPaying = payingEventId === ev.id;
-                            const hasDiff =
-                              ev.paid &&
-                              typeof ev.paidActualAmount === 'number' &&
-                              Math.abs(ev.paidActualAmount - ev.amount) >= 1;
-                            const diff = hasDiff ? (ev.paidActualAmount as number) - ev.amount : 0;
 
                             return (
                               <div
@@ -1323,12 +1129,6 @@ export function QuincenaBudgetView({
                                           Solo este mes
                                         </span>
                                       )}
-                                      {ev.paid && (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-semibold rounded-full bg-[#E6F4EA] dark:bg-[#30D158]/18 text-[#137333] dark:text-[#30D158]">
-                                          <Check className="w-3 h-3" />
-                                          Pagado
-                                        </span>
-                                      )}
                                     </div>
                                     <p className="text-[11.5px] text-[#6E6E73] dark:text-[#98989D] mt-0.5 truncate">
                                       {ev.quincena === 1 ? '1ª Q' : '2ª Q'} · Día {ev.dueDay}
@@ -1341,41 +1141,9 @@ export function QuincenaBudgetView({
                                   </div>
 
                                   <div className="flex items-center gap-2 shrink-0">
-                                    <div className="text-right">
-                                      <p className="text-sm font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                                        {formatCurrency(
-                                          ev.paid ? ev.paidActualAmount ?? ev.amount : ev.amount,
-                                          currency
-                                        )}
-                                      </p>
-                                      {hasDiff && (
-                                        <p
-                                          className={`text-[10.5px] font-mono font-semibold ${
-                                            diff > 0
-                                              ? 'text-[#D93025] dark:text-[#FF453A]'
-                                              : 'text-[#137333] dark:text-[#30D158]'
-                                          }`}
-                                        >
-                                          {diff > 0 ? '+' : '−'}
-                                          {formatCurrency(Math.abs(diff), currency)} vs. est.
-                                        </p>
-                                      )}
-                                    </div>
-
-                                    {!ev.paid && (
-                                      <button
-                                        type="button"
-                                        disabled={isPaying}
-                                        onClick={() => void handlePayPlanned(ev)}
-                                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] disabled:opacity-60 rounded-full whitespace-nowrap transition-all"
-                                      >
-                                        {isPaying ? (
-                                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                        ) : (
-                                          'Pagar'
-                                        )}
-                                      </button>
-                                    )}
+                                    <p className="text-sm font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
+                                      {formatCurrency(ev.amount, currency)}
+                                    </p>
 
                                     {ev.fixedItem ? (
                                       <>

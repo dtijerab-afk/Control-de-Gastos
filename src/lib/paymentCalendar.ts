@@ -379,3 +379,24 @@ export function filterNextQuincenaOrOverdueEvents(params: {
 
   return { upcomingEvents, laterEvents, windowLabel };
 }
+
+export function isPastOrDueEvent(
+  ev: Pick<PaymentCalendarEvent, 'dueDate' | 'daysUntilDue'>,
+  selectedMonth: string,
+  todayStr: string
+): boolean {
+  const currentMonthKey = todayStr.slice(0, 7);
+  if (selectedMonth < currentMonthKey) return true;
+  if (selectedMonth > currentMonthKey) return false;
+  return ev.daysUntilDue <= 0;
+}
+
+export function isConfirmedPaidEvent(
+  ev: Pick<PaymentCalendarEvent, 'paid' | 'dueDate' | 'daysUntilDue' | 'paidActualAmount'>,
+  selectedMonth: string,
+  todayStr: string
+): boolean {
+  if (!ev.paid) return false;
+  return isPastOrDueEvent(ev, selectedMonth, todayStr) || typeof ev.paidActualAmount === 'number';
+}
+

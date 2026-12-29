@@ -23,7 +23,6 @@ import { getCategoryVisual } from '../lib/categoryIcons';
 import { computeDebtStatus } from '../lib/debtsStore';
 import {
   computeWeeklyPocketBudget,
-  computeZeroBasedCashFlow,
 } from '../lib/expenseDiagnostics';
 import {
   formatCompactCurrency,
@@ -34,9 +33,9 @@ import {
   getQuincenaFromDate,
   getTodayDateStr,
 } from '../lib/financeUtils';
+import { DEFAULT_BUDGET_GROUPS } from '../lib/fixedExpensesStore';
 import { computePaymentCalendar } from '../lib/paymentCalendar';
 import {
-  computeQuincenaBudgetSummary,
   computeQuickSpendDecision,
 } from '../lib/quincenaBudget';
 import type {
@@ -73,11 +72,9 @@ export function OverviewView({
     user,
     profile,
     transactions,
-    categories,
     debts,
     fixedExpenses,
     debtPlanConfig,
-    quincenaBudgets,
     advisorMemory,
     currency,
     loadingData,
@@ -122,17 +119,6 @@ export function OverviewView({
     return { income, expense, net, incomeCount, expenseCount };
   }, [periodTransactions]);
 
-  const zeroCashFlow = useMemo(
-    () =>
-      computeZeroBasedCashFlow({
-        selectedMonth,
-        transactions,
-        fixedExpenses,
-        debts,
-      }),
-    [selectedMonth, transactions, fixedExpenses, debts]
-  );
-
   const weeklyPocketBudget = useMemo(
     () =>
       computeWeeklyPocketBudget({
@@ -157,19 +143,6 @@ export function OverviewView({
     ]
   );
 
-  const budgetSummary = useMemo(
-    () =>
-      computeQuincenaBudgetSummary({
-        selectedMonth,
-        quincena: selectedQuincena,
-        categories,
-        transactions,
-        overrides: quincenaBudgets,
-        alertThresholdPct,
-      }),
-    [selectedMonth, selectedQuincena, categories, transactions, quincenaBudgets, alertThresholdPct]
-  );
-
   const calendar = useMemo(
     () =>
       computePaymentCalendar({
@@ -180,6 +153,48 @@ export function OverviewView({
       }),
     [selectedMonth, todayStr, fixedExpenses, debts]
   );
+
+  const periodPlannedEvents = useMemo(
+    () =>
+      calendar.events.filter(
+        (ev) => selectedQuincena === 'all' || ev.quincena === selectedQuincena
+      ),
+    [calendar.events, selectedQuincena]
+  );
+
+  const periodPlannedTotal = useMemo(
+    () => Math.round(periodPlannedEvents.reduce((acc, ev) => acc + ev.amount, 0) * 100) / 100,
+    [periodPlannedEvents]
+  );
+
+  const budgetByBlock = useMemo(() => {
+    const map = new Map<string, { name: string; count: number; total: number }>();
+    for (const ev of periodPlannedEvents) {
+      const key = ev.budgetGroup.toLowerCase();
+      const prev = map.get(key);
+      if (prev) {
+        prev.count += 1;
+        prev.total += ev.amount;
+      } else {
+        map.set(key, { name: ev.budgetGroup, count: 1, total: ev.amount });
+      }
+    }
+    const defaultOrder = new Map<string, number>(
+      DEFAULT_BUDGET_GROUPS.map((g, idx) => [g.toLowerCase(), idx])
+    );
+    return Array.from(map.entries())
+      .sort(([keyA], [keyB]) => {
+        const orderA = defaultOrder.get(keyA) ?? 999;
+        const orderB = defaultOrder.get(keyB) ?? 999;
+        if (orderA !== orderB) return orderA - orderB;
+        return keyA.localeCompare(keyB);
+      })
+      .map(([, val]) => ({
+        ...val,
+        total: Math.round(val.total * 100) / 100,
+      }))
+      .slice(0, 6);
+  }, [periodPlannedEvents]);
 
   const urgentEvents = useMemo(() => {
     const overdue = calendar.events.filter((e) => e.status === 'overdue');
@@ -221,35 +236,27 @@ export function OverviewView({
     ]
   );
 
-  // Gauge percentage: global/category budget when set, otherwise spending vs income
-  const globalBudget = profile?.monthlyBudget ?? 0;
-  const targetBudgetForPeriod =
-    selectedQuincena === 'all'
-      ? globalBudget > 0
-        ? globalBudget
-        : budgetSummary.totalPlanned
-      : budgetSummary.totalPlanned > 0
-        ? budgetSummary.totalPlanned
-        : globalBudget > 0
-          ? globalBudget / 2
-          : 0;
+  // Real available money based strictly on logged income minus logged expenses
+  const heroAvailable = kpis.income - kpis.expense;
 
   const gaugePct =
-    targetBudgetForPeriod > 0
-      ? (kpis.expense / targetBudgetForPeriod) * 100
-      : kpis.income > 0
-        ? (kpis.expense / kpis.income) * 100
+    kpis.income > 0
+      ? (kpis.expense / kpis.income) * 100
+      : periodPlannedTotal > 0
+        ? (kpis.expense / periodPlannedTotal) * 100
         : 0;
 
   const gaugeLabel =
-    targetBudgetForPeriod > 0 ? 'del presupuesto usado' : kpis.income > 0 ? 'del ingreso gastado' : 'sin meta aún';
+    kpis.income > 0
+      ? 'del ingreso usado'
+      : periodPlannedTotal > 0
+        ? 'del presupuesto ejecutado'
+        : 'sin movimientos aún';
 
-  const heroAvailable =
-    selectedQuincena !== 'all' && spendDecision.hasBaseline
-      ? spendDecision.quincenaFreeBefore
-      : targetBudgetForPeriod > 0
-        ? targetBudgetForPeriod - kpis.expense
-        : kpis.net;
+  const gaugeSublabel =
+    periodPlannedTotal > 0
+      ? `Presupuesto: ${formatCompactCurrency(periodPlannedTotal, currency)}`
+      : undefined;
 
   const recentTransactions = useMemo(() => periodTransactions.slice(0, 5), [periodTransactions]);
 
@@ -261,11 +268,6 @@ export function OverviewView({
     const totalRemaining = active.reduce((acc, item) => acc + item.debt.remainingAmount, 0);
     return { activeDebts: active, totalRemaining };
   }, [debts, selectedMonth]);
-
-  const featuredBudgetRows = useMemo(() => {
-    const withBudgetOrSpend = budgetSummary.rows.filter((r) => r.planned > 0 || r.spent > 0);
-    return withBudgetOrSpend.slice(0, 5);
-  }, [budgetSummary.rows]);
 
   return (
     <div className="space-y-3.5 sm:space-y-5">
@@ -286,8 +288,8 @@ export function OverviewView({
             </h2>
             <p className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#98989D]">
               {selectedQuincena === 'all'
-                ? 'Tu salud financiera este mes'
-                : `Tu salud financiera · ${selectedQuincena}ª Quincena`}
+                ? 'Tu resumen real este mes'
+                : `Tu resumen real · ${selectedQuincena}ª Quincena`}
             </p>
           </div>
 
@@ -336,11 +338,7 @@ export function OverviewView({
               <BudgetGaugeArc
                 pct={gaugePct}
                 label={gaugeLabel}
-                sublabel={
-                  targetBudgetForPeriod > 0
-                    ? `Tope: ${formatCompactCurrency(targetBudgetForPeriod, currency)}`
-                    : undefined
-                }
+                sublabel={gaugeSublabel}
                 thresholdPct={alertThresholdPct}
               />
             </div>
@@ -377,7 +375,7 @@ export function OverviewView({
               <div className="mf-tile py-3.5 px-2 sm:px-4 text-center flex flex-col items-center gap-0.5">
                 <BarChart2 className="w-4 h-4 text-[#0071E3] dark:text-[#0A84FF]" aria-hidden="true" />
                 <p className="text-[10.5px] sm:text-xs font-medium text-[#6E6E73] dark:text-[#98989D] truncate w-full">
-                  {selectedQuincena === 'all' ? 'Disponible' : 'Libre en Q'}
+                  Disponible
                 </p>
                 {loadingData ? (
                   <div className="h-5 w-14 bg-black/[0.06] dark:bg-white/10 rounded animate-pulse mt-0.5" />
@@ -395,6 +393,19 @@ export function OverviewView({
                 )}
               </div>
             </div>
+
+            {!loadingData && kpis.income === 0 && (
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={onOpenNewTransaction}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] bg-[#E8F2FF] dark:bg-[#0A84FF]/16 hover:bg-[#D6E8FF] dark:hover:bg-[#0A84FF]/25 rounded-full transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Registrar ingreso de quincena
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Right: Interactive "¿Puedo hacer este gasto?" */}
@@ -533,7 +544,7 @@ export function OverviewView({
         </button>
       </div>
 
-      {/* 2-Column Decision Strip: Vence pronto (7 días) + Presupuesto por categoría */}
+      {/* 2-Column Decision Strip: Vence pronto (7 días) + Presupuesto por bloque */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-stretch">
         {/* Vence pronto (7 días) */}
         <section className="lg:col-span-5 mf-card p-4 sm:p-5 flex flex-col justify-between">
@@ -556,17 +567,17 @@ export function OverviewView({
               </div>
               <button
                 type="button"
-                onClick={() => onNavigate('fijos')}
+                onClick={() => onNavigate('movimientos')}
                 className="text-xs font-bold text-[#0071E3] dark:text-[#64B5FF] hover:underline whitespace-nowrap shrink-0"
               >
-                Ver calendario ›
+                Ir a Movimientos ›
               </button>
             </div>
 
             {urgentEvents.length === 0 ? (
               <div className="py-5 text-center space-y-1">
                 <p className="text-sm font-bold text-[#1D1D1F] dark:text-slate-100">
-                  Todo al día por los próximos 7 días
+                  Sin vencimientos urgentes en 7 días
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   No tienes pagos vencidos ni cuotas próximas urgentes.
@@ -596,7 +607,7 @@ export function OverviewView({
                     <button
                       key={ev.id}
                       type="button"
-                      onClick={() => onNavigate(ev.sourceType === 'deuda' ? 'deudas' : 'fijos')}
+                      onClick={() => onNavigate(ev.sourceType === 'deuda' ? 'deudas' : 'movimientos')}
                       className="w-full py-2.5 flex items-center justify-between gap-2.5 text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] rounded-lg px-1 -mx-1 transition-colors"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -617,7 +628,7 @@ export function OverviewView({
                             }`}
                           >
                             {ev.daysUntilDue < 0
-                              ? `Vencido ${Math.abs(ev.daysUntilDue)}d`
+                              ? `No pagado · Vencido ${Math.abs(ev.daysUntilDue)}d`
                               : ev.daysUntilDue === 0
                                 ? 'Vence hoy'
                                 : `En ${ev.daysUntilDue} días`}
@@ -635,7 +646,7 @@ export function OverviewView({
           </div>
         </section>
 
-        {/* Presupuesto por categoría (mockup screen 1) */}
+        {/* Presupuesto por bloque (sincronizado con Presupuesto de gastos — sin Pagado/No pagado) */}
         <section className="lg:col-span-7 mf-card p-4 sm:p-5 flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -645,14 +656,14 @@ export function OverviewView({
                 </span>
                 <div className="min-w-0">
                   <h3 className="text-sm sm:text-base font-bold text-[#1D1D1F] dark:text-slate-100 leading-tight">
-                    Presupuesto por categoría
+                    Presupuesto por bloque
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {budgetSummary.overrunCategories.length > 0
-                      ? `${budgetSummary.overrunCategories.length} excedidas en ${
-                          selectedQuincena === 'all' ? 'el mes' : `${selectedQuincena}ª Q`
-                        }`
-                      : `Ejecución ${selectedQuincena === 'all' ? 'mensual' : `de la ${selectedQuincena}ª Q`}`}
+                    {periodPlannedEvents.length > 0
+                      ? `Total estimado: ${formatCurrency(periodPlannedTotal, currency)} (${
+                          selectedQuincena === 'all' ? 'mes' : `${selectedQuincena}ª Q`
+                        })`
+                      : 'Planeación por bloques editables'}
                   </p>
                 </div>
               </div>
@@ -665,10 +676,10 @@ export function OverviewView({
               </button>
             </div>
 
-            {featuredBudgetRows.length === 0 ? (
+            {budgetByBlock.length === 0 ? (
               <div className="py-5 text-center space-y-2">
                 <p className="text-sm font-bold text-[#1D1D1F] dark:text-slate-100">
-                  Aún no has asignado topes por categoría
+                  Aún no has agregado gastos a tu presupuesto
                 </p>
                 <button
                   type="button"
@@ -680,51 +691,32 @@ export function OverviewView({
               </div>
             ) : (
               <div className="space-y-3">
-                {featuredBudgetRows.map((row) => {
-                  const visual = getCategoryVisual(row.name, 'gasto');
-                  const Icon = visual.icon;
-                  const barColor =
-                    row.status === 'exceeded'
-                      ? 'bg-rose-500'
-                      : row.status === 'warning'
-                        ? 'bg-amber-500'
-                        : 'bg-[#34C759]';
+                {budgetByBlock.map((blk) => {
+                  const pct =
+                    periodPlannedTotal > 0 ? Math.min(100, (blk.total / periodPlannedTotal) * 100) : 0;
                   return (
                     <button
-                      key={row.categoryId}
+                      key={blk.name}
                       type="button"
                       onClick={() => onNavigate('presupuesto')}
                       className="w-full flex items-center gap-3 text-left rounded-2xl p-1.5 -mx-1.5 hover:bg-[#F5F5F7] dark:hover:bg-[#2C2C2E]/70 transition-colors group"
                     >
-                      <span
-                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${visual.bgLight} ${visual.bgDark} ${visual.iconColor}`}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </span>
                       <div className="flex-1 min-w-0 space-y-1.5">
                         <div className="flex items-baseline justify-between gap-2 text-xs">
                           <span className="font-bold text-[#1D1D1F] dark:text-slate-100 truncate">
-                            {row.name}
-                          </span>
-                          <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
-                            <span
-                              className={`font-bold ${
-                                row.status === 'exceeded'
-                                  ? 'text-rose-600 dark:text-rose-400'
-                                  : 'text-[#1D1D1F] dark:text-slate-100'
-                              }`}
-                            >
-                              {formatCompactCurrency(row.spent, currency)}
+                            {blk.name}{' '}
+                            <span className="font-normal text-slate-500 dark:text-slate-400">
+                              · {blk.count} {blk.count === 1 ? 'ítem' : 'ítems'}
                             </span>
-                            {row.planned > 0
-                              ? ` / ${formatCompactCurrency(row.planned, currency)} (${Math.round(row.pct)}%)`
-                              : ' sin tope'}
+                          </span>
+                          <span className="font-mono font-bold tabular-nums text-[#1D1D1F] dark:text-slate-100 shrink-0">
+                            {formatCurrency(blk.total, currency)}
                           </span>
                         </div>
-                        <div className="h-2.5 w-full rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                        <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
                           <div
-                            className={`h-full rounded-full transition-all duration-300 ${barColor}`}
-                            style={{ width: `${row.planned > 0 ? Math.min(100, row.pct) : 0}%` }}
+                            className="h-full rounded-full bg-[#0071E3] dark:bg-[#0A84FF] transition-all duration-300"
+                            style={{ width: `${pct}%` }}
                           />
                         </div>
                       </div>
@@ -737,105 +729,6 @@ export function OverviewView({
           </div>
         </section>
       </div>
-
-      {/* Zero-Based Free Cash Flow Card */}
-      <section
-        aria-label="Dinero libre real del mes"
-        className={`mf-card p-3.5 sm:p-5 space-y-3 ${
-          zeroCashFlow.freeCashFlow < 0 ? 'border-rose-300/80 dark:border-rose-500/40' : ''
-        }`}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="min-w-0">
-            <h3 className="text-base font-bold text-[#1D1D1F] dark:text-slate-100 leading-tight">
-              Dinero libre real del mes (Base cero)
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Ingresos − Gastos fijos − Cuotas de deudas = Margen real para variables o abonos extra
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => onNavigate('fijos')}
-              className="px-3 py-1.5 text-xs font-bold text-[#1D1D1F] dark:text-emerald-200 bg-slate-100 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/15 rounded-xl hover:bg-slate-200/80 dark:hover:bg-white/10 whitespace-nowrap"
-            >
-              Calendario de pagos
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('ia')}
-              className="px-3 py-1.5 text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-xl shadow-xs whitespace-nowrap"
-            >
-              Plan de Choque IA
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3 pt-2 border-t border-slate-200/70 dark:border-white/10">
-          <div className="mf-tile p-3">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Ingresos</p>
-            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-[#34C759] dark:text-emerald-400 mt-0.5 truncate">
-              +{formatCurrency(zeroCashFlow.monthlyIncome, currency)}
-            </p>
-          </div>
-          <div className="mf-tile p-3">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Gastos fijos</p>
-            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-[#1D1D1F] dark:text-slate-100 mt-0.5 truncate">
-              −{formatCurrency(zeroCashFlow.fixedTotal, currency)}
-            </p>
-            {zeroCashFlow.fixedCuttable > 0 && (
-              <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-300 truncate">
-                Recortable: {formatCurrency(zeroCashFlow.fixedCuttable, currency)}
-              </p>
-            )}
-          </div>
-          <div className="mf-tile p-3">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Cuotas deudas</p>
-            <p className="text-sm sm:text-base font-mono font-bold tabular-nums text-rose-600 dark:text-rose-400 mt-0.5 truncate">
-              −{formatCurrency(zeroCashFlow.debtMonthlyPayments, currency)}
-            </p>
-            {zeroCashFlow.debtMonthlyInterestBurn > 0 && (
-              <p className="text-[11px] font-semibold text-rose-500 dark:text-rose-300 truncate">
-                Interés/mes ~{formatCurrency(zeroCashFlow.debtMonthlyInterestBurn, currency)}
-              </p>
-            )}
-          </div>
-          <div className="mf-tile p-3">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Por quincena libre</p>
-            <p className="text-xs font-mono font-semibold tabular-nums text-slate-700 dark:text-slate-300 mt-0.5">
-              1ª Q: {formatCurrency(zeroCashFlow.q1Free, currency)}
-            </p>
-            <p className="text-xs font-mono font-semibold tabular-nums text-slate-700 dark:text-slate-300">
-              2ª Q: {formatCurrency(zeroCashFlow.q2Free, currency)}
-            </p>
-          </div>
-          <div
-            className={`col-span-2 lg:col-span-1 mf-tile p-3 ${
-              zeroCashFlow.freeCashFlow < 0
-                ? 'bg-rose-50/90 dark:bg-rose-500/12 border-rose-200/80 dark:border-rose-500/30'
-                : 'bg-emerald-50/80 dark:bg-emerald-500/12 border-emerald-200/80 dark:border-emerald-500/30'
-            }`}
-          >
-            <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Libre real</p>
-            <p
-              className={`text-base sm:text-lg font-mono font-bold tabular-nums mt-0.5 truncate ${
-                zeroCashFlow.freeCashFlow < 0
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-[#34C759] dark:text-emerald-400'
-              }`}
-            >
-              {zeroCashFlow.freeCashFlow >= 0 ? '+' : '−'}
-              {formatCurrency(Math.abs(zeroCashFlow.freeCashFlow), currency)}
-            </p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              {zeroCashFlow.freeCashFlow < 0
-                ? 'Déficit estructural'
-                : 'Disponible para abonar/ahorrar'}
-            </p>
-          </div>
-        </div>
-      </section>
 
       {/* 2-Column Bottom Bento Row: Movimientos recientes + Deudas activas */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-start">
