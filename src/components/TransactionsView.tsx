@@ -32,7 +32,6 @@ import {
 } from '../lib/financeUtils';
 import {
   computePaymentCalendar,
-  filterNextQuincenaOrOverdueEvents,
   isConfirmedPaidEvent,
   type PaymentCalendarEvent,
 } from '../lib/paymentCalendar';
@@ -96,8 +95,7 @@ export function TransactionsView({
 
   // 1-click payment tray state
   const [trayTab, setTrayTab] = useState<'pending' | 'paid'>('pending');
-  const [showAllPending, setShowAllPending] = useState(false);
-  const [showLaterMonth, setShowLaterMonth] = useState(false);
+  const [collapsedQuincenas, setCollapsedQuincenas] = useState<Record<number, boolean>>({});
   const [payingEventId, setPayingEventId] = useState<string | null>(null);
   const [adjustingEventId, setAdjustingEventId] = useState<string | null>(null);
   const [adjustAmount, setAdjustAmount] = useState('');
@@ -116,51 +114,76 @@ export function TransactionsView({
     [selectedMonth, todayStr, fixedExpenses, debts]
   );
 
-  const periodPlannedEvents = useMemo(
-    () =>
-      calendar.events.filter(
-        (ev) => selectedQuincena === 'all' || ev.quincena === selectedQuincena
-      ),
-    [calendar.events, selectedQuincena]
-  );
+  const quincenasToShow: readonly QuincenaNumber[] =
+    selectedQuincena === 'all' ? [1, 2] : [selectedQuincena];
 
-  const pendingWindow = useMemo(
-    () =>
-      filterNextQuincenaOrOverdueEvents({
-        events: calendar.events,
-        selectedMonth,
-        selectedQuincena,
-        todayStr,
-      }),
-    [calendar.events, selectedMonth, selectedQuincena, todayStr]
-  );
+  const quincenaTrayBlocks = useMemo(() => {
+    const sortPending = (a: PaymentCalendarEvent, b: PaymentCalendarEvent) => {
+      const aOver = a.status === 'overdue';
+      const bOver = b.status === 'overdue';
+      if (aOver !== bOver) return aOver ? -1 : 1;
+      if (aOver && bOver && a.daysUntilDue !== b.daysUntilDue) {
+        return a.daysUntilDue - b.daysUntilDue;
+      }
+      if (a.dueDay !== b.dueDay) return a.dueDay - b.dueDay;
+      return b.amount - a.amount;
+    };
 
-  const pendingEvents = pendingWindow.upcomingEvents;
-  const laterPendingEvents = pendingWindow.laterEvents;
+    return quincenasToShow.map((q) => {
+      const pending = calendar.events
+        .filter((e) => !e.paid && e.quincena === q)
+        .sort(sortPending);
+      const paid = calendar.events
+        .filter((e) => e.quincena === q && isConfirmedPaidEvent(e, selectedMonth, todayStr))
+        .sort((a, b) => a.dueDay - b.dueDay);
+      const pendingSum = Math.round(pending.reduce((acc, ev) => acc + ev.amount, 0) * 100) / 100;
+      const paidSum =
+        Math.round(paid.reduce((acc, ev) => acc + (ev.paidActualAmount ?? ev.amount), 0) * 100) /
+        100;
 
-  const paidVisibleEvents = useMemo(
-    () =>
-      periodPlannedEvents.filter((ev) =>
-        isConfirmedPaidEvent(ev, selectedMonth, todayStr)
-      ),
-    [periodPlannedEvents, selectedMonth, todayStr]
+      return {
+        q,
+        pending,
+        paid,
+        pendingSum,
+        paidSum,
+      };
+    });
+  }, [quincenasToShow, calendar.events, selectedMonth, todayStr]);
+
+  const pendingCount = useMemo(
+    () => quincenaTrayBlocks.reduce((acc, blk) => acc + blk.pending.length, 0),
+    [quincenaTrayBlocks]
   );
 
   const pendingTotal = useMemo(
-    () => Math.round(pendingEvents.reduce((acc, ev) => acc + ev.amount, 0) * 100) / 100,
-    [pendingEvents]
+    () =>
+      Math.round(quincenaTrayBlocks.reduce((acc, blk) => acc + blk.pendingSum, 0) * 100) / 100,
+    [quincenaTrayBlocks]
+  );
+
+  const paidVisibleEvents = useMemo(
+    () => quincenaTrayBlocks.flatMap((blk) => blk.paid),
+    [quincenaTrayBlocks]
   );
 
   const paidTotal = useMemo(
     () =>
-      Math.round(
-        paidVisibleEvents.reduce((acc, ev) => acc + (ev.paidActualAmount ?? ev.amount), 0) * 100
-      ) / 100,
-    [paidVisibleEvents]
+      Math.round(quincenaTrayBlocks.reduce((acc, blk) => acc + blk.paidSum, 0) * 100) / 100,
+    [quincenaTrayBlocks]
   );
 
-  const visiblePendingEvents =
-    !showAllPending && pendingEvents.length > 6 ? pendingEvents.slice(0, 5) : pendingEvents;
+  const periodTotals = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+    for (const tx of transactions) {
+      if (tx.monthKey !== selectedMonth) continue;
+      if (selectedQuincena !== 'all' && tx.quincena !== selectedQuincena) continue;
+      if (tx.type === 'ingreso') income += tx.amount;
+      else expense += tx.amount;
+    }
+    return { income, expense, net: income - expense };
+  }, [transactions, selectedMonth, selectedQuincena]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -327,7 +350,80 @@ export function TransactionsView({
 
   return (
     <div className="space-y-3.5 sm:space-y-4">
-      {/* 1. Pagos del presupuesto (Por pagar / Pagados) — TOP OF SCREEN */}
+      {/* 0. Top Quincena Switcher Bar + Live Summary */}
+      <section className="mf-card px-4 sm:px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <p className="text-sm sm:text-base font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-[-0.02em] leading-tight">
+            Movimientos · {formatMonthLabel(selectedMonth)}
+            {selectedQuincena !== 'all' ? ` · ${selectedQuincena}ª Quincena` : ''}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+            <span>
+              Ingresos:{' '}
+              <strong className="font-mono font-semibold text-[#137333] dark:text-[#30D158] tabular-nums">
+                +{formatCurrency(periodTotals.income, currency)}
+              </strong>
+            </span>
+            <span>
+              Gastos:{' '}
+              <strong className="font-mono font-semibold text-[#D93025] dark:text-[#FF453A] tabular-nums">
+                −{formatCurrency(periodTotals.expense, currency)}
+              </strong>
+            </span>
+            <span>
+              Disponible:{' '}
+              <strong
+                className={`font-mono font-bold tabular-nums ${
+                  periodTotals.net >= 0
+                    ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
+                    : 'text-[#D93025] dark:text-[#FF453A]'
+                }`}
+              >
+                {periodTotals.net >= 0 ? '+' : '−'}
+                {formatCurrency(Math.abs(periodTotals.net), currency)}
+              </strong>
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-full bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.05] dark:border-white/[0.07] w-full sm:w-fit shrink-0">
+          <button
+            type="button"
+            onClick={() => onChangeQuincena('all')}
+            className={`px-3 sm:px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap text-center ${
+              selectedQuincena === 'all'
+                ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
+                : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+            }`}
+          >
+            Mes
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeQuincena(1)}
+            className={`px-3 sm:px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap text-center ${
+              selectedQuincena === 1
+                ? 'bg-[#0071E3] dark:bg-[#0A84FF] text-white shadow-xs'
+                : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+            }`}
+          >
+            1ª Quincena
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeQuincena(2)}
+            className={`px-3 sm:px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap text-center ${
+              selectedQuincena === 2
+                ? 'bg-[#5856D6] dark:bg-[#5E5CE6] text-white shadow-xs'
+                : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+            }`}
+          >
+            2ª Quincena
+          </button>
+        </div>
+      </section>
+
+      {/* 1. Pagos listos desde Presupuesto (TWO QUINCENA BLOCKS) */}
       {(() => {
         const renderPendingRow = (ev: PaymentCalendarEvent) => {
           const visual = getCategoryVisual(ev.categoryName, 'gasto');
@@ -336,17 +432,17 @@ export function TransactionsView({
           const isAdjusting = adjustingEventId === ev.id;
 
           return (
-            <li key={ev.id} className="px-4 sm:px-5 py-3">
-              <div className="flex items-center gap-3">
+            <li key={ev.id} className="px-3.5 sm:px-4 py-3">
+              <div className="flex items-center gap-2.5 sm:gap-3">
                 <span
-                  className={`w-9 h-9 rounded-full ${visual.bgLight} ${visual.bgDark} ${visual.iconColor} flex items-center justify-center shrink-0`}
+                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full ${visual.bgLight} ${visual.bgDark} ${visual.iconColor} flex items-center justify-center shrink-0`}
                 >
                   <Icon className="w-4 h-4" />
                 </span>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
+                    <span className="text-[13px] sm:text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
                       {ev.name}
                     </span>
                     {ev.status === 'overdue' && (
@@ -360,7 +456,7 @@ export function TransactionsView({
                       </span>
                     )}
                     {ev.sourceType === 'deuda' && (
-                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[#E8F2FF] dark:bg-[#0A84FF]/18 text-[#0071E3] dark:text-[#64B5FF]">
+                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[#5856D6]/12 dark:bg-[#5E5CE6]/22 text-[#5856D6] dark:text-[#9B99FF]">
                         Cuota deuda
                       </span>
                     )}
@@ -370,20 +466,21 @@ export function TransactionsView({
                       </span>
                     )}
                   </div>
-                  <p className="text-[11.5px] text-[#6E6E73] dark:text-[#98989D] truncate mt-0.5">
-                    Vence día {ev.dueDay} · {ev.budgetGroup}
+                  <p className="text-[11px] text-[#6E6E73] dark:text-[#98989D] truncate mt-0.5">
+                    Día {ev.dueDay} · {ev.budgetGroup}
+                    {ev.cutoffDay ? ` · Corte día ${ev.cutoffDay}` : ''}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                  <span className="text-sm font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums hidden min-[390px]:inline">
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[13px] sm:text-sm font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums hidden min-[390px]:inline">
                     {formatCurrency(ev.amount, currency)}
                   </span>
                   <button
                     type="button"
                     disabled={isPaying}
                     onClick={() => void handleQuickPayEvent(ev)}
-                    className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-60 rounded-full shadow-xs transition-all whitespace-nowrap"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] disabled:opacity-60 rounded-full shadow-xs transition-all whitespace-nowrap"
                   >
                     {isPaying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Pagar'}
                   </button>
@@ -404,7 +501,7 @@ export function TransactionsView({
               </div>
 
               {/* Mobile small-screen amount hint if hidden above */}
-              <p className="min-[390px]:hidden text-xs font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7] mt-1 pl-12">
+              <p className="min-[390px]:hidden text-xs font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7] mt-1 pl-10.5">
                 Estimado: {formatCurrency(ev.amount, currency)}
               </p>
 
@@ -420,7 +517,7 @@ export function TransactionsView({
                     }
                     void handleQuickPayEvent(ev, parsed, adjustMethod);
                   }}
-                  className="mt-2.5 ml-0 sm:ml-12 p-2.5 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] flex flex-wrap items-center gap-2"
+                  className="mt-2.5 ml-0 sm:ml-11 p-2.5 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] flex flex-wrap items-center gap-2"
                 >
                   <input
                     type="number"
@@ -476,17 +573,17 @@ export function TransactionsView({
           const diff = hasDiff ? (ev.paidActualAmount as number) - ev.amount : 0;
 
           return (
-            <li key={ev.id} className="px-4 sm:px-5 py-3">
-              <div className="flex items-center gap-3">
+            <li key={ev.id} className="px-3.5 sm:px-4 py-3">
+              <div className="flex items-center gap-2.5 sm:gap-3">
                 <span
-                  className={`w-9 h-9 rounded-full ${visual.bgLight} ${visual.bgDark} ${visual.iconColor} flex items-center justify-center shrink-0`}
+                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full ${visual.bgLight} ${visual.bgDark} ${visual.iconColor} flex items-center justify-center shrink-0`}
                 >
                   <Icon className="w-4 h-4" />
                 </span>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
+                    <span className="text-[13px] sm:text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
                       {ev.name}
                     </span>
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[#E6F4EA] dark:bg-[#30D158]/18 text-[#137333] dark:text-[#30D158]">
@@ -494,13 +591,14 @@ export function TransactionsView({
                       Pagado
                     </span>
                   </div>
-                  <p className="text-[11.5px] text-[#6E6E73] dark:text-[#98989D] truncate mt-0.5">
-                    {ev.quincena === 1 ? '1ª Q' : '2ª Q'} · Día {ev.dueDay} · {ev.budgetGroup}
+                  <p className="text-[11px] text-[#6E6E73] dark:text-[#98989D] truncate mt-0.5">
+                    Día {ev.dueDay} · {ev.budgetGroup}
+                    {ev.cutoffDay ? ` · Corte día ${ev.cutoffDay}` : ''}
                   </p>
                 </div>
 
                 <div className="text-right shrink-0">
-                  <p className="text-sm font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
+                  <p className="text-[13px] sm:text-sm font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
                     {formatCurrency(actual, currency)}
                   </p>
                   {hasDiff && (
@@ -526,7 +624,7 @@ export function TransactionsView({
             <div className="mf-card px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
                 <CalendarClock className="w-4 h-4 text-[#0071E3] dark:text-[#0A84FF] shrink-0" />
-                Carga energía, agua o tarjetas en{' '}
+                Carga gastos o deudas en{' '}
                 <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">Presupuesto de gastos</strong> para pagarlos aquí en 1 clic.
               </span>
               {onNavigate && (
@@ -543,7 +641,7 @@ export function TransactionsView({
         }
 
         const paidSubtitle = `Pagados en ${
-          selectedQuincena === 'all' ? formatMonthLabel(selectedMonth) : `${selectedQuincena}ª Q`
+          selectedQuincena === 'all' ? formatMonthLabel(selectedMonth) : `${selectedQuincena}ª Quincena`
         }${paidVisibleEvents.length > 0 ? ` · ${formatCurrency(paidTotal, currency)}` : ''}`;
 
         return (
@@ -552,16 +650,18 @@ export function TransactionsView({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-sm sm:text-base font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-[-0.02em]">
-                    Pagos del presupuesto
+                    Pagos listos desde Presupuesto
                   </h3>
-                  {trayTab === 'pending' && pendingEvents.length > 0 && (
+                  {trayTab === 'pending' && pendingCount > 0 && (
                     <span className="px-2.5 py-0.5 rounded-full bg-[#E8F2FF] dark:bg-[#0A84FF]/18 text-[#0071E3] dark:text-[#64B5FF] text-[11px] font-semibold font-mono tabular-nums">
                       {formatCurrency(pendingTotal, currency)}
                     </span>
                   )}
                 </div>
                 <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-                  {trayTab === 'pending' ? pendingWindow.windowLabel : paidSubtitle}
+                  {trayTab === 'pending'
+                    ? 'Alimentado desde Presupuesto y Deudas. Pulsa «Pagar» para registrar el movimiento real.'
+                    : paidSubtitle}
                 </p>
               </div>
 
@@ -576,7 +676,7 @@ export function TransactionsView({
                         : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
                     }`}
                   >
-                    Por pagar ({pendingEvents.length})
+                    Por pagar ({pendingCount})
                   </button>
                   <button
                     type="button"
@@ -604,90 +704,98 @@ export function TransactionsView({
             </div>
 
             {trayTab === 'pending' ? (
-              pendingEvents.length === 0 && laterPendingEvents.length === 0 ? (
-                <div className="px-4 sm:px-5 py-4 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#137333] dark:text-[#30D158] bg-[#E6F4EA]/70 dark:bg-[#30D158]/10">
-                  <span className="inline-flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    Sin pagos pendientes en este período
-                  </span>
-                  {paidVisibleEvents.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setTrayTab('paid')}
-                      className="hover:underline whitespace-nowrap"
-                    >
-                      Ver pagados ({paidVisibleEvents.length}) ›
-                    </button>
-                  )}
-                </div>
-              ) : pendingEvents.length === 0 && laterPendingEvents.length > 0 ? (
-                <div>
-                  <div className="px-4 sm:px-5 py-3.5 bg-[#E6F4EA]/70 dark:bg-[#30D158]/10 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#137333] dark:text-[#30D158]">
-                    <span className="inline-flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      Sin pagos vencidos ni para la próxima quincena
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowLaterMonth((prev) => !prev)}
-                      className="inline-flex items-center gap-1 hover:underline whitespace-nowrap"
-                    >
-                      {showLaterMonth
-                        ? 'Ocultar resto del mes'
-                        : `Ver ${laterPendingEvents.length} del resto del mes`}
-                      <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform ${showLaterMonth ? 'rotate-180' : ''}`}
-                      />
-                    </button>
-                  </div>
-                  {showLaterMonth && (
-                    <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.07] border-t border-black/[0.05] dark:border-white/[0.07]">
-                      {laterPendingEvents.map(renderPendingRow)}
-                    </ul>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
-                    {visiblePendingEvents.map(renderPendingRow)}
-                  </ul>
+              <div
+                className={
+                  selectedQuincena === 'all'
+                    ? 'grid grid-cols-1 xl:grid-cols-2 gap-3.5 p-3.5 sm:p-4 items-start bg-[#F5F5F7]/50 dark:bg-white/[0.015]'
+                    : 'p-3.5 sm:p-4 bg-[#F5F5F7]/50 dark:bg-white/[0.015]'
+                }
+              >
+                {quincenaTrayBlocks.map(({ q, pending, paid, pendingSum }) => {
+                  const isCollapsed = Boolean(collapsedQuincenas[q]);
+                  const isQ1 = q === 1;
+                  const accentBadgeClass = isQ1
+                    ? 'bg-[#E8F2FF] dark:bg-[#0A84FF]/18 text-[#0071E3] dark:text-[#64B5FF]'
+                    : 'bg-[#5856D6]/12 dark:bg-[#5E5CE6]/22 text-[#5856D6] dark:text-[#9B99FF]';
+                  const accentTextClass = isQ1
+                    ? 'text-[#0071E3] dark:text-[#64B5FF]'
+                    : 'text-[#5856D6] dark:text-[#9B99FF]';
 
-                  {pendingEvents.length > 6 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAllPending((prev) => !prev)}
-                      className="w-full py-2.5 border-t border-black/[0.05] dark:border-white/[0.07] text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] hover:bg-[#F5F5F7]/70 dark:hover:bg-white/[0.03] inline-flex items-center justify-center gap-1 transition-colors"
+                  return (
+                    <div
+                      key={q}
+                      className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden shadow-xs"
                     >
-                      <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform ${showAllPending ? 'rotate-180' : ''}`}
-                      />
-                      {showAllPending ? 'Mostrar menos' : `Ver todos (${pendingEvents.length})`}
-                    </button>
-                  )}
-
-                  {laterPendingEvents.length > 0 && (
-                    <div className="border-t border-black/[0.05] dark:border-white/[0.07]">
                       <button
                         type="button"
-                        onClick={() => setShowLaterMonth((prev) => !prev)}
-                        className="w-full py-2.5 text-xs font-semibold text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-[#F5F5F7]/70 dark:hover:bg-white/[0.03] inline-flex items-center justify-center gap-1 transition-colors"
+                        onClick={() =>
+                          setCollapsedQuincenas((prev) => ({ ...prev, [q]: !prev[q] }))
+                        }
+                        className="w-full px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2 text-left bg-[#F5F5F7]/70 dark:bg-white/[0.03] hover:bg-[#EBEBF0]/70 dark:hover:bg-white/[0.05] transition-colors"
                       >
-                        <ChevronDown
-                          className={`w-3.5 h-3.5 transition-transform ${showLaterMonth ? 'rotate-180' : ''}`}
-                        />
-                        {showLaterMonth
-                          ? 'Ocultar resto del mes'
-                          : `Ver también ${laterPendingEvents.length} ${laterPendingEvents.length === 1 ? 'pago' : 'pagos'} del resto del mes`}
+                        <div className="flex items-center gap-2 min-w-0">
+                          <ChevronDown
+                            className={`w-4 h-4 text-[#86868B] shrink-0 transition-transform ${
+                              isCollapsed ? '-rotate-90' : ''
+                            }`}
+                          />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold ${accentBadgeClass}`}
+                              >
+                                {q}ª Quincena
+                              </span>
+                              <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+                                {getQuincenaRangeLabel(selectedMonth, q)}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#6E6E73] dark:text-[#98989D] mt-0.5">
+                              {pending.length} por pagar
+                            </p>
+                          </div>
+                        </div>
+
+                        <span
+                          className={`text-sm sm:text-base font-mono font-bold tabular-nums shrink-0 ${accentTextClass}`}
+                        >
+                          {formatCurrency(pendingSum, currency)}
+                        </span>
                       </button>
-                      {showLaterMonth && (
-                        <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.07] border-t border-black/[0.05] dark:border-white/[0.07] bg-[#F5F5F7]/30 dark:bg-white/[0.015]">
-                          {laterPendingEvents.map(renderPendingRow)}
-                        </ul>
+
+                      {!isCollapsed && (
+                        <div className="border-t border-black/[0.05] dark:border-white/[0.07]">
+                          {pending.length === 0 ? (
+                            paid.length > 0 ? (
+                              <div className="px-4 py-3.5 flex items-center gap-2 text-xs font-semibold text-[#137333] dark:text-[#30D158] bg-[#E6F4EA]/60 dark:bg-[#30D158]/10">
+                                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                                <span>Todos los pagos de esta quincena registrados</span>
+                              </div>
+                            ) : (
+                              <div className="px-4 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6E6E73] dark:text-[#98989D]">
+                                <span>Sin gastos presupuestados en esta quincena</span>
+                                {onNavigate && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onNavigate('presupuesto')}
+                                    className={`font-semibold hover:underline whitespace-nowrap ${accentTextClass}`}
+                                  >
+                                    Ir a Presupuesto ›
+                                  </button>
+                                )}
+                              </div>
+                            )
+                          ) : (
+                            <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
+                              {pending.map(renderPendingRow)}
+                            </ul>
+                          )}
+                        </div>
                       )}
                     </div>
-                  )}
-                </>
-              )
+                  );
+                })}
+              </div>
             ) : paidVisibleEvents.length === 0 ? (
               <div className="px-4 sm:px-5 py-6 text-center space-y-1">
                 <p className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -698,9 +806,39 @@ export function TransactionsView({
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
-                {paidVisibleEvents.map(renderPaidRow)}
-              </ul>
+              <div
+                className={
+                  selectedQuincena === 'all'
+                    ? 'grid grid-cols-1 xl:grid-cols-2 gap-3.5 p-3.5 sm:p-4 items-start bg-[#F5F5F7]/50 dark:bg-white/[0.015]'
+                    : 'p-3.5 sm:p-4 bg-[#F5F5F7]/50 dark:bg-white/[0.015]'
+                }
+              >
+                {quincenaTrayBlocks.map(({ q, paid, paidSum }) => (
+                  <div
+                    key={q}
+                    className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden shadow-xs"
+                  >
+                    <div className="px-3.5 sm:px-4 py-2.5 bg-[#E6F4EA]/55 dark:bg-[#30D158]/10 border-b border-black/[0.05] dark:border-white/[0.07] flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#137333] dark:text-[#30D158]">
+                        {q}ª Quincena · {paid.length}{' '}
+                        {paid.length === 1 ? 'pagado' : 'pagados'}
+                      </span>
+                      <span className="text-xs font-mono font-bold text-[#137333] dark:text-[#30D158] tabular-nums">
+                        {formatCurrency(paidSum, currency)}
+                      </span>
+                    </div>
+                    {paid.length === 0 ? (
+                      <p className="px-4 py-4 text-xs text-[#6E6E73] dark:text-[#98989D]">
+                        Sin pagos confirmados en esta quincena.
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
+                        {paid.map(renderPaidRow)}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </div>
             )}
           </section>
         );
@@ -791,7 +929,7 @@ export function TransactionsView({
 
         {/* Integrated Compact Filters */}
         <div className="px-4 sm:px-5 py-3 border-b border-black/[0.05] dark:border-white/[0.08] bg-[#F5F5F7]/50 dark:bg-white/[0.015] space-y-2.5">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white dark:bg-[#2C2C2E] border border-black/[0.05] dark:border-white/[0.07] w-fit">
               {(
                 [
@@ -813,48 +951,6 @@ export function TransactionsView({
                   {tab.label}
                 </button>
               ))}
-            </div>
-
-            <div className="grid grid-cols-3 sm:inline-flex items-center gap-0.5 sm:gap-1 p-1 bg-white dark:bg-[#2C2C2E] border border-black/[0.05] dark:border-white/[0.07] rounded-full w-full sm:w-fit">
-              <button
-                type="button"
-                onClick={() => onChangeQuincena('all')}
-                className={`px-2 sm:px-3 py-1 text-[11.5px] sm:text-xs font-semibold rounded-full transition-all whitespace-nowrap text-center ${
-                  selectedQuincena === 'all'
-                    ? 'bg-[#F5F5F7] dark:bg-[#3A3A3C] text-[#1D1D1F] dark:text-white shadow-xs'
-                    : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
-                }`}
-              >
-                Mes
-              </button>
-              <button
-                type="button"
-                onClick={() => onChangeQuincena(1)}
-                className={`px-2 sm:px-3 py-1 text-[11.5px] sm:text-xs font-semibold rounded-full transition-all whitespace-nowrap text-center ${
-                  selectedQuincena === 1
-                    ? 'bg-[#F5F5F7] dark:bg-[#3A3A3C] text-[#1D1D1F] dark:text-white shadow-xs'
-                    : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
-                }`}
-              >
-                <span className="sm:hidden">1ª Q</span>
-                <span className="hidden sm:inline">
-                  1ª Q ({getQuincenaRangeLabel(selectedMonth, 1)})
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onChangeQuincena(2)}
-                className={`px-2 sm:px-3 py-1 text-[11.5px] sm:text-xs font-semibold rounded-full transition-all whitespace-nowrap text-center ${
-                  selectedQuincena === 2
-                    ? 'bg-[#F5F5F7] dark:bg-[#3A3A3C] text-[#1D1D1F] dark:text-white shadow-xs'
-                    : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
-                }`}
-              >
-                <span className="sm:hidden">2ª Q</span>
-                <span className="hidden sm:inline">
-                  2ª Q ({getQuincenaRangeLabel(selectedMonth, 2)})
-                </span>
-              </button>
             </div>
           </div>
 

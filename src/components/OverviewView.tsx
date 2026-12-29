@@ -509,22 +509,14 @@ export function OverviewView({
       </section>
 
       {/* Mobile Quick-Jump Pills (direct access to non-bottom-bar modules) */}
-      <div className="lg:hidden grid grid-cols-4 gap-1.5">
+      <div className="lg:hidden grid grid-cols-3 gap-1.5">
         <button
           type="button"
           onClick={() => onNavigate('presupuesto')}
           className="mf-card py-2 px-1 flex flex-col items-center gap-1 text-[11px] font-bold text-[#1D1D1F] dark:text-slate-200 active:scale-95 transition-transform"
         >
           <SlidersHorizontal className="w-4 h-4 text-[#0071E3] dark:text-[#0A84FF]" />
-          <span className="truncate">Presup.</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate('fijos')}
-          className="mf-card py-2 px-1 flex flex-col items-center gap-1 text-[11px] font-bold text-[#1D1D1F] dark:text-slate-200 active:scale-95 transition-transform"
-        >
-          <CalendarClock className="w-4 h-4 text-amber-500" />
-          <span className="truncate">Calendario</span>
+          <span className="truncate">Presupuesto</span>
         </button>
         <button
           type="button"

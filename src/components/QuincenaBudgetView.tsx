@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  ArrowRight,
   CalendarClock,
   Check,
   CheckCircle2,
@@ -37,6 +38,7 @@ import {
   type NavSection,
   type PaymentMethod,
   type QuincenaFilter,
+  type QuincenaNumber,
 } from '../types/finance';
 
 interface QuincenaBudgetViewProps {
@@ -77,17 +79,20 @@ export function QuincenaBudgetView({
     debts,
     currency,
     updateFixedExpenses,
+    updateDebts,
   } = useFinance();
 
-  // Editable budget blocks state
+  const formRef = useRef<HTMLFormElement | null>(null);
+
+  // Editable sub-group blocks state
   const [customGroups, setCustomGroups] = useState<string[]>([]);
   const [hiddenGroups, setHiddenGroups] = useState<string[]>([]);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [newGroupOpen, setNewGroupOpen] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
-  const [editingGroupName, setEditingGroupName] = useState<string | null>(null);
+  const [editingGroupKey, setEditingGroupKey] = useState<string | null>(null);
   const [renameGroupInput, setRenameGroupInput] = useState('');
-  const [confirmDeleteGroupName, setConfirmDeleteGroupName] = useState<string | null>(null);
+  const [confirmDeleteGroupKey, setConfirmDeleteGroupKey] = useState<string | null>(null);
 
   // Planned expense form state
   const [plannedFormOpen, setPlannedFormOpen] = useState(false);
@@ -102,7 +107,7 @@ export function QuincenaBudgetView({
   const [pDueDay, setPDueDay] = useState('15');
   const [pMethod, setPMethod] = useState<PaymentMethod>('transferencia');
   const [pError, setPError] = useState<string | null>(null);
-  const [confirmDeletePlannedId, setConfirmDeletePlannedId] = useState<string | null>(null);
+  const [confirmDeletePlannedKey, setConfirmDeletePlannedKey] = useState<string | null>(null);
 
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -123,18 +128,15 @@ export function QuincenaBudgetView({
     [selectedMonth, fixedExpenses, debts]
   );
 
-  const plannedEvents = useMemo(
-    () =>
-      calendar.events.filter(
-        (ev) => selectedQuincena === 'all' || ev.quincena === selectedQuincena
-      ),
-    [calendar.events, selectedQuincena]
+  const monthFixedCount = useMemo(
+    () => calendar.events.filter((ev) => ev.sourceType !== 'deuda').length,
+    [calendar.events]
   );
 
-  const plannedTotalEstimated = useMemo(() => {
-    const sum = plannedEvents.reduce((acc, ev) => acc + ev.amount, 0);
-    return Math.round(sum * 100) / 100;
-  }, [plannedEvents]);
+  const monthDebtCount = useMemo(
+    () => calendar.events.filter((ev) => ev.sourceType === 'deuda').length,
+    [calendar.events]
+  );
 
   const allGroupNames = useMemo(() => {
     const seen = new Set<string>();
@@ -152,49 +154,67 @@ export function QuincenaBudgetView({
 
     for (const g of DEFAULT_BUDGET_GROUPS) addName(g);
     for (const item of fixedExpenses) addName(inferBudgetGroup(item), true);
-    for (const ev of plannedEvents) addName(ev.budgetGroup, true);
+    for (const ev of calendar.events) addName(ev.budgetGroup, true);
     for (const g of customGroups) addName(g, true);
     return result;
-  }, [fixedExpenses, plannedEvents, customGroups, hiddenGroups]);
+  }, [fixedExpenses, calendar.events, customGroups, hiddenGroups]);
 
-  const groupedSections = useMemo(() => {
+  const quincenasToShow: readonly QuincenaNumber[] =
+    selectedQuincena === 'all' ? [1, 2] : [selectedQuincena];
+
+  const quincenaBlocks = useMemo(() => {
     const customLower = new Set(customGroups.map((g) => g.toLowerCase()));
-    return allGroupNames
-      .map((group) => {
-        const key = group.toLowerCase();
-        const events = plannedEvents.filter(
-          (ev) => ev.budgetGroup.toLowerCase() === key
-        );
-        const matchingFixedCount = fixedExpenses.filter(
-          (item) => inferBudgetGroup(item).toLowerCase() === key
-        ).length;
-        const estimated = events.reduce((acc, ev) => acc + ev.amount, 0);
-        const isDebtOnly =
-          key === 'bancos y deudas' &&
-          matchingFixedCount === 0 &&
-          events.length > 0 &&
-          events.every((ev) => ev.sourceType === 'deuda');
-        return {
-          group,
-          events,
-          estimated: Math.round(estimated * 100) / 100,
-          isDebtOnly,
-          isCustom: customLower.has(key),
-        };
-      })
-      .filter((sec) => sec.events.length > 0 || sec.isCustom);
-  }, [allGroupNames, plannedEvents, fixedExpenses, customGroups]);
+    return quincenasToShow.map((q) => {
+      const qEvents = calendar.events.filter((ev) => ev.quincena === q);
+      const qTotal = Math.round(qEvents.reduce((acc, ev) => acc + ev.amount, 0) * 100) / 100;
+      const fixedCount = qEvents.filter((ev) => ev.sourceType !== 'deuda').length;
+      const debtCount = qEvents.filter((ev) => ev.sourceType === 'deuda').length;
 
-  const periodLabel =
-    selectedQuincena === 1
-      ? `1ª Q (${getQuincenaRangeLabel(selectedMonth, 1)})`
-      : selectedQuincena === 2
-        ? `2ª Q (${getQuincenaRangeLabel(selectedMonth, 2)})`
-        : `Mes completo (${formatMonthLabel(selectedMonth)})`;
+      const sections = allGroupNames
+        .map((group) => {
+          const key = group.toLowerCase();
+          const events = qEvents.filter((ev) => ev.budgetGroup.toLowerCase() === key);
+          const matchingFixedCount = fixedExpenses.filter(
+            (item) => inferBudgetGroup(item).toLowerCase() === key
+          ).length;
+          const estimated = Math.round(events.reduce((acc, ev) => acc + ev.amount, 0) * 100) / 100;
+          const hasDebts = events.some((ev) => ev.sourceType === 'deuda');
+          const isDebtOnly =
+            key === 'bancos y deudas' &&
+            matchingFixedCount === 0 &&
+            events.length > 0 &&
+            events.every((ev) => ev.sourceType === 'deuda');
+          return {
+            group,
+            events,
+            estimated,
+            hasDebts,
+            isDebtOnly,
+            isCustom: customLower.has(key),
+          };
+        })
+        .filter((sec) => sec.events.length > 0 || (sec.isCustom && q === quincenasToShow[0]));
+
+      return {
+        q,
+        events: qEvents,
+        total: qTotal,
+        fixedCount,
+        debtCount,
+        sections,
+      };
+    });
+  }, [quincenasToShow, calendar.events, allGroupNames, fixedExpenses, customGroups]);
+
+  const scrollToForm = () => {
+    window.requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  };
 
   // ---------- Block handlers ----------
-  const toggleGroupCollapsed = (group: string) => {
-    setCollapsedGroups((prev) => ({ ...prev, [group]: !prev[group] }));
+  const toggleGroupCollapsed = (scopeKey: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [scopeKey]: !prev[scopeKey] }));
   };
 
   const handleCreateGroup = (e: React.FormEvent) => {
@@ -210,10 +230,10 @@ export function QuincenaBudgetView({
     if (!allGroupNames.some((g) => g.toLowerCase() === key)) {
       setCustomGroups((prev) => [...prev, clean]);
     }
-    setCollapsedGroups((prev) => ({ ...prev, [clean]: false }));
+    setCollapsedGroups((prev) => ({ ...prev, [`1:${clean}`]: false, [`2:${clean}`]: false }));
     setNewGroupName('');
     setNewGroupOpen(false);
-    setFeedback(`Bloque «${clean}» listo. Usa el botón + del bloque para agregar gastos.`);
+    setFeedback(`Bloque «${clean}» creado. Usa el botón + del bloque para agregar gastos.`);
   };
 
   const handleRenameGroup = (oldName: string) => {
@@ -225,10 +245,7 @@ export function QuincenaBudgetView({
     }
     const oldKey = oldName.toLowerCase();
     const newKey = clean.toLowerCase();
-    if (
-      newKey !== oldKey &&
-      allGroupNames.some((g) => g.toLowerCase() === newKey)
-    ) {
+    if (newKey !== oldKey && allGroupNames.some((g) => g.toLowerCase() === newKey)) {
       setError(`Ya existe un bloque llamado «${clean}».`);
       return;
     }
@@ -255,13 +272,16 @@ export function QuincenaBudgetView({
     setHiddenGroups((prev) => prev.filter((g) => g.toLowerCase() !== newKey));
     setCollapsedGroups((prev) => {
       const next = { ...prev };
-      if (oldName in next) {
-        next[clean] = next[oldName];
-        delete next[oldName];
+      for (const q of [1, 2] as const) {
+        const oldScope = `${q}:${oldName}`;
+        if (oldScope in next) {
+          next[`${q}:${clean}`] = next[oldScope];
+          delete next[oldScope];
+        }
       }
       return next;
     });
-    setEditingGroupName(null);
+    setEditingGroupKey(null);
     setRenameGroupInput('');
     setFeedback(`Bloque renombrado a «${clean}».`);
   };
@@ -291,12 +311,30 @@ export function QuincenaBudgetView({
         prev.some((g) => g.toLowerCase() === key) ? prev : [...prev, groupName]
       );
     }
-    setConfirmDeleteGroupName(null);
+    setConfirmDeleteGroupKey(null);
     setFeedback(
       matchingCount > 0
         ? `Bloque «${groupName}» eliminado. Sus ${matchingCount} ${matchingCount === 1 ? 'gasto se movió' : 'gastos se movieron'} a «${fallbackGroup}».`
         : `Bloque «${groupName}» eliminado.`
     );
+  };
+
+  // ---------- Move debt between quincenas ----------
+  const handleMoveDebtQuincena = (debtId: string, debtName: string, targetQ: QuincenaNumber) => {
+    setError(null);
+    const nowIso = new Date().toISOString();
+    updateDebts((prev) =>
+      prev.map((d) =>
+        d.id === debtId
+          ? {
+              ...d,
+              payQuincena: targetQ,
+              updatedAt: nowIso,
+            }
+          : d
+      )
+    );
+    setFeedback(`«${debtName}» movida a la ${targetQ}ª Quincena.`);
   };
 
   // ---------- Planned expenses handlers ----------
@@ -312,7 +350,8 @@ export function QuincenaBudgetView({
 
   const openNewPlanned = (
     chip?: (typeof PLANNED_QUICK_CHIPS)[number],
-    presetGroup?: string
+    presetGroup?: string,
+    presetQuincena?: QuincenaNumber
   ) => {
     setError(null);
     setFeedback(null);
@@ -333,21 +372,22 @@ export function QuincenaBudgetView({
         : allGroupNames[0] ?? DEFAULT_BUDGET_GROUPS[0]);
     setPGroup(resolvedGroup);
     setPIsAutomatic(resolvedGroup.toLowerCase() === 'suscripciones y apps');
-    const defaultQ: FixedExpensePayQuincena = chip
-      ? chip.payQuincena
-      : selectedQuincena === 2
-        ? 2
-        : 1;
+    const defaultQ: FixedExpensePayQuincena =
+      presetQuincena ??
+      (chip ? chip.payQuincena : selectedQuincena === 2 ? 2 : 1);
     setPQuincena(defaultQ);
     setPFrequency(chip?.frequency ?? 'mensual');
     setPDueDay(String(chip?.dueDay ?? (defaultQ === 2 ? 30 : 15)));
     setPMethod('transferencia');
     setPlannedFormOpen(true);
+    scrollToForm();
   };
 
-  const openNewPlannedForGroup = (group: string) => {
-    setCollapsedGroups((prev) => ({ ...prev, [group]: false }));
-    openNewPlanned(undefined, group);
+  const openNewPlannedForScope = (q: QuincenaNumber, group?: string) => {
+    if (group) {
+      setCollapsedGroups((prev) => ({ ...prev, [`${q}:${group}`]: false }));
+    }
+    openNewPlanned(undefined, group, q);
   };
 
   const openEditPlanned = (item: FixedExpenseItem) => {
@@ -365,6 +405,7 @@ export function QuincenaBudgetView({
     setPDueDay(String(item.dueDay));
     setPMethod(item.paymentMethod);
     setPlannedFormOpen(true);
+    scrollToForm();
   };
 
   const handleChangePQuincena = (nextQ: FixedExpensePayQuincena) => {
@@ -430,7 +471,7 @@ export function QuincenaBudgetView({
           return next;
         })
       );
-      setFeedback(`Gasto estimado "${cleanName}" actualizado en «${resolvedGroup}».`);
+      setFeedback(`Gasto estimado «${cleanName}» actualizado en «${resolvedGroup}».`);
     } else {
       const nextItem: FixedExpenseItem = {
         id: `fix_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -454,8 +495,14 @@ export function QuincenaBudgetView({
         updatedAt: nowIso,
       };
       updateFixedExpenses((prev) => [nextItem, ...prev]);
+      const qTxt =
+        resolvedQ === 'both'
+          ? '1ª y 2ª Quincena'
+          : resolvedQ === 1
+            ? '1ª Quincena'
+            : '2ª Quincena';
       setFeedback(
-        `Agregado "${cleanName}" en «${resolvedGroup}» (${formatCurrency(nextItem.amount, currency)}). Listo para gestionar en Movimientos.`
+        `«${cleanName}» agregado en ${qTxt} (${formatCurrency(nextItem.amount, currency)}). Listo en Movimientos.`
       );
     }
 
@@ -466,13 +513,13 @@ export function QuincenaBudgetView({
   const handleDeletePlanned = (id: string) => {
     const target = fixedExpenses.find((f) => f.id === id);
     updateFixedExpenses((prev) => prev.filter((f) => f.id !== id));
-    setConfirmDeletePlannedId(null);
+    setConfirmDeletePlannedKey(null);
     if (editingPlannedId === id) {
       setPlannedFormOpen(false);
       setEditingPlannedId(null);
     }
     if (target) {
-      setFeedback(`Se eliminó "${target.name}" de tu presupuesto de gastos.`);
+      setFeedback(`Se eliminó «${target.name}» de tu presupuesto de gastos.`);
     }
   };
 
@@ -486,18 +533,18 @@ export function QuincenaBudgetView({
               Presupuesto de gastos
             </span>
             <h2 className="text-2xl sm:text-[28px] font-bold tracking-[-0.03em] text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight">
-              {periodLabel}
+              {formatMonthLabel(selectedMonth)}
             </h2>
             <p className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#98989D]">
-              Planea cuánto estimas gastar por quincena. Los pagos y su estado se registran en Movimientos.
+              Organiza tus gastos y cuotas de deudas en dos bloques (1ª y 2ª Quincena). Al llenar aquí, quedan listos en Movimientos.
             </p>
           </div>
 
           <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-full bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.05] dark:border-white/[0.07] w-full sm:w-fit shrink-0">
             {[
+              { id: 'all' as QuincenaFilter, label: 'Mes' },
               { id: 1 as QuincenaFilter, label: '1ª Q' },
               { id: 2 as QuincenaFilter, label: '2ª Q' },
-              { id: 'all' as QuincenaFilter, label: 'Mes' },
             ].map((opt) => (
               <button
                 key={String(opt.id)}
@@ -515,17 +562,18 @@ export function QuincenaBudgetView({
           </div>
         </div>
 
-        {/* Minimalist Apple 3-KPI Row (Pure Budget) */}
+        {/* 3-KPI Row: Total del mes | 1ª Quincena | 2ª Quincena */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
           <div className="mf-tile p-3.5 sm:p-4">
             <p className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
-              Total presupuestado
+              Total del mes
             </p>
             <p className="text-xl sm:text-2xl font-bold font-mono text-[#1D1D1F] dark:text-[#F5F5F7] mt-1 truncate">
-              {formatCurrency(plannedTotalEstimated, currency)}
+              {formatCurrency(calendar.monthTotal, currency)}
             </p>
             <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-              {plannedEvents.length} {plannedEvents.length === 1 ? 'gasto planeado' : 'gastos planeados'}
+              {monthFixedCount} {monthFixedCount === 1 ? 'gasto' : 'gastos'} · {monthDebtCount}{' '}
+              {monthDebtCount === 1 ? 'deuda' : 'deudas'}
             </p>
           </div>
 
@@ -533,7 +581,9 @@ export function QuincenaBudgetView({
             type="button"
             onClick={() => onChangeQuincena(selectedQuincena === 1 ? 'all' : 1)}
             className={`mf-tile p-3.5 sm:p-4 text-left transition-all ${
-              selectedQuincena === 1 ? 'ring-2 ring-[#0071E3] dark:ring-[#0A84FF]' : 'hover:bg-[#EBEBF0]/60 dark:hover:bg-white/[0.06]'
+              selectedQuincena === 1
+                ? 'ring-2 ring-[#0071E3] dark:ring-[#0A84FF]'
+                : 'hover:bg-[#EBEBF0]/60 dark:hover:bg-white/[0.06]'
             }`}
           >
             <p className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">1ª Quincena</p>
@@ -541,7 +591,8 @@ export function QuincenaBudgetView({
               {formatCurrency(calendar.q1Total, currency)}
             </p>
             <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-              {calendar.q1Count} {calendar.q1Count === 1 ? 'ítem' : 'ítems'} · {getQuincenaRangeLabel(selectedMonth, 1)}
+              {calendar.q1Count} {calendar.q1Count === 1 ? 'ítem' : 'ítems'} ·{' '}
+              {getQuincenaRangeLabel(selectedMonth, 1)}
             </p>
           </button>
 
@@ -549,38 +600,67 @@ export function QuincenaBudgetView({
             type="button"
             onClick={() => onChangeQuincena(selectedQuincena === 2 ? 'all' : 2)}
             className={`mf-tile p-3.5 sm:p-4 text-left transition-all ${
-              selectedQuincena === 2 ? 'ring-2 ring-[#0071E3] dark:ring-[#0A84FF]' : 'hover:bg-[#EBEBF0]/60 dark:hover:bg-white/[0.06]'
+              selectedQuincena === 2
+                ? 'ring-2 ring-[#5856D6] dark:ring-[#5E5CE6]'
+                : 'hover:bg-[#EBEBF0]/60 dark:hover:bg-white/[0.06]'
             }`}
           >
             <p className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">2ª Quincena</p>
-            <p className="text-xl sm:text-2xl font-bold font-mono text-[#1D1D1F] dark:text-[#F5F5F7] mt-1 truncate">
+            <p className="text-xl sm:text-2xl font-bold font-mono text-[#5856D6] dark:text-[#9B99FF] mt-1 truncate">
               {formatCurrency(calendar.q2Total, currency)}
             </p>
             <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-              {calendar.q2Count} {calendar.q2Count === 1 ? 'ítem' : 'ítems'} · {getQuincenaRangeLabel(selectedMonth, 2)}
+              {calendar.q2Count} {calendar.q2Count === 1 ? 'ítem' : 'ítems'} ·{' '}
+              {getQuincenaRangeLabel(selectedMonth, 2)}
             </p>
           </button>
         </div>
 
         {/* Action Row */}
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {onNavigate && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => onNavigate('movimientos')}
-              className="px-3.5 py-2 text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] bg-[#E8F2FF] dark:bg-[#0A84FF]/15 hover:bg-[#D6E8FF] dark:hover:bg-[#0A84FF]/25 rounded-full whitespace-nowrap transition-colors"
+              onClick={() => {
+                setNewGroupOpen((v) => !v);
+                setNewGroupName('');
+                setError(null);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-[#EBEBF0] dark:hover:bg-[#3A3A3C] rounded-full whitespace-nowrap transition-colors"
             >
-              Ir a pagar en Movimientos ›
+              <FolderPlus className="w-3.5 h-3.5 text-[#0071E3] dark:text-[#64B5FF]" />
+              Nuevo bloque
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => openNewPlanned()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-full shadow-xs whitespace-nowrap transition-all"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Gasto estimado
-          </button>
+            {onNavigate && (
+              <button
+                type="button"
+                onClick={() => onNavigate('deudas')}
+                className="px-3.5 py-2 text-xs font-semibold text-[#5856D6] dark:text-[#9B99FF] bg-[#5856D6]/10 dark:bg-[#5E5CE6]/18 hover:bg-[#5856D6]/18 dark:hover:bg-[#5E5CE6]/25 rounded-full whitespace-nowrap transition-colors"
+              >
+                Ver Deudas ›
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {onNavigate && (
+              <button
+                type="button"
+                onClick={() => onNavigate('movimientos')}
+                className="px-3.5 py-2 text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] bg-[#E8F2FF] dark:bg-[#0A84FF]/15 hover:bg-[#D6E8FF] dark:hover:bg-[#0A84FF]/25 rounded-full whitespace-nowrap transition-colors"
+              >
+                Ir a pagar en Movimientos ›
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => openNewPlanned()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] rounded-full shadow-xs whitespace-nowrap transition-all"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Gasto estimado
+            </button>
+          </div>
         </div>
       </section>
 
@@ -597,628 +677,715 @@ export function QuincenaBudgetView({
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             {feedback}
           </span>
-          <button type="button" onClick={() => setFeedback(null)} className="font-bold hover:underline shrink-0">
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="font-bold hover:underline shrink-0"
+          >
             Cerrar
           </button>
         </div>
       )}
 
-      {/* Gastos presupuestados agrupados en Bloques editables */}
-      <section className="mf-card overflow-hidden">
-        <div className="px-4 sm:px-6 py-4 border-b border-black/[0.05] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="text-base sm:text-lg font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-[-0.02em]">
-                Gastos presupuestados
-              </h3>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#E8F2FF] dark:bg-[#0A84FF]/18 text-[#0071E3] dark:text-[#64B5FF] text-[11px] font-semibold">
-                {plannedEvents.length} {plannedEvents.length === 1 ? 'ítem' : 'ítems'}
-              </span>
-            </div>
-            <p className="text-xs text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-              Organiza tus estimados en bloques editables (Servicios públicos, Bancos y deudas, Personales...).
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setNewGroupOpen((v) => !v);
-                setNewGroupName('');
-                setError(null);
-              }}
-              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-[#EBEBF0] dark:hover:bg-[#3A3A3C] rounded-full whitespace-nowrap transition-colors"
-            >
-              <FolderPlus className="w-3.5 h-3.5 text-[#0071E3] dark:text-[#64B5FF]" />
-              Nuevo bloque
-            </button>
-            <button
-              type="button"
-              onClick={() => openNewPlanned()}
-              className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full whitespace-nowrap transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Agregar
-            </button>
-          </div>
-        </div>
-
-        {/* Inline New Block Creator */}
-        {newGroupOpen && (
-          <form
-            onSubmit={handleCreateGroup}
-            className="px-4 sm:px-6 py-3 bg-[#F5F5F7] dark:bg-[#2C2C2E]/70 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center gap-2"
+      {/* Inline New Block Creator */}
+      {newGroupOpen && (
+        <form
+          onSubmit={handleCreateGroup}
+          className="mf-card px-4 sm:px-5 py-3.5 flex flex-wrap items-center gap-2"
+        >
+          <input
+            type="text"
+            value={newGroupName}
+            onChange={(e) => setNewGroupName(e.target.value)}
+            placeholder="Nombre del bloque (ej. Salud, Mascotas, Educación)"
+            maxLength={40}
+            autoFocus
+            className="flex-1 min-w-[200px] px-3.5 py-2 text-sm bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
+          />
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1 px-4 py-2 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full whitespace-nowrap"
           >
-            <input
-              type="text"
-              value={newGroupName}
-              onChange={(e) => setNewGroupName(e.target.value)}
-              placeholder="Nombre del bloque (ej. Salud, Mascotas, Negocio)"
-              maxLength={40}
-              autoFocus
-              className="flex-1 min-w-[200px] px-3.5 py-1.5 text-sm bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
-            />
+            <Check className="w-3.5 h-3.5" />
+            Crear bloque
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setNewGroupOpen(false);
+              setNewGroupName('');
+            }}
+            className="px-3 py-2 text-xs font-semibold text-[#6E6E73] dark:text-[#98989D] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] rounded-full"
+          >
+            Cancelar
+          </button>
+        </form>
+      )}
+
+      {/* Quick-add suggestion chips when user has fewer than 3 items */}
+      {fixedExpenses.length < 3 && !plannedFormOpen && (
+        <div className="mf-card px-4 sm:px-5 py-3 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mr-1">
+            Rápidos:
+          </span>
+          {PLANNED_QUICK_CHIPS.map((chip) => (
             <button
-              type="submit"
-              className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full whitespace-nowrap"
+              key={chip.label}
+              type="button"
+              onClick={() => openNewPlanned(chip)}
+              className="px-3 py-1 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] hover:border-[#0071E3]/40 hover:text-[#0071E3] dark:hover:text-[#64B5FF] rounded-full transition-colors"
             >
-              <Check className="w-3.5 h-3.5" />
-              Crear bloque
+              + {chip.label}
             </button>
+          ))}
+        </div>
+      )}
+
+      {/* Inline Planned Expense Create / Edit Form */}
+      {plannedFormOpen && (
+        <form
+          ref={formRef}
+          onSubmit={handleSavePlanned}
+          className="mf-card p-4 sm:p-5 space-y-3 border border-[#0071E3]/25 dark:border-[#0A84FF]/30"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+              {editingPlannedId ? 'Editar gasto estimado' : 'Nuevo gasto estimado'}
+            </p>
             <button
               type="button"
               onClick={() => {
-                setNewGroupOpen(false);
-                setNewGroupName('');
+                setPlannedFormOpen(false);
+                setEditingPlannedId(null);
+                setPError(null);
               }}
-              className="px-3 py-1.5 text-xs font-semibold text-[#6E6E73] dark:text-[#98989D] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] rounded-full"
+              className="p-1 text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white rounded-full"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {pError && (
+            <p className="text-xs font-semibold text-[#D93025] dark:text-[#FF453A] bg-[#FCE8E6] dark:bg-[#FF453A]/15 px-3 py-2 rounded-xl">
+              {pError}
+            </p>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
+                Nombre
+              </label>
+              <input
+                type="text"
+                value={pName}
+                onChange={(e) => setPName(e.target.value)}
+                placeholder="Ej. Energía, Agua, Internet, Mercado"
+                maxLength={80}
+                className="w-full px-3.5 py-2 text-sm bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
+                Valor estimado ({currency})
+              </label>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="any"
+                value={pAmount}
+                onChange={(e) => setPAmount(e.target.value)}
+                placeholder="Ej. 180000"
+                className="w-full px-3.5 py-2 text-sm font-mono bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
+                Bloque
+              </label>
+              <select
+                value={pGroup}
+                onChange={(e) => {
+                  const nextG = e.target.value;
+                  setPGroup(nextG);
+                  if (nextG.toLowerCase() === 'suscripciones y apps') {
+                    setPIsAutomatic(true);
+                  }
+                }}
+                className="w-full px-3 py-2 text-sm bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
+              >
+                {allGroupNames.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+                {!allGroupNames.some((g) => g.toLowerCase() === pGroup.toLowerCase()) && (
+                  <option value={pGroup}>{pGroup}</option>
+                )}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
+                Categoría
+              </label>
+              <select
+                value={pCategoryId}
+                onChange={(e) => setPCategoryId(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
+              >
+                {expenseCategories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
+                Quincena
+              </label>
+              <select
+                value={String(pQuincena)}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  handleChangePQuincena(v === 'both' ? 'both' : v === '2' ? 2 : 1);
+                }}
+                className="w-full px-3 py-2 text-sm bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
+              >
+                <option value="1">1ª Quincena</option>
+                <option value="2">2ª Quincena</option>
+                <option value="both">Ambas quincenas</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
+                Frecuencia
+              </label>
+              <select
+                value={pFrequency}
+                onChange={(e) => {
+                  const nextF = e.target.value as FixedExpenseFrequency;
+                  setPFrequency(nextF);
+                  if (nextF === 'quincenal') setPQuincena('both');
+                  else if (pQuincena === 'both') setPQuincena(1);
+                }}
+                className="w-full px-3 py-2 text-sm bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
+              >
+                {FIXED_FREQUENCY_OPTIONS.filter((o) => o.value !== 'semanal').map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.value === 'unico'
+                      ? `Solo ${formatMonthLabel(selectedMonth)}`
+                      : opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
+                Día estimado de pago
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="31"
+                value={pDueDay}
+                onChange={(e) => setPDueDay(e.target.value)}
+                className="w-full px-3.5 py-2 text-sm font-mono bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
+                Medio de pago
+              </label>
+              <select
+                value={pMethod}
+                onChange={(e) => {
+                  const nextM = e.target.value as PaymentMethod;
+                  setPMethod(nextM);
+                  if (nextM === 'credito') setPIsAutomatic(true);
+                }}
+                className="w-full px-3 py-2 text-sm bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
+              >
+                {PAYMENT_METHODS.map((pm) => (
+                  <option key={pm.value} value={pm.value}>
+                    {pm.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="sm:col-span-2 flex items-end pb-1">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={pIsAutomatic}
+                  onChange={(e) => setPIsAutomatic(e.target.checked)}
+                  className="w-4 h-4 rounded border-black/20 text-[#0071E3] focus:ring-[#0071E3]/30"
+                />
+                <span>Débito automático / suscripción</span>
+              </label>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setPlannedFormOpen(false);
+                setEditingPlannedId(null);
+                setPError(null);
+              }}
+              className="px-4 py-1.5 text-xs font-semibold text-[#6E6E73] dark:text-[#98989D] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] rounded-full"
             >
               Cancelar
             </button>
-          </form>
-        )}
-
-        {/* Quick-add suggestion chips when user has fewer than 3 items */}
-        {fixedExpenses.length < 3 && !plannedFormOpen && (
-          <div className="px-4 sm:px-6 py-3 bg-[#F5F5F7]/70 dark:bg-white/[0.03] border-b border-black/[0.04] dark:border-white/[0.06] flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mr-1">
-              Rápidos:
-            </span>
-            {PLANNED_QUICK_CHIPS.map((chip) => (
-              <button
-                key={chip.label}
-                type="button"
-                onClick={() => openNewPlanned(chip)}
-                className="px-3 py-1 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] bg-white dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] hover:border-[#0071E3]/40 hover:text-[#0071E3] dark:hover:text-[#64B5FF] rounded-full transition-colors"
-              >
-                + {chip.label}
-              </button>
-            ))}
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full shadow-xs"
+            >
+              <Check className="w-3.5 h-3.5" />
+              {editingPlannedId ? 'Guardar cambios' : 'Agregar al presupuesto'}
+            </button>
           </div>
-        )}
+        </form>
+      )}
 
-        {/* Inline Planned Expense Create / Edit Form */}
-        {plannedFormOpen && (
-          <form
-            onSubmit={handleSavePlanned}
-            className="p-4 sm:p-5 bg-[#F5F5F7] dark:bg-[#2C2C2E]/60 border-b border-black/[0.06] dark:border-white/[0.08] space-y-3"
-          >
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                {editingPlannedId ? 'Editar gasto estimado' : 'Nuevo gasto estimado'}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setPlannedFormOpen(false);
-                  setEditingPlannedId(null);
-                  setPError(null);
-                }}
-                className="p-1 text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white rounded-full"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      {/* TWO CLEAR QUINCENA BLOCK CARDS */}
+      <div
+        className={
+          selectedQuincena === 'all'
+            ? 'grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5 items-start'
+            : 'space-y-4'
+        }
+      >
+        {quincenaBlocks.map(({ q, events: qEvents, total, fixedCount, debtCount, sections }) => {
+          const isQ1 = q === 1;
+          const accentBadgeClass = isQ1
+            ? 'bg-[#E8F2FF] dark:bg-[#0A84FF]/18 text-[#0071E3] dark:text-[#64B5FF]'
+            : 'bg-[#5856D6]/12 dark:bg-[#5E5CE6]/22 text-[#5856D6] dark:text-[#9B99FF]';
+          const accentBtnClass = isQ1
+            ? 'bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF]'
+            : 'bg-[#5856D6] hover:bg-[#4E4CC7] dark:bg-[#5E5CE6] dark:hover:bg-[#7A78F0]';
+          const accentTextClass = isQ1
+            ? 'text-[#0071E3] dark:text-[#64B5FF]'
+            : 'text-[#5856D6] dark:text-[#9B99FF]';
 
-            {pError && (
-              <p className="text-xs font-semibold text-[#D93025] dark:text-[#FF453A] bg-[#FCE8E6] dark:bg-[#FF453A]/15 px-3 py-2 rounded-xl">
-                {pError}
-              </p>
-            )}
+          return (
+            <section key={q} className="mf-card overflow-hidden">
+              {/* Quincena Block Header */}
+              <div className="px-4 sm:px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${accentBadgeClass}`}
+                    >
+                      {q}ª Quincena
+                    </span>
+                    <span className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
+                      {getQuincenaRangeLabel(selectedMonth, q)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#6E6E73] dark:text-[#98989D]">
+                    {fixedCount} {fixedCount === 1 ? 'gasto' : 'gastos'} · {debtCount}{' '}
+                    {debtCount === 1 ? 'deuda' : 'deudas'}
+                  </p>
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              <div className="sm:col-span-2">
-                <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
-                  Nombre
-                </label>
-                <input
-                  type="text"
-                  value={pName}
-                  onChange={(e) => setPName(e.target.value)}
-                  placeholder="Ej. Energía, Agua, Internet, Tarjeta"
-                  maxLength={80}
-                  className="w-full px-3.5 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
-                />
+                <div className="flex flex-col items-end gap-2 shrink-0">
+                  <p
+                    className={`text-xl sm:text-[22px] font-bold font-mono tabular-nums leading-none ${accentTextClass}`}
+                  >
+                    {formatCurrency(total, currency)}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => openNewPlannedForScope(q)}
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 text-[11.5px] font-semibold text-white rounded-full shadow-xs whitespace-nowrap transition-all ${accentBtnClass}`}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Gasto {q}ª Q
+                  </button>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
-                  Valor estimado ({currency})
-                </label>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="any"
-                  value={pAmount}
-                  onChange={(e) => setPAmount(e.target.value)}
-                  placeholder="Ej. 180000"
-                  className="w-full px-3.5 py-2 text-sm font-mono bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
-                  Bloque
-                </label>
-                <select
-                  value={pGroup}
-                  onChange={(e) => {
-                    const nextG = e.target.value;
-                    setPGroup(nextG);
-                    if (nextG.toLowerCase() === 'suscripciones y apps') {
-                      setPIsAutomatic(true);
-                    }
-                  }}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
-                >
-                  {allGroupNames.map((g) => (
-                    <option key={g} value={g}>
-                      {g}
-                    </option>
-                  ))}
-                  {!allGroupNames.some((g) => g.toLowerCase() === pGroup.toLowerCase()) && (
-                    <option value={pGroup}>{pGroup}</option>
-                  )}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
-                  Categoría
-                </label>
-                <select
-                  value={pCategoryId}
-                  onChange={(e) => setPCategoryId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
-                >
-                  {expenseCategories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
-                  Quincena
-                </label>
-                <select
-                  value={String(pQuincena)}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    handleChangePQuincena(v === 'both' ? 'both' : v === '2' ? 2 : 1);
-                  }}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
-                >
-                  <option value="1">1ª Quincena</option>
-                  <option value="2">2ª Quincena</option>
-                  <option value="both">Ambas quincenas</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
-                  Frecuencia
-                </label>
-                <select
-                  value={pFrequency}
-                  onChange={(e) => {
-                    const nextF = e.target.value as FixedExpenseFrequency;
-                    setPFrequency(nextF);
-                    if (nextF === 'quincenal') setPQuincena('both');
-                    else if (pQuincena === 'both') setPQuincena(1);
-                  }}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
-                >
-                  {FIXED_FREQUENCY_OPTIONS.filter((o) => o.value !== 'semanal').map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.value === 'unico'
-                        ? `Solo ${formatMonthLabel(selectedMonth)}`
-                        : opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
-                  Día estimado de pago
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="31"
-                  value={pDueDay}
-                  onChange={(e) => setPDueDay(e.target.value)}
-                  className="w-full px-3.5 py-2 text-sm font-mono bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1">
-                  Medio de pago
-                </label>
-                <select
-                  value={pMethod}
-                  onChange={(e) => {
-                    const nextM = e.target.value as PaymentMethod;
-                    setPMethod(nextM);
-                    if (nextM === 'credito') setPIsAutomatic(true);
-                  }}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
-                >
-                  {PAYMENT_METHODS.map((pm) => (
-                    <option key={pm.value} value={pm.value}>
-                      {pm.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="sm:col-span-2 flex items-end pb-1">
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={pIsAutomatic}
-                    onChange={(e) => setPIsAutomatic(e.target.checked)}
-                    className="w-4 h-4 rounded border-black/20 text-[#0071E3] focus:ring-[#0071E3]/30"
-                  />
-                  <span>Pago automático / suscripción (ver en Calendario de pagos)</span>
-                </label>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setPlannedFormOpen(false);
-                  setEditingPlannedId(null);
-                  setPError(null);
-                }}
-                className="px-4 py-1.5 text-xs font-semibold text-[#6E6E73] dark:text-[#98989D] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] rounded-full"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full shadow-xs"
-              >
-                <Check className="w-3.5 h-3.5" />
-                {editingPlannedId ? 'Guardar cambios' : 'Agregar al presupuesto'}
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Editable Collapsible Blocks of Planned Expenses */}
-        <div>
-          {plannedEvents.length === 0 && groupedSections.length === 0 ? (
-            <div className="px-4 py-8 text-center space-y-2">
-              <CalendarClock className="w-7 h-7 text-[#AEAEB2] mx-auto" />
-              <p className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                Aún no tienes gastos presupuestados en {periodLabel}
-              </p>
-              <p className="text-xs text-[#6E6E73] dark:text-[#98989D]">
-                Usa los botones rápidos de arriba o pulsa «Agregar» para cargar energía, agua, internet o tarjeta.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
-              {groupedSections.map((sec) => {
-                const isCollapsed = Boolean(collapsedGroups[sec.group]);
-                const isRenaming = editingGroupName === sec.group;
-                const isConfirmDelGroup = confirmDeleteGroupName === sec.group;
-
-                return (
-                  <div key={sec.group}>
-                    {/* Collapsible Block Header */}
-                    <div className="px-4 sm:px-6 py-3 bg-[#F5F5F7]/80 dark:bg-white/[0.03] flex flex-wrap items-center justify-between gap-2">
+              {/* Sub-groups inside Quincena Block */}
+              {qEvents.length === 0 && sections.length === 0 ? (
+                <div className="px-4 sm:px-5 py-8 text-center space-y-3">
+                  <CalendarClock className="w-7 h-7 text-[#AEAEB2] mx-auto" />
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      Sin gastos asignados a la {q}ª Quincena
+                    </p>
+                    <p className="text-xs text-[#6E6E73] dark:text-[#98989D]">
+                      Agrega gastos estimados o asigna cuotas desde Deudas.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openNewPlannedForScope(q)}
+                      className={`inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white rounded-full ${accentBtnClass}`}
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Agregar gasto en {q}ª Q
+                    </button>
+                    {onNavigate && (
                       <button
                         type="button"
-                        onClick={() => toggleGroupCollapsed(sec.group)}
-                        className="flex items-center gap-2 min-w-0 text-left flex-1"
+                        onClick={() => onNavigate('deudas')}
+                        className="px-3.5 py-1.5 text-xs font-semibold text-[#5856D6] dark:text-[#9B99FF] bg-[#5856D6]/10 dark:bg-[#5E5CE6]/18 rounded-full hover:opacity-90"
                       >
-                        <ChevronDown
-                          className={`w-4 h-4 text-[#86868B] shrink-0 transition-transform ${
-                            isCollapsed ? '-rotate-90' : ''
-                          }`}
-                        />
-                        <span className="text-[13px] sm:text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
-                          {sec.group}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full bg-white dark:bg-[#2C2C2E] border border-black/[0.05] dark:border-white/[0.08] text-[10.5px] font-semibold text-[#6E6E73] dark:text-[#98989D] shrink-0">
-                          {sec.events.length}
-                        </span>
+                        Agregar deuda ›
                       </button>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="hidden sm:inline text-[11.5px] font-mono tabular-nums font-semibold text-[#6E6E73] dark:text-[#98989D]">
-                          Est. {formatCurrency(sec.estimated, currency)}
-                        </span>
-
-                        <div className="flex items-center gap-0.5">
-                          <button
-                            type="button"
-                            onClick={() => openNewPlannedForGroup(sec.group)}
-                            title={`Agregar gasto en ${sec.group}`}
-                            aria-label={`Agregar gasto en ${sec.group}`}
-                            className="p-1.5 rounded-full text-[#0071E3] dark:text-[#64B5FF] hover:bg-[#E8F2FF] dark:hover:bg-[#0A84FF]/20 transition-colors"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                          </button>
-                          {!sec.isDebtOnly && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingGroupName(sec.group);
-                                  setRenameGroupInput(sec.group);
-                                  setConfirmDeleteGroupName(null);
-                                }}
-                                title={`Renombrar bloque ${sec.group}`}
-                                aria-label={`Renombrar bloque ${sec.group}`}
-                                className="p-1.5 rounded-full text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setConfirmDeleteGroupName((curr) =>
-                                    curr === sec.group ? null : sec.group
-                                  );
-                                  setEditingGroupName(null);
-                                }}
-                                title={`Eliminar bloque ${sec.group}`}
-                                aria-label={`Eliminar bloque ${sec.group}`}
-                                className="p-1.5 rounded-full text-[#86868B] hover:text-[#D93025] dark:hover:text-[#FF453A] hover:bg-[#FCE8E6]/70 dark:hover:bg-[#FF453A]/15 transition-colors"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Mobile subtotal row */}
-                    {sec.events.length > 0 && (
-                      <div className="sm:hidden px-4 py-1.5 bg-[#F5F5F7]/50 dark:bg-white/[0.015] border-t border-black/[0.03] dark:border-white/[0.05] flex items-center justify-end text-[11px] font-mono tabular-nums font-semibold text-[#6E6E73] dark:text-[#98989D]">
-                        Est. {formatCurrency(sec.estimated, currency)}
-                      </div>
-                    )}
-
-                    {/* Inline Rename Block Bar */}
-                    {isRenaming && (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          handleRenameGroup(sec.group);
-                        }}
-                        className="px-4 sm:px-6 py-2.5 bg-[#E8F2FF]/70 dark:bg-[#0A84FF]/10 border-t border-[#0071E3]/15 flex flex-wrap items-center gap-2"
-                      >
-                        <input
-                          type="text"
-                          value={renameGroupInput}
-                          onChange={(e) => setRenameGroupInput(e.target.value)}
-                          maxLength={40}
-                          autoFocus
-                          aria-label={`Nuevo nombre para ${sec.group}`}
-                          className="flex-1 min-w-[180px] px-3 py-1.5 text-sm bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
-                        />
-                        <button
-                          type="submit"
-                          className="px-3 py-1.5 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full"
-                        >
-                          Guardar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingGroupName(null);
-                            setRenameGroupInput('');
-                          }}
-                          className="px-3 py-1.5 text-xs font-semibold text-[#6E6E73] dark:text-[#D1D1D6] hover:bg-black/[0.05] dark:hover:bg-white/[0.1] rounded-full"
-                        >
-                          Cancelar
-                        </button>
-                      </form>
-                    )}
-
-                    {/* Inline Delete Block Confirmation */}
-                    {isConfirmDelGroup && (
-                      <div className="px-4 sm:px-6 py-2.5 bg-[#FCE8E6] dark:bg-[#FF453A]/15 border-t border-[#FF3B30]/20 flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="font-medium text-[#D93025] dark:text-[#FF453A]">
-                          ¿Eliminar bloque «{sec.group}»?{' '}
-                          {sec.events.some((e) => e.fixedItem)
-                            ? `Sus gastos se moverán a «${sec.group.toLowerCase() === 'personales' ? 'Otros' : 'Personales'}».`
-                            : 'Las cuotas de deuda seguirán en Deudas.'}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteGroupName(null)}
-                            className="px-3 py-1 font-semibold text-[#6E6E73] dark:text-[#D1D1D6] hover:bg-white/60 dark:hover:bg-white/10 rounded-full"
-                          >
-                            Cancelar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteGroup(sec.group)}
-                            className="px-3 py-1 font-semibold text-white bg-[#FF3B30] hover:bg-[#E0352B] rounded-full"
-                          >
-                            Eliminar
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Block Items */}
-                    {!isCollapsed && (
-                      <div className="divide-y divide-black/[0.04] dark:divide-white/[0.06] border-t border-black/[0.04] dark:border-white/[0.06]">
-                        {sec.events.length === 0 ? (
-                          <div className="px-4 sm:px-6 py-4 flex items-center justify-between gap-2 text-xs text-[#6E6E73] dark:text-[#98989D]">
-                            <span>Sin gastos en este bloque todavía.</span>
-                            <button
-                              type="button"
-                              onClick={() => openNewPlannedForGroup(sec.group)}
-                              className="font-semibold text-[#0071E3] dark:text-[#64B5FF] hover:underline"
-                            >
-                              + Agregar gasto
-                            </button>
-                          </div>
-                        ) : (
-                          sec.events.map((ev) => {
-                            const visual = getCategoryVisual(ev.categoryName, 'gasto');
-                            const Icon = ev.sourceType === 'deuda' ? CreditCard : visual.icon;
-                            const isConfirmDel =
-                              ev.fixedItem && confirmDeletePlannedId === ev.fixedItem.id;
-
-                            return (
-                              <div
-                                key={ev.id}
-                                className="px-4 sm:px-6 py-3.5 hover:bg-[#F5F5F7]/60 dark:hover:bg-white/[0.02] transition-colors"
-                              >
-                                <div className="flex items-center gap-3">
-                                  <span
-                                    className={`w-10 h-10 rounded-full ${visual.bgLight} ${visual.bgDark} ${visual.iconColor} flex items-center justify-center shrink-0`}
-                                  >
-                                    <Icon className="w-4.5 h-4.5" />
-                                  </span>
-
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                      <span className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
-                                        {ev.name}
-                                      </span>
-                                      {ev.sourceType === 'deuda' && (
-                                        <span className="px-2 py-0.5 text-[10.5px] font-semibold rounded-full bg-[#E8F2FF] dark:bg-[#0A84FF]/18 text-[#0071E3] dark:text-[#64B5FF]">
-                                          Cuota deuda
-                                        </span>
-                                      )}
-                                      {ev.isAutomatic && ev.sourceType !== 'deuda' && (
-                                        <span className="px-2 py-0.5 text-[10.5px] font-semibold rounded-full bg-slate-100 dark:bg-white/10 text-[#6E6E73] dark:text-[#D1D1D6]">
-                                          Automático
-                                        </span>
-                                      )}
-                                      {ev.fixedItem?.frequency === 'unico' && (
-                                        <span className="px-2 py-0.5 text-[10.5px] font-semibold rounded-full bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300">
-                                          Solo este mes
-                                        </span>
-                                      )}
-                                    </div>
-                                    <p className="text-[11.5px] text-[#6E6E73] dark:text-[#98989D] mt-0.5 truncate">
-                                      {ev.quincena === 1 ? '1ª Q' : '2ª Q'} · Día {ev.dueDay}
-                                      {ev.fixedItem
-                                        ? ` · ${getFrequencyLabel(ev.fixedItem.frequency)}`
-                                        : ''}
-                                      {' · '}
-                                      {ev.categoryName}
-                                    </p>
-                                  </div>
-
-                                  <div className="flex items-center gap-2 shrink-0">
-                                    <p className="text-sm font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
-                                      {formatCurrency(ev.amount, currency)}
-                                    </p>
-
-                                    {ev.fixedItem ? (
-                                      <>
-                                        <button
-                                          type="button"
-                                          onClick={() => openEditPlanned(ev.fixedItem!)}
-                                          aria-label={`Editar ${ev.name}`}
-                                          className="p-1.5 rounded-full text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
-                                        >
-                                          <Pencil className="w-3.5 h-3.5" />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            setConfirmDeletePlannedId((curr) =>
-                                              curr === ev.fixedItem!.id ? null : ev.fixedItem!.id
-                                            )
-                                          }
-                                          aria-label={`Eliminar ${ev.name}`}
-                                          className="p-1.5 rounded-full text-[#86868B] hover:text-[#D93025] dark:hover:text-[#FF453A] hover:bg-[#FCE8E6]/70 dark:hover:bg-[#FF453A]/15"
-                                        >
-                                          <Trash2 className="w-3.5 h-3.5" />
-                                        </button>
-                                      </>
-                                    ) : (
-                                      onNavigate && (
-                                        <button
-                                          type="button"
-                                          onClick={() => onNavigate('deudas')}
-                                          className="text-[11px] font-semibold text-[#0071E3] dark:text-[#64B5FF] hover:underline px-1.5"
-                                        >
-                                          Editar
-                                        </button>
-                                      )
-                                    )}
-                                  </div>
-                                </div>
-
-                                {isConfirmDel && ev.fixedItem && (
-                                  <div className="mt-2.5 ml-0 sm:ml-13 px-3.5 py-2.5 rounded-2xl bg-[#FCE8E6] dark:bg-[#FF453A]/15 border border-[#FF3B30]/20 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                    <span className="font-medium text-[#D93025] dark:text-[#FF453A]">
-                                      ¿Eliminar «{ev.name}» de tu presupuesto de gastos?
-                                    </span>
-                                    <div className="flex items-center gap-2">
-                                      <button
-                                        type="button"
-                                        onClick={() => setConfirmDeletePlannedId(null)}
-                                        className="px-3 py-1 font-semibold text-[#6E6E73] dark:text-[#D1D1D6] hover:bg-white/60 dark:hover:bg-white/10 rounded-full"
-                                      >
-                                        Cancelar
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleDeletePlanned(ev.fixedItem!.id)}
-                                        className="px-3 py-1 font-semibold text-white bg-[#FF3B30] hover:bg-[#E0352B] rounded-full"
-                                      >
-                                        Eliminar
-                                      </button>
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })
-                        )}
-                      </div>
                     )}
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
+                </div>
+              ) : (
+                <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                  {sections.map((sec) => {
+                    const scopeKey = `${q}:${sec.group}`;
+                    const isCollapsed = Boolean(collapsedGroups[scopeKey]);
+                    const isRenaming = editingGroupKey === scopeKey;
+                    const isConfirmDelGroup = confirmDeleteGroupKey === scopeKey;
 
+                    return (
+                      <div key={scopeKey}>
+                        {/* Sub-group Header */}
+                        <div className="px-4 sm:px-5 py-2.5 bg-[#F5F5F7]/75 dark:bg-white/[0.03] flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => toggleGroupCollapsed(scopeKey)}
+                            className="flex items-center gap-1.5 min-w-0 text-left flex-1"
+                          >
+                            <ChevronDown
+                              className={`w-3.5 h-3.5 text-[#86868B] shrink-0 transition-transform ${
+                                isCollapsed ? '-rotate-90' : ''
+                              }`}
+                            />
+                            <span className="text-[12.5px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
+                              {sec.group}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded-full bg-white dark:bg-[#2C2C2E] border border-black/[0.05] dark:border-white/[0.08] text-[10px] font-semibold text-[#6E6E73] dark:text-[#98989D] shrink-0">
+                              {sec.events.length}
+                            </span>
+                            {sec.hasDebts && (
+                              <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded-full bg-[#5856D6]/12 dark:bg-[#5E5CE6]/22 text-[10px] font-semibold text-[#5856D6] dark:text-[#9B99FF] shrink-0">
+                                Desde Deudas
+                              </span>
+                            )}
+                          </button>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-[11px] font-mono tabular-nums font-semibold text-[#6E6E73] dark:text-[#98989D]">
+                              {formatCurrency(sec.estimated, currency)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => openNewPlannedForScope(q, sec.group)}
+                              title={`Agregar gasto en ${sec.group} (${q}ª Q)`}
+                              aria-label={`Agregar gasto en ${sec.group} (${q}ª Q)`}
+                              className={`p-1 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors ${accentTextClass}`}
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                            </button>
+                            {!sec.isDebtOnly && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingGroupKey(scopeKey);
+                                    setRenameGroupInput(sec.group);
+                                    setConfirmDeleteGroupKey(null);
+                                  }}
+                                  title={`Renombrar bloque ${sec.group}`}
+                                  aria-label={`Renombrar bloque ${sec.group}`}
+                                  className="p-1 rounded-full text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors"
+                                >
+                                  <Pencil className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setConfirmDeleteGroupKey((curr) =>
+                                      curr === scopeKey ? null : scopeKey
+                                    );
+                                    setEditingGroupKey(null);
+                                  }}
+                                  title={`Eliminar bloque ${sec.group}`}
+                                  aria-label={`Eliminar bloque ${sec.group}`}
+                                  className="p-1 rounded-full text-[#86868B] hover:text-[#D93025] dark:hover:text-[#FF453A] hover:bg-[#FCE8E6]/70 dark:hover:bg-[#FF453A]/15 transition-colors"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Inline Rename Bar */}
+                        {isRenaming && (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              handleRenameGroup(sec.group);
+                            }}
+                            className="px-4 sm:px-5 py-2.5 bg-[#E8F2FF]/70 dark:bg-[#0A84FF]/10 border-t border-[#0071E3]/15 flex flex-wrap items-center gap-2"
+                          >
+                            <input
+                              type="text"
+                              value={renameGroupInput}
+                              onChange={(e) => setRenameGroupInput(e.target.value)}
+                              maxLength={40}
+                              autoFocus
+                              aria-label={`Nuevo nombre para ${sec.group}`}
+                              className="flex-1 min-w-[160px] px-3 py-1.5 text-sm bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
+                            />
+                            <button
+                              type="submit"
+                              className="px-3 py-1.5 text-xs font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full"
+                            >
+                              Guardar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingGroupKey(null);
+                                setRenameGroupInput('');
+                              }}
+                              className="px-3 py-1.5 text-xs font-semibold text-[#6E6E73] dark:text-[#D1D1D6] hover:bg-black/[0.05] dark:hover:bg-white/[0.1] rounded-full"
+                            >
+                              Cancelar
+                            </button>
+                          </form>
+                        )}
+
+                        {/* Inline Delete Block Confirmation */}
+                        {isConfirmDelGroup && (
+                          <div className="px-4 sm:px-5 py-2.5 bg-[#FCE8E6] dark:bg-[#FF453A]/15 border-t border-[#FF3B30]/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-medium text-[#D93025] dark:text-[#FF453A]">
+                              ¿Eliminar «{sec.group}»?{' '}
+                              {fixedExpenses.some(
+                                (item) =>
+                                  inferBudgetGroup(item).toLowerCase() === sec.group.toLowerCase()
+                              )
+                                ? `Sus gastos pasarán a «${sec.group.toLowerCase() === 'personales' ? 'Otros' : 'Personales'}».`
+                                : 'Las cuotas seguirán en Deudas.'}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteGroupKey(null)}
+                                className="px-3 py-1 font-semibold text-[#6E6E73] dark:text-[#D1D1D6] hover:bg-white/60 dark:hover:bg-white/10 rounded-full"
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteGroup(sec.group)}
+                                className="px-3 py-1 font-semibold text-white bg-[#FF3B30] hover:bg-[#E0352B] rounded-full"
+                              >
+                                Eliminar
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Sub-group Items */}
+                        {!isCollapsed && (
+                          <div className="divide-y divide-black/[0.04] dark:divide-white/[0.06] border-t border-black/[0.04] dark:border-white/[0.06]">
+                            {sec.events.length === 0 ? (
+                              <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 text-xs text-[#6E6E73] dark:text-[#98989D]">
+                                <span>Sin gastos en este bloque todavía.</span>
+                                <button
+                                  type="button"
+                                  onClick={() => openNewPlannedForScope(q, sec.group)}
+                                  className={`font-semibold hover:underline ${accentTextClass}`}
+                                >
+                                  + Agregar gasto
+                                </button>
+                              </div>
+                            ) : (
+                              sec.events.map((ev) => {
+                                const visual = getCategoryVisual(ev.categoryName, 'gasto');
+                                const Icon = ev.sourceType === 'deuda' ? CreditCard : visual.icon;
+                                const deleteKey = `${q}:${ev.id}`;
+                                const isConfirmDel =
+                                  ev.fixedItem && confirmDeletePlannedKey === deleteKey;
+                                const otherQ: QuincenaNumber = q === 1 ? 2 : 1;
+
+                                return (
+                                  <div
+                                    key={ev.id}
+                                    className="px-4 sm:px-5 py-3 hover:bg-[#F5F5F7]/60 dark:hover:bg-white/[0.02] transition-colors"
+                                  >
+                                    <div className="flex items-center gap-2.5 sm:gap-3">
+                                      <span
+                                        className={`w-8 h-8 rounded-full ${visual.bgLight} ${visual.bgDark} ${visual.iconColor} flex items-center justify-center shrink-0`}
+                                      >
+                                        <Icon className="w-4 h-4" />
+                                      </span>
+
+                                      <div className="flex-1 min-w-0">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <span className="text-[13px] sm:text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
+                                            {ev.name}
+                                          </span>
+                                          {ev.sourceType === 'deuda' && (
+                                            <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[#5856D6]/12 dark:bg-[#5E5CE6]/22 text-[#5856D6] dark:text-[#9B99FF]">
+                                              Cuota deuda
+                                            </span>
+                                          )}
+                                          {ev.isAutomatic && ev.sourceType !== 'deuda' && (
+                                            <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-slate-100 dark:bg-white/10 text-[#6E6E73] dark:text-[#D1D1D6]">
+                                              Automático
+                                            </span>
+                                          )}
+                                          {ev.fixedItem?.frequency === 'unico' && (
+                                            <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300">
+                                              Solo este mes
+                                            </span>
+                                          )}
+                                        </div>
+                                        <p className="text-[11px] text-[#6E6E73] dark:text-[#98989D] mt-0.5 truncate">
+                                          Día {ev.dueDay}
+                                          {ev.debtItem ? (
+                                            <>
+                                              {ev.cutoffDay ? ` · Corte día ${ev.cutoffDay}` : ''}
+                                              {ev.debtItem.institution
+                                                ? ` · ${ev.debtItem.institution}`
+                                                : ''}
+                                            </>
+                                          ) : ev.fixedItem ? (
+                                            ` · ${getFrequencyLabel(ev.fixedItem.frequency)}`
+                                          ) : (
+                                            ''
+                                          )}
+                                        </p>
+                                      </div>
+
+                                      <div className="flex items-center gap-1.5 shrink-0">
+                                        <p className="text-[13px] sm:text-sm font-mono font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
+                                          {formatCurrency(ev.amount, currency)}
+                                        </p>
+
+                                        {ev.fixedItem ? (
+                                          <>
+                                            <button
+                                              type="button"
+                                              onClick={() => openEditPlanned(ev.fixedItem!)}
+                                              aria-label={`Editar ${ev.name}`}
+                                              className="p-1.5 rounded-full text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                                            >
+                                              <Pencil className="w-3.5 h-3.5" />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                setConfirmDeletePlannedKey((curr) =>
+                                                  curr === deleteKey ? null : deleteKey
+                                                )
+                                              }
+                                              aria-label={`Eliminar ${ev.name}`}
+                                              className="p-1.5 rounded-full text-[#86868B] hover:text-[#D93025] dark:hover:text-[#FF453A] hover:bg-[#FCE8E6]/70 dark:hover:bg-[#FF453A]/15"
+                                            >
+                                              <Trash2 className="w-3.5 h-3.5" />
+                                            </button>
+                                          </>
+                                        ) : (
+                                          ev.debtItem && (
+                                            <div className="flex items-center gap-1">
+                                              {ev.debtItem.payQuincena !== 'both' && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    handleMoveDebtQuincena(
+                                                      ev.debtItem!.id,
+                                                      ev.debtItem!.name,
+                                                      otherQ
+                                                    )
+                                                  }
+                                                  title={`Mover cuota a la ${otherQ}ª Quincena`}
+                                                  className="inline-flex items-center gap-0.5 px-2 py-1 text-[10.5px] font-semibold text-[#5856D6] dark:text-[#9B99FF] bg-[#5856D6]/10 dark:bg-[#5E5CE6]/18 hover:bg-[#5856D6]/20 rounded-full whitespace-nowrap transition-colors"
+                                                >
+                                                  <ArrowRight className="w-3 h-3" />
+                                                  {otherQ}ª Q
+                                                </button>
+                                              )}
+                                              {onNavigate && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => onNavigate('deudas')}
+                                                  className="text-[11px] font-semibold text-[#0071E3] dark:text-[#64B5FF] hover:underline px-1 whitespace-nowrap"
+                                                >
+                                                  Deudas ›
+                                                </button>
+                                              )}
+                                            </div>
+                                          )
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    {isConfirmDel && ev.fixedItem && (
+                                      <div className="mt-2.5 ml-0 sm:ml-11 px-3.5 py-2 rounded-2xl bg-[#FCE8E6] dark:bg-[#FF453A]/15 border border-[#FF3B30]/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                        <span className="font-medium text-[#D93025] dark:text-[#FF453A]">
+                                          ¿Eliminar «{ev.name}» de tu presupuesto?
+                                        </span>
+                                        <div className="flex items-center gap-2">
+                                          <button
+                                            type="button"
+                                            onClick={() => setConfirmDeletePlannedKey(null)}
+                                            className="px-3 py-1 font-semibold text-[#6E6E73] dark:text-[#D1D1D6] hover:bg-white/60 dark:hover:bg-white/10 rounded-full"
+                                          >
+                                            Cancelar
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleDeletePlanned(ev.fixedItem!.id)}
+                                            className="px-3 py-1 font-semibold text-white bg-[#FF3B30] hover:bg-[#E0352B] rounded-full"
+                                          >
+                                            Eliminar
+                                          </button>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Subtle footer hint when this quincena has no debt cuotas yet */}
+              {debtCount === 0 && qEvents.length > 0 && onNavigate && (
+                <div className="px-4 sm:px-5 py-2.5 border-t border-black/[0.05] dark:border-white/[0.08] bg-[#F5F5F7]/50 dark:bg-white/[0.015] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6E6E73] dark:text-[#98989D]">
+                  <span>Las cuotas de tus deudas asignadas a la {q}ª Q aparecen aquí automáticamente.</span>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('deudas')}
+                    className="font-semibold text-[#5856D6] dark:text-[#9B99FF] hover:underline whitespace-nowrap"
+                  >
+                    Ir a Deudas ›
+                  </button>
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }

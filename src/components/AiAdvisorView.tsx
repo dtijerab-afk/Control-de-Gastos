@@ -363,10 +363,10 @@ export function AiAdvisorView({ selectedMonth, onNavigate }: AiAdvisorViewProps)
             <span className="text-slate-300 dark:text-slate-700">·</span>
             <button
               type="button"
-              onClick={() => onNavigate('fijos')}
+              onClick={() => onNavigate('movimientos')}
               className="font-bold text-[#1D1D1F] dark:text-emerald-300 hover:underline whitespace-nowrap"
             >
-              Calendario de pagos
+              Movimientos
             </button>
             <span className="text-slate-300 dark:text-slate-700">·</span>
             <button

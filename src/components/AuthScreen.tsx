@@ -25,7 +25,7 @@ export function AuthScreen() {
           <BrandLogo size="sm" tone={isDark ? 'light' : 'dark'} />
           <div className="hidden md:flex items-center gap-6 text-sm text-[#6E6E73] dark:text-[#98989D] font-medium">
             <span className="whitespace-nowrap shrink-0">Presupuesto de gastos</span>
-            <span className="whitespace-nowrap shrink-0">Calendario de pagos</span>
+            <span className="whitespace-nowrap shrink-0">Control de deudas</span>
             <span className="whitespace-nowrap shrink-0">Asesor IA</span>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">

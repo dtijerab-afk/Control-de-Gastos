@@ -5,7 +5,6 @@ import {
   BarChart3,
   Bell,
   BrainCircuit,
-  CalendarClock,
   ChevronLeft,
   ChevronRight,
   CreditCard,
@@ -28,7 +27,6 @@ import { BrandLogo } from './components/BrandLogo';
 import { BudgetAlertBanner } from './components/BudgetAlertBanner';
 import { CategoriesView } from './components/CategoriesView';
 import { DebtsView } from './components/DebtsView';
-import { FixedExpensesView } from './components/FixedExpensesView';
 import { OverviewView } from './components/OverviewView';
 import { QuincenaBudgetView } from './components/QuincenaBudgetView';
 import { SavingsPlanView } from './components/SavingsPlanView';
@@ -61,7 +59,6 @@ const NAV_ITEMS: { id: NavSection; label: string; icon: typeof LayoutDashboard }
   { id: 'resumen', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'movimientos', label: 'Movimientos', icon: ListOrdered },
   { id: 'presupuesto', label: 'Presupuesto de gastos', icon: SlidersHorizontal },
-  { id: 'fijos', label: 'Calendario de pagos', icon: CalendarClock },
   { id: 'deudas', label: 'Deudas', icon: CreditCard },
   { id: 'ahorro', label: 'Ahorros', icon: PiggyBank },
   { id: 'graficas', label: 'Reportes', icon: BarChart3 },
@@ -610,10 +607,6 @@ export default function App() {
               onChangeQuincena={setSelectedQuincena}
               onNavigate={handleSelectNav}
             />
-          )}
-
-          {activeNav === 'fijos' && (
-            <FixedExpensesView selectedMonth={selectedMonth} onNavigate={handleSelectNav} />
           )}
 
           {activeNav === 'deudas' && (

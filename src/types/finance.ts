@@ -9,7 +9,6 @@ export type NavSection =
   | 'resumen'
   | 'movimientos'
   | 'presupuesto'
-  | 'fijos'
   | 'deudas'
   | 'ahorro'
   | 'ia'
